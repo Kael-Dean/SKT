@@ -21,8 +21,8 @@
 // last field above the bar. z-30 (below Sidebar 9990 and every overlay).
 //
 // While the phone bar is visible it publishes its height (incl. the safe-area
-// padding) as `--sticky-bar-h` on <html>; <Toaster> reads it to float toasts
-// above the bar. Removed on unmount and while hidden. One bar per page.
+// padding) as `--sticky-bar-h` on <html>; lib/installIntro reads it to float its
+// card above the bar. Removed on unmount and while hidden. One bar per page.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
@@ -69,7 +69,7 @@ export default function StickyActionBar({
   const hidden = isPhone && hideWhenKeyboard && keyboardOpen
   const barRef = useRef(null)
 
-  // Publish the visible bar's height so the Toaster can sit above it.
+  // Publish the visible bar's height so floating cards can sit above it.
   useEffect(() => {
     const el = barRef.current
     const root = document.documentElement

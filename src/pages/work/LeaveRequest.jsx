@@ -681,7 +681,7 @@ export default function LeaveRequest() {
 
         {/* ══════════ HISTORY TAB ══════════ */}
         {tab === "history" && (
-          <div className="space-y-3">
+          <div className="max-w-4xl space-y-2">
             {loadingHistory ? (
               <div className="space-y-3" role="status" aria-busy="true">
                 <span className="sr-only">กำลังโหลดประวัติใบลา…</span>
@@ -709,10 +709,10 @@ export default function LeaveRequest() {
               </div>
             ) : (
               history.map((r) => (
-                <div key={r.id} className={`${cardCls} space-y-2`}>
+                <div key={r.id} className={`${cardCls} !px-4 !py-3 space-y-1`}>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold text-gray-900 dark:text-gray-100">
+                    <div className="flex min-w-0 items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                         {r.leave_type_name}
                       </p>
                       {r.status === "pending" ? (
@@ -741,53 +741,44 @@ export default function LeaveRequest() {
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <p className="text-xs text-gray-400 dark:text-gray-500">ช่วงวันลา</p>
-                      <p className="font-medium text-gray-800 dark:text-gray-200">
-                        {fmtDateShort(r.from_date)} – {fmtDateShort(r.to_date)}
-                      </p>
-                      {(r.from_time || r.to_time) && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          เวลา {fmtTime(r.from_time) ?? "—"} – {fmtTime(r.to_time) ?? "—"} น.
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400 dark:text-gray-500">จำนวนวัน</p>
-                      <p className="font-bold text-indigo-700 dark:text-indigo-300">
-                        {fmtLeaveRowDuration(r)}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                    <span className="font-medium tabular-nums text-gray-800 dark:text-gray-200">
+                      {fmtDateShort(r.from_date)}
+                      {r.to_date !== r.from_date && ` – ${fmtDateShort(r.to_date)}`}
+                    </span>
+                    <span className="font-bold text-indigo-700 dark:text-indigo-300">{fmtLeaveRowDuration(r)}</span>
+                    {(r.from_time || r.to_time) && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        เวลา {fmtTime(r.from_time) ?? "—"} – {fmtTime(r.to_time) ?? "—"} น.
+                      </span>
+                    )}
+                  </p>
                   <CancelledNote leave={r} />
+                  {r.comment && (
+                    <p className="break-words text-xs text-gray-600 dark:text-gray-300">เหตุผล: {r.comment}</p>
+                  )}
                   {r.address_during_leave && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/40 rounded-lg px-3 py-1.5">
+                    <p className="break-words text-xs text-gray-500 dark:text-gray-400">
                       ที่อยู่ระหว่างลา: {r.address_during_leave}
                       {r.contact_during_leave && ` · โทร. ${r.contact_during_leave}`}
                     </p>
                   )}
-                  {r.comment && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/40 rounded-lg px-3 py-1.5">
-                      เหตุผล: {r.comment}
-                    </p>
-                  )}
                   {r.justification === "unjust" && r.justification_note && (
-                    <p className="text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-900/20 rounded-lg px-3 py-1.5">
+                    <p className="break-words text-xs text-rose-700 dark:text-rose-300">
                       ผลตรวจ ไม่อนุมัติ: {r.justification_note}
                     </p>
                   )}
                   {(r.status === "rejected" || r.status === "denied") && (r.reject_reason || r.hr_comment) ? (
-                    <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-lg px-3 py-1.5">
+                    <p className="break-words text-xs text-red-700 dark:text-red-300">
                       เหตุผลที่ไม่อนุมัติ: {r.reject_reason || r.hr_comment}
                     </p>
                   ) : r.hr_comment && (
-                    <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-1.5">
+                    <p className="break-words text-xs text-indigo-700 dark:text-indigo-300">
                       ความเห็นผู้พิจารณา: {r.hr_comment}
                     </p>
                   )}
                   {r.extra_leave_days > 0 && (
-                    <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 rounded-lg px-3 py-1.5">
+                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
                       ลาเกินสิทธิ์ {r.extra_leave_days} วัน — งดจ่ายเงินส่วนที่เกิน
                     </p>
                   )}

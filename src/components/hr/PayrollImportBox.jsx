@@ -61,11 +61,14 @@ const StatusBadge = ({ status }) => {
   return <Badge tone={s.tone}>{s.label}</Badge>
 }
 
+/** เลขประชาชนเต็มเฉพาะแถวที่ต้องใช้ไปแก้โปรไฟล์ (no_person) — แถวอื่นเห็นแค่ 4 ตัวท้าย */
+const shownCid = (r) => (r.status === "no_person" ? r.cid : `•••••••••${String(r.cid).slice(-4)}`)
+
 /** รหัส / เลขประชาชน / สมาชิก — ใช้ตามหาคนในระบบ */
 const idText = (kind, r) =>
   kind === "coop"
     ? [r.employee_id != null && `รหัส ${r.employee_id}`, r.member_no && `สมาชิก ${r.member_no}`, `แถว ${r.line}`].filter(Boolean).join(" · ")
-    : [r.cid && `เลขประชาชน ${r.cid}`, `แถว ${r.line}`].filter(Boolean).join(" · ")
+    : [r.cid && `เลขประชาชน ${shownCid(r)}`, `แถว ${r.line}`].filter(Boolean).join(" · ")
 
 function RowNotes({ kind, row }) {
   const confirmedDiffers = kind === "slf" && toNum(row.amount) !== toNum(row.deduct)
@@ -178,7 +181,7 @@ function PreviewBody({ def, res, isPhone }) {
       {res.applied && (
         <p role="status" className="flex items-start gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-100 dark:ring-emerald-400/25">
           <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>นำเข้าแล้ว {res.written} คน — ยังไม่นับว่าบันทึก ต้องตรวจและยืนยันรายคนที่แท็บรายการหักภายนอกก่อนส่งตรวจสอบ</span>
+          <span>นำเข้าแล้ว {res.written} คน — ตรวจยอดที่แท็บรายการหักภายนอกก่อนส่งตรวจสอบ คนที่ยังไม่ได้บันทึกต้องยืนยันรายคน ส่วนคนที่บันทึกไว้แล้วจะยังขึ้นว่าบันทึกแล้ว แม้ยอดเปลี่ยน</span>
         </p>
       )}
 

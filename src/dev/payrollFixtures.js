@@ -15,11 +15,11 @@ export function payrollMockMode() {
 }
 
 const PEOPLE = [
-  [640200009, "ขนิษฐา วุฒิยา", "สำนักงานใหญ่"],
-  [530200003, "วราลักษณ์ เพชรหนองชุม", "สำนักงานใหญ่"],
-  [460200001, "ประเสริฐศักดิ์ เจริญทรัพย์สมบูรณ์พิพัฒนกุลชัย", "สำนักงานใหญ่"],
-  [550200014, "สมชาย ใจดี", "สาขาปราสาท"],
-  [610200021, "อำไพ ศรีสุข", "สาขาปราสาท"],
+  [900000001, "ทดสอบ หนึ่ง", "สำนักงานใหญ่"],
+  [900000002, "ทดสอบ สอง", "สำนักงานใหญ่"],
+  [900000003, "ทดสอบชื่อยาวมากเป็นพิเศษ นามสกุลสมมติยาวมากสำหรับตรวจการตัดบรรทัด", "สำนักงานใหญ่"],
+  [900000004, "ทดสอบ สี่", "สาขาปราสาท"],
+  [900000005, "ทดสอบ ห้า", "สาขาปราสาท"],
 ]
 
 const zero = "0.00"
@@ -29,7 +29,7 @@ function seedRows() {
   return PEOPLE.map(([employee_id, employee_name, branch_name], i) => ({
     employee_id, employee_name, branch_name,
     keyed: i === 3, imported_only: i === 0 || i === 1,
-    slf: i === 0 ? "780.00" : zero, coop: i === 1 ? "10995.26" : i === 3 ? "1200.00" : zero,
+    slf: i === 0 ? "500.00" : zero, coop: i === 1 ? "10000.00" : i === 3 ? "1200.00" : zero,
     club_loan: i === 3 ? "500.00" : zero, other: zero, other_note: null,
     work_guarantee: i === 3 ? "300.00" : zero, bonus: i === 3 ? "125000.00" : zero,
     add_other: i === 3 ? "300.00" : zero, add_other_note: i === 3 ? "ค่าเดินทางไปราชการต่างจังหวัด" : null,
@@ -54,8 +54,8 @@ function externalList(mode) {
 }
 
 const PARTS = {
-  share: "1000.00", savings: "100.00", savings_interest: zero, emergency_principal: "3400.00", emergency_interest: "167.67",
-  ordinary_principal: "3400.00", ordinary_interest: "2927.59", special_principal: zero, special_interest: zero, entry_fee: zero, club: zero,
+  share: "1000.00", savings: "100.00", savings_interest: zero, emergency_principal: "3000.00", emergency_interest: "150.00",
+  ordinary_principal: "3000.00", ordinary_interest: "2750.00", special_principal: zero, special_interest: zero, entry_fee: zero, club: zero,
 }
 
 function payout(mode, i = 0) {
@@ -64,7 +64,7 @@ function payout(mode, i = 0) {
     id: 900 + i, user_id, employee_name, branch_name, month: "2026-11-01", base_salary: "28500.00", position_allowance: "1500.00",
     add_pending: "5000.00", add_holiday_pay: zero, add_back_pay: zero, add_welfare: zero, gross_income: mode === "old" ? "35000.00" : "35300.00",
     income_tax: "450.00", deduct_ss: "875.00", deduct_reserve: "1425.00", deduct_prov: zero, deduct_loan: zero,
-    deduct_slf: "780.00", deduct_coop: "10995.26", deduct_club_loan: zero, deduct_other: zero, deduct_other_note: null,
+    deduct_slf: "500.00", deduct_coop: "10000.00", deduct_club_loan: zero, deduct_other: zero, deduct_other_note: null,
     deduct_extra_leave: zero, deduct_suspension: zero, final_payout: mode === "old" ? "20474.74" : "20474.74", net_payout: "20474.74",
     external_keyed: i === 3,
   }
@@ -76,24 +76,24 @@ function importPreview(kind, apply) {
   if (kind === "coop") {
     return {
       applied: apply, sheet_name: "หักเงินส่ง สกอ.(รายเดือน)", as_of: "2026-10-31", month: "2026-11-01",
-      warnings: ["ไฟล์ระบุ ณ วันที่ 31/10/2569 แต่กำลังนำเข้างวด 11/2569"], file_total: "23986.12", rows_total: "23986.12", written: 2,
+      warnings: ["ไฟล์ระบุ ณ วันที่ 31/10/2569 แต่กำลังนำเข้างวด 11/2569"], file_total: "22000.00", rows_total: "22000.00", written: 2,
       rows: [
-        { line: 7, employee_id: 530200003, name_in_file: "นางวราลักษณ์ เพชรหนองชุม", employee_name: "วราลักษณ์ เพชรหนองชุม", member_no: "3331", parts: PARTS, total: "10995.26", coop: "10995.26", previous_coop: zero, status: "new" },
-        { line: 8, employee_id: 550200014, name_in_file: "นายสมชาย ใจดี", employee_name: "สมชาย ใจดี", member_no: "3402", parts: PARTS, total: "10995.26", coop: "10995.26", previous_coop: "1200.00", status: "changed" },
-        { line: 9, employee_id: 999999999, name_in_file: "นายไม่มี ในระบบ", employee_name: null, member_no: "9999", parts: { share: "995.60" }, total: "995.60", coop: "995.60", previous_coop: null, status: "no_person" },
-        { line: 10, employee_id: 610200021, name_in_file: "นางอำไพ ศรีสุข", employee_name: "อำไพ ศรีสุข", member_no: "3410", parts: { share: "1000.00" }, total: "1000.00", coop: "1000.00", previous_coop: null, status: "no_payout" },
+        { line: 7, employee_id: 900000002, name_in_file: "นางทดสอบ สอง", employee_name: "ทดสอบ สอง", member_no: "0001", parts: PARTS, total: "10000.00", coop: "10000.00", previous_coop: zero, status: "new" },
+        { line: 8, employee_id: 900000004, name_in_file: "นายทดสอบ สี่", employee_name: "ทดสอบ สี่", member_no: "0002", parts: PARTS, total: "10000.00", coop: "10000.00", previous_coop: "1200.00", status: "changed" },
+        { line: 9, employee_id: 999999999, name_in_file: "นายไม่มี ในระบบ", employee_name: null, member_no: "9999", parts: { share: "1000.00" }, total: "1000.00", coop: "1000.00", previous_coop: null, status: "no_person" },
+        { line: 10, employee_id: 900000005, name_in_file: "นางทดสอบ ห้า", employee_name: "ทดสอบ ห้า", member_no: "0003", parts: { share: "1000.00" }, total: "1000.00", coop: "1000.00", previous_coop: null, status: "no_payout" },
       ],
-      removed: [{ employee_id: 460200001, employee_name: PEOPLE[2][1], previous_coop: "800.00" }],
+      removed: [{ employee_id: 900000003, employee_name: PEOPLE[2][1], previous_coop: "800.00" }],
       part_labels: {},
     }
   }
   return {
     applied: apply, month: "2026-11-01", file_month: 11, file_year_be: 2569,
-    warnings: ["สมชาย ใจดี: ไฟล์ระบุไม่ได้นำส่งเงิน — หัก 0"], file_total: "29374.00", rows_total: "29374.00", written: 2,
+    warnings: ["ทดสอบ สี่: ไฟล์ระบุไม่ได้นำส่งเงิน — หัก 0"], file_total: "2929.00", rows_total: "2929.00", written: 2,
     rows: [
-      { line: 6, cid: "1320900173195", name_in_file: "ขนิษฐา วุฒิยา", employee_id: 640200009, employee_name: "ขนิษฐา วุฒิยา", amount: "780.00", confirmed: "780.00", deduct: "780.00", previous: zero, not_sent: null, status: "new" },
-      { line: 7, cid: "1329900000001", name_in_file: "สมชาย ใจดี", employee_id: 550200014, employee_name: "สมชาย ใจดี", amount: "1529.00", confirmed: null, deduct: zero, previous: "1529.00", not_sent: "ไม่ได้นำส่งเงิน / ลาออกจากงาน", status: "changed" },
-      { line: 8, cid: "1329900000002", name_in_file: "มานี มีนา", employee_id: null, employee_name: null, amount: "900.00", confirmed: "900.00", deduct: "900.00", previous: null, not_sent: null, status: "no_person" },
+      { line: 6, cid: "0000000000000", name_in_file: "ทดสอบ หนึ่ง", employee_id: 900000001, employee_name: "ทดสอบ หนึ่ง", amount: "500.00", confirmed: "500.00", deduct: "500.00", previous: zero, not_sent: null, status: "new" },
+      { line: 7, cid: "0000000000002", name_in_file: "ทดสอบ สี่", employee_id: 900000004, employee_name: "ทดสอบ สี่", amount: "1529.00", confirmed: null, deduct: zero, previous: "1529.00", not_sent: "ไม่ได้นำส่งเงิน / ลาออกจากงาน", status: "changed" },
+      { line: 8, cid: "0000000000003", name_in_file: "ทดสอบ ไม่พบ", employee_id: null, employee_name: null, amount: "900.00", confirmed: "900.00", deduct: "900.00", previous: null, not_sent: null, status: "no_person" },
     ],
     cleared: [],
   }
@@ -122,14 +122,14 @@ export function payrollFixture(mode, path, method, u, body, file) {
     return [200, externalList(mode)]
   }
   if (/^\/hr\/payroll\/coop\/\d+\/\d+$/.test(path)) {
-    return mode === "new" ? [200, [{ employee_id: 530200003, employee_name: PEOPLE[1][1], parts: PARTS, total: "10995.26" }]] : notFound
+    return mode === "new" ? [200, [{ employee_id: 900000002, employee_name: PEOPLE[1][1], parts: PARTS, total: "10000.00" }]] : notFound
   }
   const imp = path.match(/^\/hr\/payroll\/import\/(coop|slf)\/\d+\/\d+$/)
   if (imp) {
     if (mode !== "new") return notFound
     if (method !== "POST") return [405, { detail: "Method Not Allowed" }]
     if (/locked/.test(file)) return [409, { detail: "งวดนี้ไม่ใช่ร่างแล้ว — นำเข้าไม่ได้" }]
-    if (/bad/.test(file)) return [422, { detail: { message: "ยอดในไฟล์ไม่ตรงกัน — ไม่ได้นำเข้า", errors: ["แถว 7 (530200003): ยอดแยกรวม 10,995.26 ≠ รวมส่ง 10,990.00", "รหัส 550200014 ซ้ำ (แถว 8 และ 12)"] } }]
+    if (/bad/.test(file)) return [422, { detail: { message: "ยอดในไฟล์ไม่ตรงกัน — ไม่ได้นำเข้า", errors: ["แถว 7 (900000002): ยอดแยกรวม 10,995.26 ≠ รวมส่ง 10,990.00", "รหัส 900000004 ซ้ำ (แถว 8 และ 12)"] } }]
     if (/text/.test(file)) return [422, { detail: "ไม่พบชีตหักเงินส่ง สกอ.(รายเดือน) ในไฟล์" }]
     return [200, importPreview(imp[1], u.searchParams.get("apply") === "true")]
   }

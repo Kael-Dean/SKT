@@ -29,8 +29,9 @@ import {
   PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
   periodWaitingOn, skippedFrom, toNum, totalDeductions,
 } from "../../../lib/payroll"
-import { cx, baseField, errorTextCls, labelCls, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
+import { cx, baseField, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
 import SelectDropdown from "../../../components/SelectDropdown"
+import PayrollEmployeeField from "../../../components/hr/PayrollEmployeeField"
 import {
   Badge, ConfirmDialog, DataList, EmptyState, ErrorState, Sheet, Skeleton, SkeletonTableRows, Tabs, panelId, tabId, toast,
 } from "../../../components/ui"
@@ -330,24 +331,28 @@ function SkippedPanel({ items, onDismiss, onDaysWorked }) {
 
 // ─── Generate one ────────────────────────────────────────────────────────────
 
-function GenerateOneSheet({ open, ym, onClose, onDone }) {
+function GenerateOneSheet({ open, ym, rows, onClose, onDone }) {
   const id = useId()
   const [employeeId, setEmployeeId] = useState("")
+  const [employeeLabel, setEmployeeLabel] = useState(null) // ชื่อของคนที่เลือก (null = กรอกรหัสเอง)
   const [err, setErr] = useState("")
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
   const label = fmtPayMonth(ym.year, ym.month, { long: true })
 
-  useEffect(() => { if (open) { setEmployeeId(""); setErr(""); setMsg(null) } }, [open])
+  useEffect(() => { if (open) { setEmployeeId(""); setEmployeeLabel(null); setErr(""); setMsg(null) } }, [open])
+  // คนที่มีรายการของงวดนี้อยู่แล้ว (backend ตอบ 409 ถ้าสร้างซ้ำ)
+  const existingIds = useMemo(() => new Set(rows.map((r) => String(r.user_id))), [rows])
 
   const submit = async () => {
-    if (!/^\d+$/.test(employeeId.trim())) { setErr("กรอกรหัสเจ้าหน้าที่เป็นตัวเลข"); return }
+    if (!/^\d+$/.test(employeeId.trim())) { setErr("เลือกเจ้าหน้าที่ หรือกรอกรหัสเป็นตัวเลข"); return }
     setErr("")
     setBusy(true)
     setMsg(null)
     try {
       await apiAuth("/hr/payroll/generate", { method: "POST", body: { employee_id: Number(employeeId), month: ym.month, year: ym.year } })
-      toast.success("สร้างเงินเดือนแล้ว", { description: `รหัส ${employeeId} · ${label}` })
+      const who = employeeLabel ? `${employeeLabel} (รหัส ${employeeId})` : `รหัส ${employeeId}`
+      toast.success("สร้างเงินเดือนแล้ว", { description: `${who} · ${label}` })
       onDone()
       onClose()
     } catch (e) {
@@ -373,21 +378,14 @@ function GenerateOneSheet({ open, ym, onClose, onDone }) {
       }
     >
       <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
-        <div>
-          <label htmlFor={id} className={cx(labelCls, "md:!text-sm")}>รหัสเจ้าหน้าที่</label>
-          <input
-            id={id}
-            type="text"
-            inputMode="numeric"
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-            placeholder="เช่น 123"
-            aria-invalid={err ? true : undefined}
-            aria-describedby={err ? `${id}-err` : undefined}
-            className={cx(inputCls, "tabular-nums", err && "!border-red-500 dark:!border-red-400")}
-          />
-          {err && <p id={`${id}-err`} className={errorTextCls}>{err}</p>}
-        </div>
+        <PayrollEmployeeField
+          id={id}
+          value={employeeId}
+          onChange={(v, name) => { setEmployeeId(v); setEmployeeLabel(name); setErr(""); setMsg(null) }}
+          existingIds={existingIds}
+          error={err}
+          disabled={busy}
+        />
         {msg && <StatusMsg msg={msg} />}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
@@ -839,7 +837,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         onCancel={() => setAction(null)}
       />
 
-      <GenerateOneSheet open={genOpen} ym={ym} onClose={() => setGenOpen(false)} onDone={refresh} />
+      <GenerateOneSheet open={genOpen} ym={ym} rows={loading ? [] : payrolls} onClose={() => setGenOpen(false)} onDone={refresh} />
       {perms.daysWorked && (
         <DaysWorkedSheet
           open={daysOpen}

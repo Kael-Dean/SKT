@@ -102,6 +102,19 @@ function importPreview(kind, apply) {
 /** → [status, body] หรือ null ถ้าไม่ใช่เส้นทางของเงินเดือน */
 export function payrollFixture(mode, path, method, u, body, file) {
   const notFound = [404, { detail: "Not Found" }]
+  // รายชื่อของช่อง "สร้างเงินเดือนรายคน" — สองคนท้ายยังไม่มีรายการในงวด
+  if (path === "/hr/personnel" && method === "GET") {
+    const extra = [[900000006, "ทดสอบ หก", "สาขาปราสาท"], [90000000, "ทดสอบ เจ็ด", "สำนักงานใหญ่"]]
+    return [200, [...PEOPLE, ...extra].map(([id, name, branch]) => {
+      const [first_name, ...last] = name.split(" ")
+      return { id, first_name, last_name: last.join(" "), branch_location: branch === "สาขาปราสาท" ? 2 : 1, position_display: "เจ้าหน้าที่ทดสอบ", is_active: true }
+    })]
+  }
+  if (path === "/order/branch/search") return [200, [{ id: 1, branch_name: "สำนักงานใหญ่" }, { id: 2, branch_name: "สาขาปราสาท" }]]
+  if (path === "/hr/payroll/generate" && method === "POST") {
+    window.__lastGenerate = body // ให้สคริปต์ทดสอบอ่าน payload
+    return PEOPLE.some(([id]) => id === body.employee_id) ? [409, { detail: "มีรายการเงินเดือนงวดนี้อยู่แล้ว" }] : [201, {}]
+  }
   if (path === "/hr/payroll" && method === "GET") return [200, PEOPLE.map((_, i) => payout(mode, i))]
   if (path === "/hr/payroll/periods") return [200, []]
   if (/^\/hr\/payroll\/periods\/\d+\/\d+$/.test(path)) {

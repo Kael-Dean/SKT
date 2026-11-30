@@ -1,8 +1,6 @@
 // สร้าง index.html จาก content.mjs  →  node build.mjs
-// โครงหน้าเหมือนคู่มืองวดที่ 4 (ปก · สารบัญ · หน้าฟีเจอร์ · หมายเหตุ) ต่างกันที่หน้าฟีเจอร์:
-//   - ภาพหน้าจอ: ถ้าหน้านั้นมี img (ไฟล์ใน img/) จะแสดงภาพพร้อม legend · ถ้ายังไม่มีจะแสดงกรอบ "รอถ่ายภาพ"
-//   - ขั้นตอนเป็นรายการเลขลำดับ (steps) แทน legend เพราะยังไม่มีภาพที่ตรงกับเลขวงกลม
-import { writeFileSync, existsSync } from "node:fs"
+// โครงหน้าเดียวกับคู่มืองวดที่ 4: ปก · สารบัญ · หน้าฟีเจอร์ (ภาพ + กรอบแดง/เลขกำกับ + คำอธิบายตามเลข) · หมายเหตุ
+import { writeFileSync } from "node:fs"
 import { SECTIONS } from "./content.mjs"
 
 const FOOT = "คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569"
@@ -26,7 +24,8 @@ const cover = `
       <dt>สัญญาเลขที่</dt><dd>001/2569 (งวดที่ 5)</dd>
       <dt>ผู้ว่าจ้าง</dt><dd>สหกรณ์การเกษตรเพื่อการตลาดลูกค้า ธ.ก.ส.สุรินทร์ จำกัด</dd>
       <dt>ชื่อแอป</dt><dd>AMC สกต.สุรินทร์</dd>
-      <dt>อ้างอิง</dt><dd>ผลทดสอบ UAT งวดที่ 5 ณ วันที่ 27 พฤศจิกายน 2569</dd>
+      <dt>อ้างอิง</dt><dd>แบบทดสอบ UAT งวดที่ 5</dd>
+      <dt>ภาพประกอบ</dt><dd>หน้าจอของระบบพร้อมข้อมูลจำลอง ชื่อบุคคลและตัวเลขทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่ข้อมูลจริงของสหกรณ์</dd>
     </dl>
   </div>
 </div>`
@@ -39,38 +38,35 @@ function toc(startPage) {
     for (const pg of s.pages) { rows.push(`<tr><td>${pg.title}</td><td class="r">${p++}</td></tr>`) }
   }
   return `<h2 class="h2">สารบัญ</h2><table class="toc">${rows.join("")}</table>
-  <div class="note"><b>วิธีอ่าน</b> แต่ละหัวข้อบอกเมนูที่ใช้ บทบาทที่เข้าถึงได้ ภาพหน้าจอ และขั้นตอนเป็นข้อ ๆ จากบนลงล่าง เมนูที่ไม่เห็นบนหน้าจอหมายความว่าบัญชีนั้นไม่มีสิทธิ์</div>`
+  <div class="note"><b>วิธีอ่านภาพ</b> กรอบแดงและวงกลมเลขแดงในภาพคือจุดที่อธิบาย เลขในวงกลมตรงกับรายการหมายเลขใต้ภาพ</div>`
 }
 
-// ภาพ: ถ้ามีไฟล์ img/<name>.jpg ให้แสดงภาพ ถ้าไม่มีให้แสดงกรอบรอถ่ายภาพ
-function shotHtml(pg) {
-  if (pg.img) {
-    const ext = existsSync(new URL(`./img/${pg.img}.png`, import.meta.url)) ? "png" : "jpg"
-    return `<figure class="fig"><img src="img/${pg.img}.${ext}" alt="${pg.title}"></figure>`
-  }
-  return `<div class="shot"><b>ภาพหน้าจอ</b><span>${pg.shot}</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>`
+function figHtml(f, two) {
+  const legend = f.legend.map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join("")
+  return `<figure class="fig ${two ? "two" : ""}">
+    ${f.caption ? `<figcaption>${f.caption}</figcaption>` : ""}
+    <img src="img/${f.img}.jpg" alt="">
+    <ol class="legend">${legend}</ol>
+  </figure>`
 }
 
 function featurePage(sec, pg, idx) {
-  const steps = pg.steps.map((t) => `<li>${t}</li>`).join("")
+  const two = pg.figs.length > 1
   return `
   <div class="secbar"><span>${sec.title}</span><span>${sec.ref}</span></div>
   <div class="head"><div class="num">${idx}</div><h2>${pg.title}</h2><div class="pill">ผู้ใช้: ${pg.role}</div></div>
-  <div class="crumb">เมนู: ${pg.path.map((x, i) => (i === pg.path.length - 1 ? `<b>${x}</b>` : x)).join(" → ")}</div>
-  ${pg.uat ? `<div class="uat">รหัสทดสอบ UAT งวดที่ 5: ${pg.uat}</div>` : ""}
-  ${shotHtml(pg)}
-  <div class="steps-h">ขั้นตอน</div>
-  <ol class="steps">${steps}</ol>
+  <div class="crumb">เมนู: ${pg.path.map((x, i) => (i === pg.path.length - 1 ? `<b>${x}</b>` : x)).join(" → ")}${pg.uat ? `<span class="uat">${pg.uat}</span>` : ""}</div>
+  ${pg.figs.map((f) => figHtml(f, two)).join("")}
   ${pg.tip ? `<div class="note">${pg.tip}</div>` : ""}`
 }
 
 function closing() {
-  return `<h2 class="h2">หมายเหตุการใช้งาน</h2>
+  return `<h2 class="h2">หมายเหตุการใช้งานและข้อมูลที่ใช้ถ่ายภาพ</h2>
   <ul class="notes">
+    <li>ภาพประกอบเป็นหน้าจอของระบบที่แสดงข้อมูลจำลอง ชื่อบุคคล รหัส และจำนวนเงินทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่ข้อมูลจริงของสหกรณ์</li>
     <li>สิทธิ์ของแต่ละบทบาทเป็นไปตามตาราง “สิทธิ์ตามบทบาท” ในระบบ (ผู้ดูแลระบบเปิดดูได้) ผู้ใช้ที่ไม่มีสิทธิ์จะไม่เห็นเมนูหรือปุ่มนั้น</li>
+    <li>ภาพที่เป็นหน้าต่างยืนยันถ่ายเพื่อแสดงขั้นตอน โดยไม่ได้กดบันทึก</li>
     <li>หากพบข้อมูลไม่ถูกต้องในระบบ ให้ใช้ปุ่ม “แจ้งแก้ไขข้อมูล” ในหน้า ข้อมูลส่วนตัว</li>
-    <li>ภาพหน้าจอถ่ายจากระบบทดสอบ (skt-dev) ด้วยบัญชีผู้ดูแลระบบและข้อมูลทดสอบ ไม่ใช่ข้อมูลจริงของสหกรณ์ · กรอบว่างที่ยังไม่มีภาพคือหน้าที่ยังไม่ได้ถ่าย</li>
-    <li>ฟังก์ชันที่ยังอยู่ระหว่างปรับปรุงในงวดนี้: รายงานพนักงานใหม่ (เลือกทั้งปียังไม่ได้) · หน้ารายงานการลาที่ยังเลือกรายคนไม่ได้ · แท็บประวัติการใช้งาน (การแสดงผล)</li>
     <li>ตัวเลขบำเหน็จในแบบบันทึกออกจากงานเป็นยอดประมาณการ ใช้ประกอบการพิจารณาเท่านั้น</li>
   </ul>`
 }
@@ -104,16 +100,14 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
 .crumb{font-size:9pt;color:var(--mut);padding-bottom:2mm;border-bottom:1.2px solid #1e1b4b;margin-bottom:3mm}
 .crumb b{color:var(--ink)}
 .fig{margin:0 0 3mm}
-.fig img{display:block;width:100%;max-height:92mm;object-fit:contain;object-position:top;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.uat{font-size:8.5pt;font-weight:600;color:var(--indigo);background:#eef2ff;display:inline-block;border-radius:1.5mm;padding:.6mm 2.5mm;margin:0 0 2.5mm}
-.shot{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:58mm;margin:0 0 3mm;border:1.5px dashed #a5b4fc;border-radius:2mm;background:#f5f7ff;padding:4mm}
-.shot b{color:var(--indigo);font-size:10pt}
-.shot span{margin-top:1.5mm;color:var(--ink);font-size:9.5pt;max-width:140mm}
-.shot small{margin-top:2mm;color:var(--mut);font-size:8pt}
-.steps-h{font-weight:700;font-size:10.5pt;color:var(--indigo);margin:2mm 0 1mm}
-.steps{margin:0;padding-left:6mm;line-height:1.6}
-.steps li{margin-bottom:1.2mm;padding-left:.5mm}
-.steps b{color:var(--ink)}
+.fig figcaption{font-weight:600;font-size:9.5pt;color:var(--indigo);margin-bottom:1.5mm}
+.fig img{display:block;width:100%;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.fig.two img{width:150mm;margin:0 auto}
+.legend{list-style:none;margin:2.2mm 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2mm 5mm;font-size:9pt}
+.fig.two .legend{font-size:8.5pt;gap:.8mm 5mm}
+.legend li{display:flex;gap:2mm;align-items:flex-start;break-inside:avoid}
+.legend .n{flex:none;width:4.6mm;height:4.6mm;border-radius:50%;background:var(--red);color:#fff;font-size:7.5pt;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:.5mm}
+.uat{float:right;font-size:8pt;color:var(--indigo);font-weight:600}
 .note{background:var(--amber-bg);border-left:1.2mm solid #f59e0b;color:#78350f;padding:2.2mm 3.5mm;border-radius:1.5mm;font-size:9pt;margin-top:2mm}
 .note b{color:var(--amber)}
 .h2{font-size:17pt;margin:6mm 0 4mm;color:#1e1b4b}

@@ -18,12 +18,12 @@ export const SEASON_LABEL = {
 export const SEASON_ORDER = ["newyear", "cool", "hot", "songkran", "rain", "elephant", "loykrathong"]
 export const SEASON_RANGE = {
   newyear: "20 ธ.ค. – 5 ม.ค.",
-  cool: "6 ม.ค. – 14 ก.พ. · 1–19 ธ.ค.",
+  cool: "26 พ.ย. – 19 ธ.ค. · 6 ม.ค. – 14 ก.พ.",
   hot: "15 ก.พ. – 14 พ.ค.",
   songkran: "10–16 เม.ย.",
   rain: "15 พ.ค. – 9 พ.ย.",
   elephant: "10–22 พ.ย.",
-  loykrathong: "23–30 พ.ย.",
+  loykrathong: "23–25 พ.ย.",
 }
 
 export function getSeason(now = new Date()) {
@@ -36,8 +36,8 @@ export function getSeason(now = new Date()) {
   if (md >= 410 && md <= 416) return "songkran"
   // งานช้างสุรินทร์ ~สัปดาห์ที่ 3 ของ พ.ย. → ต่อด้วยลอยกระทง (ขึ้น 15 ค่ำ เดือน 12; ปี 2569 = 24 พ.ย.)
   if (md >= 1110 && md <= 1122) return "elephant"
-  if (md >= 1123 && md <= 1130) return "loykrathong"
-  if (md >= 1201 || md <= 214) return "cool"
+  if (md >= 1123 && md <= 1125) return "loykrathong"
+  if (md >= 1126 || md <= 214) return "cool"
   if (md >= 215 && md <= 514) return "hot"
   return "rain"
 }

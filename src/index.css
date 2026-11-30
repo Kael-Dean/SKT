@@ -585,6 +585,8 @@ button:focus-visible:not([class*="focus-visible:ring"]):not([class*="focus:ring"
 @keyframes wa-trunk   { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg); } }
 .welcome-art .wa-ear   { transform-origin: 0% 25%; }
 .welcome-art .wa-trunk { transform-origin: 50% 0; }
+@keyframes wa-flap    { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(.35); } }
+.wa-flap    { animation: wa-flap 1.6s ease-in-out infinite; }
 .wa-ear     { animation: wa-ear 4.6s ease-in-out infinite; }
 .wa-trunk   { animation: wa-trunk 3s ease-in-out infinite; }
 

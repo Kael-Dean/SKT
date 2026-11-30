@@ -99,7 +99,14 @@ export default function MyRelocation() {
     setLoadingHistory(true)
     setHistoryError("")
     apiAuth("/personnel/me/relocations")
-      .then((data) => setHistory(Array.isArray(data) ? data : []))
+      // รายการรวมของ backend ไม่ส่ง reason_2 / reason_3 มา (มีเฉพาะในรายละเอียดรายคำขอ)
+      // โหลดรายละเอียดไม่สำเร็จ → แสดงข้อมูลจากรายการรวมต่อไป
+      .then((data) => Promise.all((Array.isArray(data) ? data : []).map((r) =>
+        apiAuth(`/personnel/me/relocations/${r.id}`)
+          .then((detail) => ({ ...r, ...detail }))
+          .catch(() => r),
+      )))
+      .then(setHistory)
       .catch((e) => setHistoryError(e.message || "โหลดประวัติไม่สำเร็จ"))
       .finally(() => setLoadingHistory(false))
   }, [])
@@ -514,10 +521,10 @@ export default function MyRelocation() {
                       <p className="font-medium text-gray-800 dark:text-gray-200">{fmtDate(r.created_at)}</p>
                     </div>
                   )}
-                  {r.effective_date && (
+                  {r.move_date && (
                     <div>
                       <p className="text-xs text-gray-400 dark:text-gray-500">วันที่มีผล</p>
-                      <p className="font-medium text-gray-800 dark:text-gray-200">{fmtDate(r.effective_date)}</p>
+                      <p className="font-medium text-gray-800 dark:text-gray-200">{fmtDate(r.move_date)}</p>
                     </div>
                   )}
                 </div>
@@ -527,11 +534,18 @@ export default function MyRelocation() {
                   </p>
                 )}
                 <RelocationPositionPrefs req={r} positionName={positionName} />
-                {r.reason && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/40 rounded-lg px-3 py-1.5">เหตุผล: {r.reason}</p>
+                {[r.reason, r.reason_2, r.reason_3].some(Boolean) && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/40 rounded-lg px-3 py-1.5 space-y-0.5 break-words">
+                    {[r.reason, r.reason_2, r.reason_3].filter(Boolean).map((text, i) => (
+                      <p key={i}>{i === 0 ? "เหตุผล: " : ""}{text}</p>
+                    ))}
+                  </div>
                 )}
-                {r.hr_comment && (
-                  <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-1.5">ความเห็น HR: {r.hr_comment}</p>
+                {r.branch_head_comment && (
+                  <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-1.5 break-words">ความเห็นหัวหน้าสาขา: {r.branch_head_comment}</p>
+                )}
+                {r.manager_reason && (
+                  <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-1.5 break-words">ความเห็นผู้จัดการ: {r.manager_reason}</p>
                 )}
               </div>
             ))

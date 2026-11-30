@@ -73,7 +73,8 @@ export async function withCurrentSignatures(rows, actors) {
  * error ใด ๆ → [] (เอกสารต้องพิมพ์ได้เสมอ แม้ไม่มีลายเซ็น)
  */
 // keepUnsigned: คืนแถวที่ยังไม่มีรูปลายเซ็นด้วย (image = null) — ใช้เอาชื่อ/ตำแหน่งผู้ลงนามจริงมาพิมพ์
-export async function loadDocSignatures(path, { keepUnsigned = false } = {}) {
+// strict: โยน error ต่อ — ใช้เมื่อแถวเหล่านี้เป็นที่มาเดียวของชื่อผู้ลงนาม (ใบลาของตัวเอง)
+export async function loadDocSignatures(path, { keepUnsigned = false, strict = false } = {}) {
   try {
     const d = await apiAuth(path, { redirectOn401: false })
     const rows = Array.isArray(d) ? d : Array.isArray(d?.signatures) ? d.signatures : []
@@ -81,6 +82,7 @@ export async function loadDocSignatures(path, { keepUnsigned = false } = {}) {
       .map((r) => ({ ...r, image: toDataUrl(r?.image ?? r?.image_base64 ?? r?.data) }))
       .filter((r) => keepUnsigned || r.image)
   } catch (err) {
+    if (strict) throw err
     if (!isNotReady(err) && import.meta.env.DEV) console.warn("[signatures]", path, err)
     return []
   }
@@ -98,6 +100,7 @@ export function pickSignature(rows, { role, userId } = {}) {
 }
 
 export const leaveSignaturesPath = (leaveId) => `/hr/leave-requests/${leaveId}/signatures`
+export const myLeaveSignaturesPath = (leaveId) => `/personnel/me/leaves/${leaveId}/signatures`
 export const mySalaryCertSignaturesPath = (reqId) => `/personnel/me/salary-cert-requests/${reqId}/signatures`
 
 // ─── ของตัวเอง ────────────────────────────────────────────────────────────────

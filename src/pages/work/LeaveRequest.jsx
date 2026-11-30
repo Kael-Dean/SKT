@@ -1,12 +1,12 @@
 // src/pages/work/LeaveRequest.jsx
 import { cx, baseField, readonlyFieldCls } from "../../lib/styles"
-// ยื่นใบลา + ประวัติใบลา — PUT /personnel/me/leaves, GET /personnel/me/leaves/{id}/pdf
+// ยื่นใบลา + ประวัติใบลา — PUT /personnel/me/leaves · ใบลาวาดฝั่งหน้าเว็บ (LeaveFormDialog)
 import { useEffect, useState, useCallback, useId, Children, cloneElement, isValidElement } from "react"
-import { apiAuth, apiDownload } from "../../lib/api"
-import { saveBlob } from "../../lib/files"
+import { Printer } from "lucide-react"
+import { apiAuth } from "../../lib/api"
+import LeaveFormDialog from "../../components/hr/LeaveFormDialog"
 import { countLeaveDays, countsCalendarDays, fmtDays, fmtLeaveDuration, fmtLeaveRowDuration, currentFiscalYearBE, leaveTypeLabel } from "../../lib/leaveDays"
 import { sortLeaveTypes } from "../../lib/leaveTypes"
-import { printPage } from "../../lib/files"
 import { getUser } from "../../lib/auth"
 import useFormDefaults from "../../hooks/useFormDefaults"
 import { STATUS_LABEL as APPROVAL_STATUS_LABEL } from "../../lib/approval"
@@ -16,7 +16,6 @@ import PageTitle from "../../components/PageTitle"
 import ThaiDateField from "../../components/ThaiDateField"
 import { CancelLeaveButton, CancelLeaveDialog, CancelledNote } from "../../components/LeaveCancel"
 import { canSelfCancel, cancelOwnLeave } from "../../lib/leaveCancel"
-import { loadMySignatureImage } from "../../lib/signatures"
 
 // ─── shared style tokens ────────────────────────────────────────────────────
 const inputCls = cx(baseField, "!rounded-lg !px-3 !py-2 md:!text-sm")
@@ -39,139 +38,6 @@ const STATUS_COLOR = {
   cancelled:                 "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400",
 }
 
-// ─── print stylesheet (injected once on mount) ───────────────────────────────
-const PRINT_CSS = `
-@media print {
-  body * { visibility: hidden !important; }
-
-  #leave-print-root {
-    visibility: visible !important;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    font-family: 'Sarabun', 'TH Sarabun New', 'Cordia New', serif;
-    font-size: 14pt;
-    line-height: 1.6;
-    color: #000;
-    padding: 20mm 20mm 15mm 25mm;
-    box-sizing: border-box;
-    background: #fff;
-  }
-
-  #leave-print-root * { visibility: visible !important; }
-
-  .print-header-org {
-    text-align: center;
-    font-size: 16pt;
-    font-weight: 700;
-    margin-bottom: 2pt;
-  }
-  .print-header-title {
-    text-align: center;
-    font-size: 26pt;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    margin-bottom: 14pt;
-  }
-  .print-date-row {
-    display: flex !important;
-    justify-content: flex-end;
-    margin-bottom: 8pt;
-    font-size: 13pt;
-  }
-  .print-line {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4pt;
-    margin-bottom: 6pt;
-    font-size: 13pt;
-  }
-  .print-label { white-space: nowrap; }
-  .print-val {
-    border-bottom: 1.5px dotted #555;
-    min-width: 120pt;
-    flex: 1;
-    padding-bottom: 1pt;
-  }
-  .print-val-sm {
-    border-bottom: 1.5px dotted #555;
-    min-width: 60pt;
-    padding-bottom: 1pt;
-  }
-  .print-val-lg {
-    border-bottom: 1.5px dotted #555;
-    min-width: 200pt;
-    flex: 1;
-    padding-bottom: 1pt;
-  }
-  .print-datetime-row {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6pt;
-    margin-bottom: 6pt;
-    font-size: 13pt;
-  }
-  .print-total-box {
-    display: inline-flex !important;
-    align-items: baseline;
-    gap: 4pt;
-  }
-  .print-total-val {
-    border-bottom: 1.5px dotted #555;
-    min-width: 50pt;
-    text-align: center;
-    font-weight: 700;
-  }
-  .print-address-grid {
-    display: grid !important;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6pt 12pt;
-    margin-bottom: 6pt;
-  }
-  .print-address-item {
-    display: flex !important;
-    align-items: baseline;
-    gap: 3pt;
-    font-size: 12pt;
-  }
-  .print-address-val {
-    border-bottom: 1.5px dotted #555;
-    flex: 1;
-    min-width: 40pt;
-    padding-bottom: 1pt;
-  }
-  .print-sig-area {
-    margin-top: 20pt;
-    text-align: center;
-  }
-  .print-sig-line {
-    display: inline-block !important;
-    border-bottom: 1.5px solid #333;
-    min-width: 180pt;
-    margin-bottom: 4pt;
-  }
-  .print-footer-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 11pt;
-    margin-top: 28pt;
-  }
-  .print-footer-table th,
-  .print-footer-table td {
-    border: 1px solid #333;
-    padding: 3pt 5pt;
-    text-align: center;
-  }
-  .print-footer-table th { font-weight: 700; background: #f0f0f0; }
-  .print-footer-table td.row-header { text-align: left; font-weight: 600; }
-  .no-print { display: none !important; }
-  @page { margin: 0; }
-}
-`
-
 // ─── utils ──────────────────────────────────────────────────────────────────
 function today() {
   return new Date().toISOString().slice(0, 10)
@@ -193,18 +59,6 @@ function diffDays(start, end) {
   return Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1
 }
 
-function fmtDateTh(iso) {
-  if (!iso) return ""
-  try {
-    return new Date(iso).toLocaleDateString("th-TH", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    })
-  } catch {
-    return iso
-  }
-}
 
 function fmtDateShort(iso) {
   if (!iso) return "—"
@@ -259,174 +113,9 @@ function SectionTitle({ children }) {
   )
 }
 
-// ─── print document component ────────────────────────────────────────────────
-function PrintDocument({ form, totalDays, signatureSrc }) {
-  return (
-    <div id="leave-print-root" style={{ position: "absolute", left: "-99999px", top: 0, width: "210mm" }} aria-hidden="true">
-      {/* Header */}
-      <div className="print-header-org">
-        สหกรณ์การเกษตรเพื่อการตลาดลูกค้า ธ.ก.ส.สุรินทร์ จำกัด
-      </div>
-      <div className="print-header-title">ใบลา</div>
-
-      {/* Date top-right */}
-      <div className="print-date-row">
-        <span>วันที่&nbsp;</span>
-        <span className="print-val-sm">&nbsp;{fmtDateTh(form.docDate)}&nbsp;</span>
-      </div>
-
-      {/* ข้าพเจ้า / ตำแหน่ง / สังกัด */}
-      <div className="print-line">
-        <span className="print-label">ข้าพเจ้า</span>
-        <span className="print-val">&nbsp;{form.fullName}&nbsp;</span>
-        <span className="print-label">ตำแหน่ง</span>
-        <span className="print-val">&nbsp;{form.position}&nbsp;</span>
-      </div>
-      <div className="print-line">
-        <span className="print-label">สังกัด</span>
-        <span className="print-val-lg">&nbsp;{form.department}&nbsp;</span>
-      </div>
-
-      {/* ประเภทการลา */}
-      <div className="print-line">
-        <span className="print-label">มีความประสงค์จะขอลา</span>
-        <span className="print-val">&nbsp;{form.leaveTypeName || "—"}&nbsp;</span>
-      </div>
-
-      {/* เนื่องจาก */}
-      <div className="print-line">
-        <span className="print-label">เนื่องจาก</span>
-        <span className="print-val-lg">&nbsp;{form.reason}&nbsp;</span>
-      </div>
-
-      {/* ช่วงวันที่ 1 */}
-      <div className="print-datetime-row">
-        <span className="print-label">ตั้งแต่วันที่</span>
-        <span className="print-val-sm">&nbsp;{fmtDateTh(form.fromDate)}&nbsp;</span>
-        <span className="print-label">เวลา</span>
-        <span className="print-val-sm">&nbsp;{DAY_PARTS[form.dayPart]?.from || "—"}&nbsp;</span>
-        <span className="print-label">น. ถึงวันที่</span>
-        <span className="print-val-sm">&nbsp;{fmtDateTh(form.toDate)}&nbsp;</span>
-        <span className="print-label">เวลา</span>
-        <span className="print-val-sm">&nbsp;{DAY_PARTS[form.dayPart]?.to || "—"}&nbsp;</span>
-        <span className="print-label">น.</span>
-      </div>
-
-      {/* รวมระยะเวลา */}
-      <div className="print-line">
-        <span className="print-label">รวมระยะเวลา</span>
-        <div className="print-total-box">
-          <span className="print-total-val">&nbsp;{totalDays}&nbsp;</span>
-          <span>วัน</span>
-        </div>
-      </div>
-
-      {/* ที่อยู่ระหว่างลา */}
-      <div className="print-line" style={{ marginBottom: "4pt" }}>
-        <span className="print-label">
-          ในระหว่างลาหยุดงานสามารถติดต่อข้าพเจ้าได้ที่
-        </span>
-      </div>
-      <div className="print-line">
-        <span className="print-label">ที่อยู่</span>
-        <span className="print-val-lg">&nbsp;{form.addressDuringLeave}&nbsp;</span>
-      </div>
-      <div className="print-line">
-        <span className="print-label">หมายเลขโทรศัพท์</span>
-        <span className="print-val">&nbsp;{form.contactDuringLeave}&nbsp;</span>
-      </div>
-
-      {/* เหตุที่ยื่นใบลาล่าช้า */}
-      {form.lateReason && (
-        <div className="print-line">
-          <span className="print-label">
-            กรณีไม่ได้เสนอใบลาล่วงหน้า ข้าพเจ้าขอชี้แจงว่า
-          </span>
-          <span className="print-val-lg">&nbsp;{form.lateReason}&nbsp;</span>
-        </div>
-      )}
-
-      {/* ลงชื่อผู้ขออนุญาต */}
-      <div className="print-sig-area">
-        <div>
-          <span>ลงชื่อ&nbsp;</span>
-          {signatureSrc ? (
-            // ลายเซ็นอิเล็กทรอนิกส์ของตัวเอง (HR อัปโหลดไว้) — วางทับเส้น ไม่ดันบรรทัด
-            <span className="print-sig-line" style={{ position: "relative" }}>
-              &nbsp;
-              <img
-                src={signatureSrc}
-                alt={`ลายมือชื่อ ${form.fullName || form.signatureName || ""}`.trim()}
-                style={{ position: "absolute", left: "50%", bottom: "-4pt", height: "34pt", width: "auto", maxWidth: "100%", transform: "translateX(-50%)" }}
-              />
-            </span>
-          ) : (
-            <span className="print-sig-line">&nbsp;{form.signatureName}&nbsp;</span>
-          )}
-          <span>&nbsp;ผู้ขออนุญาตลา</span>
-        </div>
-        <div style={{ marginTop: "6pt", fontSize: "12pt" }}>
-          <span>(</span>
-          <span className="print-sig-line" style={{ minWidth: "160pt" }}>
-            &nbsp;{form.fullName}&nbsp;
-          </span>
-          <span>)</span>
-        </div>
-      </div>
-
-      {/* Footer table */}
-      <table className="print-footer-table">
-        <thead>
-          <tr>
-            <th>รายการลา (วัน)</th>
-            <th>พักผ่อน</th>
-            <th>ป่วย</th>
-            <th>กิจส่วนตัว</th>
-            <th>คลอดบุตร</th>
-            <th>อื่นๆ</th>
-          </tr>
-        </thead>
-        <tbody>
-          {["ลามาแล้ว", "ลาครั้งนี้", "รวมวันลา", "คงเหลือ"].map((row) => (
-            <tr key={row}>
-              <td className="row-header">{row}</td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 // ─── main component ──────────────────────────────────────────────────────────
 export default function LeaveRequest() {
   const user = getUser() || {}
-  const [mySignature, setMySignature] = useState(null)
-
-  // ลายเซ็นของตัวเองสำหรับแบบพิมพ์ — ยังไม่มี/backend ยังไม่รองรับ = ใช้ชื่อที่พิมพ์เหมือนเดิม
-  useEffect(() => {
-    let alive = true
-    loadMySignatureImage().then((src) => alive && setMySignature(src)).catch(() => {})
-    return () => { alive = false }
-  }, [])
-
-  useEffect(() => {
-    if (document.getElementById("leave-print-css")) return
-    const style = document.createElement("style")
-    style.id = "leave-print-css"
-    style.textContent = PRINT_CSS
-    document.head.appendChild(style)
-    return () => {
-      const el = document.getElementById("leave-print-css")
-      if (el) el.remove()
-    }
-  }, [])
-
   const [tab, setTab] = useState("form")
   const [leaveTypes, setLeaveTypes] = useState([])
 
@@ -502,7 +191,8 @@ export default function LeaveRequest() {
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [historyError, setHistoryError] = useState("")
   const [cancellingId, setCancellingId] = useState(null)
-  const [downloadingId, setDownloadingId] = useState(null)
+  const [formTarget, setFormTarget] = useState(null) // ใบลาที่เปิดพรีวิว/พิมพ์
+  const [createdId, setCreatedId] = useState(null)
 
   useEffect(() => {
     apiAuth(`/hr/holidays?fiscal_year=${currentFiscalYearBE()}`)
@@ -530,18 +220,6 @@ export default function LeaveRequest() {
       description: out?.description ?? (r.status === "approved" ? "คืนวันลาเข้าสิทธิ์แล้ว" : "ใบลายังเก็บไว้ในประวัติ"),
     })
     fetchHistory()
-  }
-
-  const handlePdfDownload = async (leaveId) => {
-    setDownloadingId(leaveId)
-    try {
-      const { blob, filename } = await apiDownload(`/personnel/me/leaves/${leaveId}/pdf`)
-      await saveBlob(blob, filename && filename !== "download" ? filename : `leave_${leaveId}.pdf`)
-    } catch (err) {
-      toast.error("ดาวน์โหลด PDF ไม่สำเร็จ", { description: err.message || "เกิดข้อผิดพลาด" })
-    } finally {
-      setDownloadingId(null)
-    }
   }
 
   // ── derived values ──────────────────────────────────────────────────────
@@ -599,7 +277,7 @@ export default function LeaveRequest() {
     setSubmitting(true)
     setSubmitError("")
     try {
-      await apiAuth("/personnel/me/leaves", {
+      const created = await apiAuth("/personnel/me/leaves", {
         method: "PUT",
         body: {
           leave_type_id:        form.leaveTypeId,
@@ -613,6 +291,7 @@ export default function LeaveRequest() {
           is_half_day: halfDayActive,
         },
       })
+      setCreatedId(created?.id ?? null)
       setSubmitted(true)
     } catch (err) {
       setSubmitError(
@@ -632,7 +311,7 @@ export default function LeaveRequest() {
     setForm(blankForm())
   }
 
-  const handlePrint = () => printPage()
+  const formDialog = <LeaveFormDialog target={formTarget} onClose={() => setFormTarget(null)} />
 
   const ErrMsg = ({ field }) =>
     errors[field] ? (
@@ -643,8 +322,8 @@ export default function LeaveRequest() {
   if (submitted) {
     return (
       <>
-        <PrintDocument form={form} totalDays={totalDays} signatureSrc={mySignature} />
-        <div className="max-w-lg mx-auto mt-10 no-print">
+        {formDialog}
+        <div className="max-w-lg mx-auto mt-10">
           <div className={`${cardCls} text-center space-y-5`}>
             <div className="flex h-16 w-16 mx-auto items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
               <svg className="w-8 h-8 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -664,15 +343,18 @@ export default function LeaveRequest() {
               <p><span className="font-semibold text-gray-700 dark:text-gray-300">รวม:</span> <span className="font-bold text-indigo-700 dark:text-indigo-300">{fmtLeaveDuration(totalDays, { fromTime: period.from })}</span></p>
             </div>
             <div className="flex gap-3">
-              <button
-                onClick={handlePrint}
-                className="flex-1 h-11 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 active:bg-indigo-700 transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                พิมพ์ใบลา
-              </button>
+              {createdId != null && (
+                <button
+                  type="button"
+                  onClick={() => setFormTarget({ self: true, leaveId: createdId })}
+                  className="flex-1 h-11 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 active:bg-indigo-700 transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  ดู / พิมพ์ใบลา
+                </button>
+              )}
               <button
                 onClick={resetForm}
                 className="flex-1 h-11 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition cursor-pointer"
@@ -695,10 +377,9 @@ export default function LeaveRequest() {
   // ── main UI ───────────────────────────────────────────────────────────────
   return (
     <>
-      {/* Hidden print document (always in DOM after first render) */}
-      <PrintDocument form={form} totalDays={totalDays} signatureSrc={mySignature} />
+      {formDialog}
 
-      <div className="space-y-5 pb-12 no-print">
+      <div className="space-y-5 pb-12">
         {/* Page title */}
         <PageTitle title="ใบลา" />
 
@@ -1045,23 +726,12 @@ export default function LeaveRequest() {
                     </div>
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => handlePdfDownload(r.id)}
-                        disabled={downloadingId === r.id}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-200 dark:hover:bg-indigo-900/50 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer flex items-center gap-1.5"
+                        type="button"
+                        onClick={() => setFormTarget({ self: true, leaveId: r.id, leave: r })}
+                        className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-200 dark:hover:bg-indigo-900/50 transition cursor-pointer flex items-center gap-1.5"
                       >
-                        {downloadingId === r.id ? (
-                          <>
-                            <span className="h-3 w-3 rounded-full border-2 border-indigo-400/40 border-t-indigo-500 animate-spin" />
-                            กำลังโหลด
-                          </>
-                        ) : (
-                          <>
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                            PDF
-                          </>
-                        )}
+                        <Printer aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2} />
+                        ใบลา
                       </button>
                       {canSelfCancel(r) && (
                         <CancelLeaveButton

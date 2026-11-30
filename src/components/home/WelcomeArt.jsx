@@ -779,27 +779,178 @@ function Songkran() {
   )
 }
 
+/* ── ฤดูหนาว: ฤดูเก็บเกี่ยวข้าวหอมมะลิสุรินทร์ — ตะวันเช้า ทิวเขาพนมดงรัก หมอก
+   ว่าวแอก (ว่าวพื้นบ้านสุรินทร์ เล่นรับลมหนาว) นกยาง ลอมฟาง และรวงข้าวสุกไหวตามลม ── */
+
+const r1 = (n) => Math.round(n * 10) / 10
+
+// กอข้าวหนึ่งกอ → path เดียวต่อชนิด (ก้าน/เมล็ด/ใบ) ฐานอยู่ที่ (0,0)
+function riceClump(h, seed) {
+  let stems = ""
+  let grains = ""
+  let leaves = ""
+  ;[-1, -0.5, 0.15, 0.65, 1].forEach((lean, i) => {
+    const k = ((seed * 7 + i * 5) % 9) / 9
+    const tall = h * (0.78 + 0.3 * k)
+    const x0 = i * 2 - 4
+    const [cx, cy] = [lean * h * 0.14, -tall * 1.18]
+    const [ex, ey] = [lean * h * 0.52 + (k - 0.5) * 8, -tall * (0.7 + 0.12 * k)]
+    stems += `M${x0} 0Q${r1(cx)} ${r1(cy)} ${r1(ex)} ${r1(ey)}`
+    // เมล็ดเรียงสลับข้างตามช่วงปลายก้านที่โน้มลง
+    for (let n = 0; n < 9; n++) {
+      const t = 0.56 + n * 0.055
+      const u = 1 - t
+      const x = u * u * x0 + 2 * u * t * cx + t * t * ex
+      const y = 2 * u * t * cy + t * t * ey
+      const a = Math.atan2(2 * u * cy + 2 * t * (ey - cy), 2 * u * (cx - x0) + 2 * t * (ex - cx))
+      const b = a + (n % 2 ? 0.6 : -0.6)
+      const tx = x + Math.cos(b) * 6.2
+      const ty = y + Math.sin(b) * 6.2 + 1.2
+      const mx = (x + tx) / 2
+      const my = (y + ty) / 2
+      const ox = -Math.sin(b) * 2.3
+      const oy = Math.cos(b) * 2.3
+      grains += `M${r1(x)} ${r1(y)}Q${r1(mx + ox)} ${r1(my + oy)} ${r1(tx)} ${r1(ty)}Q${r1(mx - ox)} ${r1(my - oy)} ${r1(x)} ${r1(y)}Z`
+    }
+  })
+  ;[-1, 1].forEach((side) => {
+    const w = side * h * (0.5 + (seed % 3) * 0.08)
+    leaves += `M0 0Q${r1(w * 0.25)} ${r1(-h * 0.85)} ${r1(w)} ${r1(-h * 0.5)}Q${r1(w * 0.3)} ${r1(-h * 0.62)} ${side * 4} 0Z`
+  })
+  return { stems, grains, leaves }
+}
+
+const riceRow = (from, to, step, height, seed) =>
+  Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => {
+    const x = from + i * step + ((i * 13) % 9) - 4
+    return { x, d: -((i * 0.47) % 3.5), ...riceClump(height(x) + ((i * 11) % 8), seed + i) }
+  })
+
+// ใต้ข้อความวันที่ (x > 860) ข้าวเตี้ยลง ไม่ให้รบกวนการอ่าน
+const RICE_BACK = riceRow(330, 1220, 30, (x) => (x > 860 ? 20 : 27), 3)
+const RICE_FRONT = riceRow(350, 1220, 44, (x) => (x > 860 ? 27 : x > 590 && x < 800 ? 36 : 46), 8)
+
+function RiceRow({ clumps, y, grain, stem, leaf, opacity = 1 }) {
+  return (
+    <g opacity={opacity}>
+      {clumps.map((c) => (
+        <g key={c.x} transform={`translate(${c.x} ${y})`}>
+          <g className="wa-sway" style={delay(c.d)}>
+            <path d={c.leaves} fill={leaf} />
+            <path d={c.stems} fill="none" stroke={stem} strokeWidth="1.4" strokeLinecap="round" />
+            <path d={c.grains} fill={grain} />
+          </g>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+// ว่าวแอก: ปีกบนกว้างโค้ง ปีกล่างเล็ก คันธนู (สะนู) บนหัว และหางยาวสองเส้น
+function KiteAek({ x, y }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g className="wa-float">
+        <path d="M-4,20 Q-66,70 -62,150" fill="none" stroke="#fff" strokeWidth=".8" opacity=".45" />
+        <g transform="rotate(12)">
+          <path d="M-3,24 q-12,16 -2,30 t-6,30" fill="none" stroke="#fda4af" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M3,24 q12,18 1,32 t8,27" fill="none" stroke="#fde68a" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M0,-30 C14,-30 36,-24 46,-12 C30,-12 12,-6 0,4 C-12,-6 -30,-12 -46,-12 C-36,-24 -14,-30 0,-30Z" fill="#fff7ed" />
+          <path d="M0,-30 C14,-30 36,-24 46,-12 C30,-12 12,-6 0,4Z" fill="#fed7aa" />
+          <path d="M0,0 C8,4 22,8 27,18 C18,18 8,22 0,28 C-8,22 -18,18 -27,18 C-22,8 -8,4 0,0Z" fill="#fb7185" />
+          <path d="M0,0 C8,4 22,8 27,18 C18,18 8,22 0,28Z" fill="#e11d48" />
+          <path d="M0,-38 V28 M-46,-12 Q0,-28 46,-12 M-27,18 Q0,6 27,18" fill="none" stroke="#92400e" strokeWidth="1.2" />
+          <path d="M-22,-34 Q0,-48 22,-34" fill="none" stroke="#fde68a" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M-22,-34 H22" stroke="#fff" strokeWidth=".6" opacity=".7" />
+        </g>
+      </g>
+    </g>
+  )
+}
+
+function Egret({ x, y, w = 11, d = 0 }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g className="wa-float" style={delay(d)}>
+        <path
+          d={`M${-w},-1 Q${-w / 2},${-w * 0.75} 0,1 Q${w / 2},${-w * 0.75} ${w},-1 Q${w / 2},${-w * 0.35} 0,4 Q${-w / 2},${-w * 0.35} ${-w},-1Z`}
+          fill="#fff"
+          opacity=".9"
+          className="wa-flap"
+          style={delay(d)}
+        />
+      </g>
+    </g>
+  )
+}
+
+// ลอมฟางหลังเกี่ยวข้าว
+function Haystack({ x, y }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M0,-62 V-44" stroke="#92400e" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M-34,0 C-34,-22 -20,-48 0,-50 C20,-48 34,-22 34,0Z" fill="#d97706" />
+      <path d="M0,-50 C20,-48 34,-22 34,0 L8,0 C14,-18 12,-38 0,-50Z" fill="#b45309" />
+      <path
+        d="M-30,-8 q8,6 14,0 t14,0 t14,0 t14,0 M-23,-24 q6,5 12,0 t12,0 t12,0 M-13,-38 q5,4 9,0 t9,0 t8,0"
+        fill="none"
+        stroke="#fcd34d"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity=".85"
+      />
+    </g>
+  )
+}
+
 function Cool() {
   return (
     <>
-      <g transform={`translate(${sx(850)} 52)`}>
-        <path d="M0,-20 A20,20 0 1,0 0,20 A15,15 0 1,1 0,-20Z" fill="#e0e7ff" opacity=".92" />
-      </g>
-      {[[560, 38, 0], [620, 76, 1.2], [690, 30, 2.1], [745, 64, 0.5], [930, 40, 1.6], [520, 88, 2.7]].map(([x, y, d], i) => (
-        <Star key={i} x={sx(x)} y={y} d={d} />
+      <defs>
+        <radialGradient id="wa-dawn">
+          <stop offset="0" stopColor="#fde68a" stopOpacity=".75" />
+          <stop offset=".45" stopColor="#fbbf24" stopOpacity=".24" />
+          <stop offset="1" stopColor="#fbbf24" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="wa-field" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fbbf24" stopOpacity=".55" />
+          <stop offset="1" stopColor="#d97706" stopOpacity=".85" />
+        </linearGradient>
+        <linearGradient id="wa-land-grad" gradientUnits="userSpaceOnUse" x1="270" x2="560" y1="0" y2="0">
+          <stop offset="0" stopColor="#000" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <mask id="wa-land-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1300" height="220">
+          <rect width="1300" height="220" fill="url(#wa-land-grad)" />
+        </mask>
+      </defs>
+      <circle cx="742" cy="112" r="112" fill="url(#wa-dawn)" />
+      <circle cx="742" cy="112" r="34" fill="#fef3c7" />
+      {[[430, 42, 0], [505, 76, 1.2], [570, 24, 2.1], [880, 30, 0.5], [1010, 22, 1.6]].map(([x, y, d]) => (
+        <Star key={x} x={x} y={y} d={d} />
       ))}
-      <path
-        d="M-1200 200 V190 L0 190 L120 140 L200 170 L330 95 L470 165 L590 120 L760 178 L930 145 L1100 172 L1200 150 V200Z"
-        fill="#fff"
-        opacity=".08"
-      />
-      <path
-        d="M-1200 200 V196 L80 196 L220 160 L330 190 L470 140 L620 188 L760 152 L900 192 L1050 165 L1200 170 V200Z"
-        fill="#fff"
-        opacity=".12"
-      />
-      <ellipse cx={sx(640)} cy="162" rx="170" ry="10" fill="#fff" opacity=".14" className="wa-mist" />
-      <ellipse cx={sx(830)} cy="178" rx="200" ry="9" fill="#fff" opacity=".12" className="wa-mist" style={delay(-6)} />
+      {/* ผืนดินทั้งหมดจางหายทางซ้าย ไม่ให้เป็นขอบตัดบนการ์ดกว้าง */}
+      <g mask="url(#wa-land-fade)">
+        {/* ทิวเขาสองชั้น */}
+        <path
+          d="M250 200 V160 L360 140 L440 152 L540 116 L610 134 L680 122 L790 148 L880 126 L960 142 L1070 124 L1200 150 V200Z"
+          fill="#c7d2fe"
+          opacity=".28"
+        />
+        <path d="M250 200 V168 Q360 148 450 164 T650 152 T840 166 T1040 150 T1200 162 V200Z" fill="#312e81" opacity=".38" />
+        <ellipse cx="560" cy="152" rx="190" ry="8" fill="#fff" opacity=".2" className="wa-mist" />
+        <ellipse cx="880" cy="160" rx="210" ry="7" fill="#fff" opacity=".16" className="wa-mist" style={delay(-6)} />
+        <path d="M250 200 V180 Q450 160 650 174 T1000 170 T1200 172 V200Z" fill="url(#wa-field)" />
+        <Haystack x={560} y={182} />
+        <RiceRow clumps={RICE_BACK} y={194} grain="#f59e0b" stem="#d97706" leaf="#a16207" opacity={0.9} />
+        <RiceRow clumps={RICE_FRONT} y={206} grain="#fde047" stem="#eab308" leaf="#a3a635" />
+      </g>
+      <KiteAek x={652} y={60} />
+      <Egret x={812} y={52} w={12} />
+      <Egret x={842} y={36} w={9} d={-1.4} />
+      <Egret x={848} y={68} w={7} d={-2.8} />
+      <Sparkle x={500} y={52} s={0.6} d={-0.8} fill="#fff" />
+      <Sparkle x={796} y={132} s={0.55} d={-2} />
     </>
   )
 }
@@ -840,7 +991,7 @@ const SCENES = {
 }
 
 // มือถือ: จุดเริ่ม crop (หน่วย viewBox) ต่อฉาก — ให้ของเด่นอยู่ราว 70% ทางขวาของการ์ด
-const PHONE_X = { loykrathong: 300, elephant: 270 }
+const PHONE_X = { loykrathong: 300, elephant: 270, cool: 342 }
 
 const FADE_DESKTOP = "linear-gradient(to right, transparent 0%, #000 34%)"
 // มือถือ: ข้อความอยู่ซ้ายของการ์ด → ปล่อยลายไว้ครึ่งขวา

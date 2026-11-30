@@ -56,6 +56,7 @@ function featurePage(sec, pg, idx) {
   <div class="secbar"><span>${sec.title}</span><span>${sec.ref}</span></div>
   <div class="head"><div class="num">${idx}</div><h2>${pg.title}</h2><div class="pill">ผู้ใช้: ${pg.role}</div></div>
   <div class="crumb">เมนู: ${pg.path.map((x, i) => (i === pg.path.length - 1 ? `<b>${x}</b>` : x)).join(" → ")}</div>
+  ${pg.uat ? `<div class="uat">รหัสทดสอบ UAT งวดที่ 5: ${pg.uat}</div>` : ""}
   ${shotHtml(pg)}
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps">${steps}</ol>
@@ -67,7 +68,7 @@ function closing() {
   <ul class="notes">
     <li>สิทธิ์ของแต่ละบทบาทเป็นไปตามตาราง “สิทธิ์ตามบทบาท” ในระบบ (ผู้ดูแลระบบเปิดดูได้) ผู้ใช้ที่ไม่มีสิทธิ์จะไม่เห็นเมนูหรือปุ่มนั้น</li>
     <li>หากพบข้อมูลไม่ถูกต้องในระบบ ให้ใช้ปุ่ม “แจ้งแก้ไขข้อมูล” ในหน้า ข้อมูลส่วนตัว</li>
-    <li>ภาพหน้าจอในคู่มือนี้จะถ่ายจากระบบทดสอบ (staging) ด้วยข้อมูลทดสอบ ไม่ใช่ข้อมูลจริงของสหกรณ์</li>
+    <li>ภาพหน้าจอถ่ายจากระบบทดสอบ (skt-dev) ด้วยบัญชีผู้ดูแลระบบและข้อมูลทดสอบ ไม่ใช่ข้อมูลจริงของสหกรณ์ · กรอบว่างที่ยังไม่มีภาพคือหน้าที่ยังไม่ได้ถ่าย</li>
     <li>ฟังก์ชันที่ยังอยู่ระหว่างปรับปรุงในงวดนี้: รายงานพนักงานใหม่ (เลือกทั้งปียังไม่ได้) · หน้ารายงานการลาที่ยังเลือกรายคนไม่ได้ · แท็บประวัติการใช้งาน (การแสดงผล)</li>
     <li>ตัวเลขบำเหน็จในแบบบันทึกออกจากงานเป็นยอดประมาณการ ใช้ประกอบการพิจารณาเท่านั้น</li>
   </ul>`
@@ -102,7 +103,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
 .crumb{font-size:9pt;color:var(--mut);padding-bottom:2mm;border-bottom:1.2px solid #1e1b4b;margin-bottom:3mm}
 .crumb b{color:var(--ink)}
 .fig{margin:0 0 3mm}
-.fig img{display:block;width:100%;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.fig img{display:block;width:100%;max-height:92mm;object-fit:contain;object-position:top;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.uat{font-size:8.5pt;font-weight:600;color:var(--indigo);background:#eef2ff;display:inline-block;border-radius:1.5mm;padding:.6mm 2.5mm;margin:0 0 2.5mm}
 .shot{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:58mm;margin:0 0 3mm;border:1.5px dashed #a5b4fc;border-radius:2mm;background:#f5f7ff;padding:4mm}
 .shot b{color:var(--indigo);font-size:10pt}
 .shot span{margin-top:1.5mm;color:var(--ink);font-size:9.5pt;max-width:140mm}

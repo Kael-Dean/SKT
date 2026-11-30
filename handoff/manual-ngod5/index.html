@@ -15,7 +15,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
 .crumb{font-size:9pt;color:var(--mut);padding-bottom:2mm;border-bottom:1.2px solid #1e1b4b;margin-bottom:3mm}
 .crumb b{color:var(--ink)}
 .fig{margin:0 0 3mm}
-.fig img{display:block;width:100%;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.fig img{display:block;width:100%;max-height:92mm;object-fit:contain;object-position:top;border:1px solid var(--line);border-radius:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.uat{font-size:8.5pt;font-weight:600;color:var(--indigo);background:#eef2ff;display:inline-block;border-radius:1.5mm;padding:.6mm 2.5mm;margin:0 0 2.5mm}
 .shot{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:58mm;margin:0 0 3mm;border:1.5px dashed #a5b4fc;border-radius:2mm;background:#f5f7ff;padding:4mm}
 .shot b{color:var(--indigo);font-size:10pt}
 .shot span{margin-top:1.5mm;color:var(--ink);font-size:9.5pt;max-width:140mm}
@@ -71,7 +72,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">1</div><h2>ข้อมูลส่วนตัวและข้อมูลการเงินของตนเอง</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: ข้อมูลส่วนตัว → <b>ข้อมูลการเงินของฉัน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>หน้า “ข้อมูลส่วนตัว” และหน้า “ข้อมูลการเงินของฉัน”</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-01 · UAT-SS-02</div>
+  <figure class="fig"><img src="img/self-profile.jpg" alt="ข้อมูลส่วนตัวและข้อมูลการเงินของตนเอง"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดเมนู <b>ข้อมูลส่วนตัว</b> ตรวจหมวดที่อยู่ การศึกษา ตำแหน่งปัจจุบัน สาขาสังกัด และสาขาที่ได้รับสิทธิ์เพิ่มเติม</li><li>เปิดเมนู <b>ข้อมูลการเงินของฉัน</b> เพื่อดูเงินเดือน รายการหักต่าง ๆ และเงินประจำตำแหน่ง</li><li>หากข้อมูลไม่ถูกต้อง ให้ใช้ <b>แจ้งแก้ไขข้อมูล</b> (ดูหน้าถัดไป) อย่าให้เจ้าหน้าที่แก้ตัวเลขแทนโดยไม่มีคำขอ</li></ol>
   <div class="note">ข้อมูลที่แสดงตรงกับที่ฝ่ายบุคคลเห็นในโปรไฟล์ของพนักงานคนเดียวกัน</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 3 / 42</span></div></section>
@@ -79,23 +81,26 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">2</div><h2>ยื่นใบลาและยอดวันลา</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: <b>ยื่นใบลา</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>หน้า “ยื่นใบลา” พร้อมยอดวันลาคงเหลือแยกประเภท</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-04 · UAT-SS-05</div>
+  <figure class="fig"><img src="img/self-leave-request.jpg" alt="ยื่นใบลาและยอดวันลา"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>ยื่นใบลา</b> ระบบเติมที่อยู่และช่องทางติดต่อระหว่างลาให้อัตโนมัติ ตรวจข้อมูลแล้วยื่น</li><li>ใบลาเข้ากล่องงานของผู้อนุมัติทันที และสถานะที่พนักงานเห็นตรงกับขั้นในกระบวนการอนุมัติ</li><li>ดูยอดวันลาคงเหลือแยกรายประเภทของปีงบประมาณปัจจุบัน</li><li>เปิดประวัติใบลา ใบลาที่ยังรออนุมัติกด <b>ยกเลิก</b> ได้ ใบลาที่ยกเลิกแล้วแสดงสถานะ “ยกเลิก”</li><li>ใบลาที่อนุมัติแล้วพิมพ์เป็น PDF ได้ ใน PDF จะแสดงยอดวันลาและชื่อผู้อนุมัติ</li></ol>
   <div class="note">ยอดคงเหลือในหน้านี้ตรงกับรายงานยอดวันลาของฝ่ายบุคคล</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 4 / 42</span></div></section>
 <section class="page p-feat">
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">3</div><h2>เปลี่ยนรหัสผ่าน</h2><div class="pill">ผู้ใช้: พนักงานที่ลงทะเบียนแล้วทุกคน</div></div>
-  <div class="crumb">เมนู: เมนูโปรไฟล์ → <b>เปลี่ยนรหัสผ่าน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>เมนูโปรไฟล์ที่มีรายการ “เปลี่ยนรหัสผ่าน” และหน้าเปลี่ยนรหัสผ่าน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="crumb">เมนู: ข้อมูลส่วนตัว → <b>เปลี่ยนรหัสผ่าน</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-03</div>
+  <figure class="fig"><img src="img/self-change-password.jpg" alt="เปลี่ยนรหัสผ่าน"></figure>
   <div class="steps-h">ขั้นตอน</div>
-  <ol class="steps"><li>เปิดเมนูโปรไฟล์ แล้วเลือก <b>เปลี่ยนรหัสผ่าน</b></li><li>กรอกรหัสผ่านปัจจุบันและรหัสผ่านใหม่ แล้วยืนยันการเปลี่ยน</li><li>เมื่อเปลี่ยนสำเร็จ อุปกรณ์อื่นที่เข้าสู่ระบบอยู่จะถูกออกจากระบบ รหัสผ่านเดิมใช้เข้าสู่ระบบไม่ได้อีก</li></ol>
+  <ol class="steps"><li>เปิด <b>ข้อมูลส่วนตัว</b> แล้วกดปุ่ม <b>เปลี่ยนรหัสผ่าน</b> ที่ด้านล่างของการ์ดข้อมูลบัญชี</li><li>กรอกรหัสผ่านปัจจุบันและรหัสผ่านใหม่ แล้วยืนยันการเปลี่ยน</li><li>เมื่อเปลี่ยนสำเร็จ อุปกรณ์อื่นที่เข้าสู่ระบบอยู่จะถูกออกจากระบบ รหัสผ่านเดิมใช้เข้าสู่ระบบไม่ได้อีก</li></ol>
   <div class="note">บัญชีที่เพิ่งลงทะเบียน (สถานะ new) จะถูกพาไปหน้าเปลี่ยนรหัสผ่านก่อนใช้งานเมนูอื่น</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 5 / 42</span></div></section>
 <section class="page p-feat">
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">4</div><h2>คำขอย้ายสาขาและสัญญาเงินกู้</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: คำขอย้ายสาขา → <b>ขอสินเชื่อ</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>หน้า “คำขอย้ายสาขา” (เลือกสาขาอันดับ 1 และ 2) และรายการคำขอกู้</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-06</div>
+  <figure class="fig"><img src="img/self-relocation.jpg" alt="คำขอย้ายสาขาและสัญญาเงินกู้"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>คำขอย้ายสาขา</b> กรอกคำขอ แล้วเลือกสาขาที่ประสงค์ 2 อันดับ</li><li>ติดตามสถานะในประวัติคำขอ: <b>รอผู้จัดการพิจารณา</b> · <b>อนุมัติแล้ว</b> · <b>ไม่อนุมัติ</b></li><li>เปิด <b>ขอสินเชื่อ</b> เพื่อดูคำขอกู้ที่เคยยื่น สถานะแสดงขั้นที่คำขอค้างอยู่จริง</li></ol>
   <div class="note">หน้าประวัติแสดงสาขาอันดับ 1 และอันดับ 2 ครบ และแสดงสถานะเป็นภาษาไทย</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 6 / 42</span></div></section>
@@ -103,6 +108,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">5</div><h2>แจ้งแก้ไขข้อมูล</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: ข้อมูลส่วนตัว → <b>แจ้งแก้ไขข้อมูล</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-07</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ฟอร์มแจ้งแก้ไขข้อมูลและรายการสถานะคำขอ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>ในหน้า <b>ข้อมูลส่วนตัว</b> กด <b>แจ้งแก้ไขข้อมูล</b></li><li>เลือกหัวข้อที่ต้องการแก้ไข ระบุข้อมูลที่ถูกต้อง แล้วยื่นคำขอ</li><li>ติดตามสถานะคำขอ สถานะจะเปลี่ยนตามผลการพิจารณา</li></ol>
@@ -111,6 +117,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">6</div><h2>ประวัติการทำงานของตนเอง</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: <b>ประวัติ</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-08</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>แท็บ “ประวัติ” ที่แสดงตำแหน่ง ขั้นเงินเดือน โยกย้าย และการลาเรียงตามเวลา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดแท็บ <b>ประวัติ</b> ของตนเอง</li><li>ดูส่วนตำแหน่ง ขั้นเงินเดือน โยกย้าย และการลา ซึ่งเรียงตามเวลา</li><li>ป้าย <b>รักษาการ</b> หมายถึงตำแหน่งที่รักษาการ ป้าย <b>จากทะเบียนเดิม</b> หมายถึงข้อมูลปีที่นำเข้าจากทะเบียนเดิม</li><li>เหตุผลการปรับขั้นแสดงเป็นภาษาไทย</li></ol>
@@ -119,7 +126,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">7</div><h2>สลิปเงินเดือนย้อนหลัง</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: <b>สลิปเงินเดือนของฉัน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>รายการงวดเงินเดือนและหน้ารายละเอียดของงวดหนึ่ง</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-09</div>
+  <figure class="fig"><img src="img/self-payslip.jpg" alt="สลิปเงินเดือนย้อนหลัง"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>สลิปเงินเดือนของฉัน</b> จะเห็นทุกงวดที่อนุมัติแล้ว</li><li>เปิดรายละเอียดของงวดที่ต้องการ ดูเงินได้ รายการหัก และยอดสุทธิ</li></ol>
   <div class="note">รายละเอียดตรงกับหน้าจ่ายเงินเดือนของฝ่ายบุคคลทุกรายการ</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 9 / 42</span></div></section>
@@ -127,7 +135,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">8</div><h2>สัญญาเงินกู้และตารางผ่อนชำระ</h2><div class="pill">ผู้ใช้: พนักงานที่มีสัญญาเงินกู้</div></div>
   <div class="crumb">เมนู: <b>ขอสินเชื่อ</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>รายการสัญญาเงินกู้ และตารางผ่อนชำระแยกงวดที่ชำระแล้วกับงวดคงเหลือ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-10</div>
+  <figure class="fig"><img src="img/self-loan.jpg" alt="สัญญาเงินกู้และตารางผ่อนชำระ"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดรายการสัญญาเงินกู้ จะเห็นทุกสัญญาพร้อมสถานะ</li><li>เปิดตารางผ่อนชำระ ระบบแยกงวดที่ชำระแล้วกับงวดคงเหลือ พร้อมเงินต้น ดอกเบี้ย และยอดคงเหลือของแต่ละงวด</li></ol>
   <div class="note">ตารางแสดงทั้งสัญญา เช่น สัญญา 24 งวด จะแสดงครบทุกงวด ตรงกับหน้าสินเชื่อของฝ่ายบุคคล</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 10 / 42</span></div></section>
@@ -135,7 +144,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">9</div><h2>ผลการประเมิน KPI ของตนเอง</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: <b>ผลการประเมินของฉัน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>หน้าผลการประเมินรายปีและรายเดือน พร้อมตัวเลือกปี</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-11</div>
+  <figure class="fig"><img src="img/self-kpi.jpg" alt="ผลการประเมิน KPI ของตนเอง"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>ผลการประเมินของฉัน</b> หน้าจอเปิดที่ปีบัญชีล่าสุดที่มีผลประเมิน</li><li>ดูผลรายเดือนและผลประจำปี คะแนน ระดับผล และขั้นที่ได้</li><li>เลือกปีย้อนหลังจากตัวเลือกปี ปีแสดงเป็นพุทธศักราช (พ.ศ.)</li></ol>
   <div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 11 / 42</span></div></section>
@@ -143,6 +153,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบบริการตนเองสำหรับพนักงาน</span><span>อ้างอิง TOR ข้อ 3.7</span></div>
   <div class="head"><div class="num">10</div><h2>สิทธิ์การเข้าถึงข้อมูลของตนเอง</h2><div class="pill">ผู้ใช้: พนักงานทั่วไป (ไม่ใช่ผู้มีสิทธิ์ฝ่ายบุคคล)</div></div>
   <div class="crumb">เมนู: <b>เมนูทั้งหมดที่ไม่ใช่ของฝ่ายบุคคล</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-SS-12</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวอย่างการเปิดหน้าของฝ่ายบุคคลและรายการข้อมูลของผู้อื่นที่ระบบปฏิเสธ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>พนักงานทั่วไปไม่เห็นเมนูของฝ่ายบุคคล และเปิดหน้าของฝ่ายบุคคลไม่ได้</li><li>การเรียกใบลา สลิปเงินเดือน หรือคำขอโยกย้ายของผู้อื่นด้วยการเปลี่ยนเลขรายการ ระบบจะไม่พบรายการและไม่แสดงข้อมูล</li></ol>
@@ -151,7 +162,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">1</div><h2>ตัวเลขจำนวนพนักงาน</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ภาพรวม</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>การ์ดตัวเลขจำนวนพนักงานที่ทำงานอยู่ พ้นสภาพ และบัญชีใหม่</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-01</div>
+  <figure class="fig"><img src="img/dash-overview.jpg" alt="ตัวเลขจำนวนพนักงาน"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>ภาพรวมงานบุคคล</b> แล้วเลือกแท็บ <b>ภาพรวม</b></li><li>ดูจำนวนที่ทำงานอยู่ จำนวนที่พ้นสภาพ และจำนวนบัญชีใหม่ที่ยังไม่เปลี่ยนรหัสผ่านครั้งแรก</li><li>เทียบกับรายชื่อในแท็บ <b>เจ้าหน้าที่</b></li></ol>
   <div class="note">จำนวนที่ทำงานอยู่ไม่นับบัญชีผู้ดูแลระบบ ผู้พ้นสภาพแสดงประเภท เช่น “ลาออก”</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 13 / 42</span></div></section>
@@ -159,7 +171,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">2</div><h2>งานค้างพิจารณา</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ภาพรวม</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวเลขงานค้างพิจารณาแยกประเภท: ใบลา คำขอโยกย้าย คำขอแก้ไขข้อมูล</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-02</div>
+  <figure class="fig"><img src="img/dash-overview.jpg" alt="งานค้างพิจารณา"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>จดตัวเลขงานค้างพิจารณาแต่ละประเภทจากหน้าภาพรวม</li><li>เมื่อมีคำขอใหม่ ตัวเลขประเภทนั้นจะเพิ่มขึ้นทันทีหลังรีเฟรชหน้า</li><li>เมื่อพิจารณาคำขอนั้นแล้ว ตัวเลขจะลดลง</li></ol>
   <div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 14 / 42</span></div></section>
@@ -167,6 +180,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">3</div><h2>การแจกแจงพนักงานรายสาขา</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ภาพรวม</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-03</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>การแจกแจงจำนวนพนักงานรายสาขา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>ดูการแจกแจงจำนวนพนักงานรายสาขา</li><li>ผลรวมทุกสาขาจะเท่ากับจำนวนพนักงานที่ทำงานอยู่</li><li>หากต้องการตรวจสอบ ให้เทียบตัวเลขของสาขากับรายชื่อพนักงานของสาขานั้น</li></ol>
@@ -175,7 +189,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">4</div><h2>ปฏิทินการลารายสาขา</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ปฏิทินการลา</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>แท็บ “ปฏิทินการลา” ที่จัดกลุ่มตามสาขา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-04</div>
+  <figure class="fig"><img src="img/dash-leave-calendar.jpg" alt="ปฏิทินการลารายสาขา"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดแท็บ <b>ปฏิทินการลา</b></li><li>เลือกช่วงวันที่ที่มีใบลาอนุมัติแล้ว</li><li>ระบบแสดงใบลาที่อนุมัติแล้วจัดกลุ่มตามสาขา พร้อมชื่อผู้ลาและประเภทการลา</li></ol>
   <div class="note">ปฏิทินไม่แสดงใบลาที่ยังรออนุมัติหรือถูกยกเลิก</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 16 / 42</span></div></section>
@@ -183,7 +198,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">5</div><h2>สรุปเงินเดือนประจำเดือน</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ภาพรวม</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>การ์ดเงินเดือนรวมของเดือน และป้าย “ร่าง · ยังไม่อนุมัติ”</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-05</div>
+  <figure class="fig"><img src="img/dash-overview.jpg" alt="สรุปเงินเดือนประจำเดือน"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>ดูการ์ดเงินเดือนรวมของเดือนที่อนุมัติแล้ว</li><li>งวดที่ยังเป็นร่างจะมีป้าย <b>ร่าง · ยังไม่อนุมัติ</b> กำกับ</li><li>เทียบกับงวดเดือนเดียวกันในหน้าจ่ายเงินเดือน ยอดรวมต้องตรงทุกหลัก</li></ol>
   <div class="note">จำนวนพนักงานที่ประมวลผล รายได้รวม รายการหักรวม และยอดจ่ายสุทธิรวม ต้องตรงกับงวดเงินเดือน</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 17 / 42</span></div></section>
@@ -191,6 +207,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">6</div><h2>ส่งออกทำเนียบพนักงาน (Excel)</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → เจ้าหน้าที่ → <b>ส่งออกทำเนียบพนักงาน</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-06</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>แท็บ “เจ้าหน้าที่” และปุ่มส่งออกทำเนียบพนักงาน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>ในแท็บ <b>เจ้าหน้าที่</b> กดส่งออกทำเนียบพนักงาน (Excel)</li><li>ไฟล์มีพนักงานที่ทำงานอยู่ทุกคน พร้อมชื่อภาษาไทย สาขา ตำแหน่ง ระดับขั้น เงินเดือน และวันเริ่มงาน</li><li>ช่องเงินเดือนใช้เงินเดือนปัจจุบันเมื่อไม่มีขั้นในบัญชีอัตรา</li></ol>
@@ -199,6 +216,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบแดชบอร์ดผู้ดูแลและฝ่ายบุคคล</span><span>อ้างอิง TOR ข้อ 3.8</span></div>
   <div class="head"><div class="num">7</div><h2>สิทธิ์อ่านอย่างเดียวของแดชบอร์ด</h2><div class="pill">ผู้ใช้: พนักงานทั่วไป · หัวหน้าสาขา (ไม่มีสิทธิ์ฝ่ายบุคคล)</div></div>
   <div class="crumb">เมนู: <b>ภาพรวมงานบุคคล</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DASH-07</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>แดชบอร์ดที่ไม่มีช่องแก้ไขข้อมูล และหน้าจอของผู้ที่ไม่มีสิทธิ์</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>แดชบอร์ดเป็นแบบอ่านอย่างเดียว แก้ไขข้อมูลจากหน้านี้ไม่ได้</li><li>การกดตัวเลขบนแดชบอร์ดจะพาไปยังหน้าของส่วนงานเจ้าของเรื่อง</li><li>พนักงานทั่วไปและหัวหน้าสาขาไม่เห็นเมนูนี้ และเปิดแดชบอร์ดโดยตรงไม่ได้ ระบบปฏิเสธการเข้าถึง</li></ol>
@@ -207,7 +225,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">1</div><h2>เปิดรายงานและรูปแบบมาตรฐาน</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ (ตามสิทธิ์ของแต่ละรายงาน)</div></div>
   <div class="crumb">เมนู: คลังเอกสาร & รายงาน → <b>ฝ่ายบุคคล</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>หน้า “คลังเอกสาร & รายงาน” ที่แสดงรายชื่อรายงานของฝ่ายบุคคล</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-15 · UAT-RPT-17</div>
+  <figure class="fig"><img src="img/rpt-dropdown.jpg" alt="เปิดรายงานและรูปแบบมาตรฐาน"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดเมนู <b>คลังเอกสาร & รายงาน</b> แล้วเลือกหมวด <b>ฝ่ายบุคคล</b></li><li>เลือกรายงานที่ต้องการ แล้วกรอกตัวกรอง เช่น เดือน ปีงบประมาณ ช่วงวันที่ หรือสาขา</li><li>สร้างไฟล์ PDF ของรายงาน</li></ol>
   <div class="note">รายงานทุกฉบับใช้ฟอนต์สารบรรณ วันที่เป็นพุทธศักราช และจำนวนเงินคั่นหลักพัน ทศนิยม 2 ตำแหน่ง หากช่วงวันที่ไม่มีข้อมูล รายงานจะเปิดได้และแสดงว่าไม่มีข้อมูล</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 20 / 42</span></div></section>
@@ -215,6 +234,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">2</div><h2>รายงานเงินเดือนรายเดือนและรายปี</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: รายงานสรุปเงินเดือน → <b>รายงานเงินเดือนประจำปีงบประมาณ</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-02 · UAT-RPT-03</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวกรองเดือนหรือปีงบประมาณ และ PDF ตัวอย่าง</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>รายงานสรุปเงินเดือน</b> เลือกเดือนที่อนุมัติแล้ว แสดงพนักงานทุกคนในงวด พร้อมเงินได้ รายการหัก และยอดสุทธิ</li><li><b>รายงานเงินเดือนประจำปีงบประมาณ</b> เลือกปีงบประมาณ สรุปรายพนักงานทั้งปี</li></ol>
@@ -223,6 +243,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">3</div><h2>รายงานเงินสมทบประกันสังคมและเงินสะสม</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: รายงานเงินสมทบประกันสังคม → <b>รายงานเงินสะสม / กองทุนสงเคราะห์เจ้าหน้าที่</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-04 · UAT-RPT-05</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวกรองเดือนของรายงานประกันสังคมและรายงานเงินสะสม</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>รายงานเงินสมทบประกันสังคม</b> เลือกเดือน แสดงเงินสมทบรายคน</li><li><b>รายงานเงินสะสม / กองทุนสงเคราะห์เจ้าหน้าที่</b> เลือกเดือน แสดงยอดสะสมรายคนประจำงวด</li></ol>
@@ -231,6 +252,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">4</div><h2>รายงานการลาและยอดวันลาคงเหลือ</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: รายงานสรุปวันลาประจำปีงบประมาณ → <b>รายงานการลาของพนักงาน</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-06 · UAT-RPT-07</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวกรองช่วงวันที่และตัวเลือกสาขา (“ทุกสาขา” หรือเลือกสาขา)</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>รายงานสรุปวันลาประจำปีงบประมาณ</b> แสดงโควตา ใช้ไป และคงเหลือ รายคนรายประเภท</li><li><b>รายงานการลาของพนักงาน</b> เลือกช่วงวันที่ และเลือกสาขาหรือ “ทุกสาขา”</li></ol>
@@ -239,6 +261,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">5</div><h2>ประวัติพนักงานรายบุคคล และการปกปิดเลขบัตร</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: <b>ข้อมูลประวัติพนักงาน (รายคน)</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-01</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวเลือก “แสดงข้อมูลเต็ม” และ PDF ที่เลขบัตรถูกปกปิดบางส่วน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เลือกพนักงาน แล้วพิมพ์โดยไม่เลือก “แสดงข้อมูลเต็ม” เลขบัตรประชาชนและเลขบัญชีจะถูกปกปิดบางส่วน</li><li>พิมพ์ซ้ำโดยเลือก “แสดงข้อมูลเต็ม” ระบบจะแสดงเลขเต็ม</li><li>ข้อมูลครบทุกหมวดตามทะเบียนประวัติ</li></ol>
@@ -247,6 +270,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">6</div><h2>ทำเนียบพนักงานและรายชื่อผู้พ้นสภาพ</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ทะเบียนพนักงาน → <b>รายชื่อผู้พ้นสภาพ</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-08 · UAT-RPT-12</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ทะเบียนพนักงาน และรายงานรายชื่อผู้พ้นสภาพพร้อมช่วงเวลา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>ทะเบียนพนักงาน</b> แสดงรายชื่อพนักงานพร้อมสาขา ตำแหน่ง และข้อมูลติดต่อ</li><li><b>รายชื่อผู้พ้นสภาพ</b> เลือกช่วงเวลา แสดงผู้พ้นสภาพพร้อมวันที่ออก ประเภทการพ้นสภาพ (เช่น “ลาออก”) และตำแหน่งสุดท้าย</li></ol>
@@ -255,6 +279,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">7</div><h2>รายงานการเปลี่ยนตำแหน่งและการโอนย้าย</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: รายงานการเปลี่ยนตำแหน่ง → <b>รายงานการโอนย้าย</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-10 · UAT-RPT-11</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวกรองช่วงวันที่ของรายงานการเปลี่ยนตำแหน่งและรายงานการโอนย้าย</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>รายงานการเปลี่ยนตำแหน่ง</b> เลือกช่วงวันที่ แสดงตำแหน่งเดิม → ตำแหน่งใหม่ วันที่ และเหตุผล</li><li><b>รายงานการโอนย้าย</b> เลือกช่วงวันที่ แสดงทุกการย้ายสาขาในช่วงนั้น พร้อมสาขาต้นทาง → ปลายทาง และผู้อนุมัติ</li></ol>
@@ -263,6 +288,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">8</div><h2>รายงานระดับขั้นเงินเดือนปัจจุบัน</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: <b>รายงานระดับเงินเดือนพนักงาน</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-13</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>รายงานระดับเงินเดือนพนักงานทั้งองค์กร</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>รายงานระดับเงินเดือนพนักงาน</b></li><li>ตรวจขั้นและจำนวนเงินเดือนของพนักงานแต่ละคน</li></ol>
@@ -271,6 +297,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">9</div><h2>รายงานการปรับขั้นเงินเดือน และประวัติรายคน</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: รายงานการปรับขั้นเงินเดือน → <b>ประวัติการปรับขั้นเงินเดือน (รายคน)</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-14</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>รายงานการปรับขั้นเงินเดือนของรอบหนึ่ง และ PDF ประวัติรายคน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li><b>รายงานการปรับขั้นเงินเดือน</b> เลือกรอบ แสดงขั้นเดิม → ขั้นใหม่ เหตุผล และผู้บันทึก รายการที่นำเข้าจากระบบเดิมจะระบุ “นำเข้าระบบ”</li><li><b>ประวัติการปรับขั้นเงินเดือน (รายคน)</b> เลือกพนักงาน ได้ PDF ที่มีประวัติทั้งปีจากทะเบียนเดิมและการปรับขั้นในระบบ</li></ol>
@@ -279,6 +306,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบรายงานและเอกสาร PDF</span><span>อ้างอิง TOR ข้อ 3.9 · รายงาน 14 ฉบับ</span></div>
   <div class="head"><div class="num">10</div><h2>รายงานพนักงานใหม่</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: <b>รายงานพนักงานใหม่</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-RPT-09</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>ตัวเลือกเดือนหรือปี และรายชื่อพนักงานที่เริ่มงานในช่วงนั้น</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>รายงานพนักงานใหม่</b> เลือกเดือนหรือปี</li><li>รายงานแสดงเฉพาะผู้ที่เริ่มงานในช่วงที่เลือก</li></ol>
@@ -287,22 +315,25 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">1</div><h2>ขอหนังสือรับรองเงินเดือน</h2><div class="pill">ผู้ใช้: พนักงานทุกคนที่เข้าสู่ระบบ</div></div>
   <div class="crumb">เมนู: <b>ขอหนังสือรับรองเงินเดือน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>แบบฟอร์มขอหนังสือรับรองเงินเดือน พร้อมช่องจำนวนที่ขอ (ฉบับ)</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-01</div>
+  <figure class="fig"><img src="img/doc-my-form.jpg" alt="ขอหนังสือรับรองเงินเดือน"></figure>
   <div class="steps-h">ขั้นตอน</div>
-  <ol class="steps"><li>เปิด <b>ขอหนังสือรับรองเงินเดือน</b></li><li>เลือกวัตถุประสงค์: ใช้เป็นเอกสารรับรองทั่วไป · ประกอบการกู้เงินของตนเอง · ประกอบการค้ำประกันผู้อื่น</li><li>ระบุ <b>จำนวนที่ขอ (ฉบับ)</b> ระหว่าง 1–10 ฉบับ</li><li>ยื่นคำขอ สถานะเริ่มต้นคือ “รอความเห็นผู้บังคับบัญชา”</li></ol>
+  <ol class="steps"><li>เปิด <b>ขอหนังสือรับรองเงินเดือน</b></li><li>เลือกเพื่อนำไปใช้ในกรณี: <b>ประกอบหลักฐาน</b> (ยื่นประกอบเอกสารกับร้าน บริษัท หรือหน่วยงาน) · <b>ประกอบหลักฐานการกู้เงิน</b> (ยื่นธนาคารหรือสถาบันการเงินเพื่อกู้ในนามตัวเอง) · <b>ค้ำประกันการกู้เงิน</b> (เป็นผู้ค้ำประกันเงินกู้ให้ผู้อื่น)</li><li>ระบุ <b>จำนวนที่ขอ (ฉบับ)</b> ระหว่าง 1–10 ฉบับ</li><li>ยื่นคำขอ สถานะเริ่มต้นคือ “รอความเห็นผู้บังคับบัญชา”</li></ol>
   <div class="note">ระบบไม่รับคำขอที่ระบุจำนวนเป็น 0 ฉบับ</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 30 / 42</span></div></section>
 <section class="page p-feat">
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">2</div><h2>ความเห็นผู้บังคับบัญชา</h2><div class="pill">ผู้ใช้: หัวหน้าสาขาของผู้ยื่นคำขอ</div></div>
   <div class="crumb">เมนู: <b>รายการรอความเห็น</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>รายการคำขอรอความเห็น และช่องบันทึกความเห็น</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-02</div>
+  <figure class="fig"><img src="img/doc-my-purpose.jpg" alt="ความเห็นผู้บังคับบัญชา"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>หัวหน้าสาขาเปิดรายการคำขอที่รอความเห็น</li><li>ให้ความเห็น “เห็นควร” หรือ “ไม่เห็นควร” แล้วบันทึก</li><li>คำขอจะไปที่สถานะ “รอผู้จัดการพิจารณา” พร้อมความเห็นที่บันทึกไว้</li></ol>
-  <div class="note">ความเห็นของหัวหน้าสาขาเป็นข้อมูลประกอบการพิจารณาเท่านั้น ไม่ได้ตัดสินผลการอนุมัติ</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 31 / 42</span></div></section>
+  <div class="note">ลำดับการพิจารณา: ผู้บังคับบัญชาให้ความเห็น → ผู้จัดการอนุมัติ → ดาวน์โหลดหรือรับฉบับจริงที่ฝ่ายบุคคล ความเห็นของผู้บังคับบัญชาเป็นข้อมูลประกอบเท่านั้น</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 31 / 42</span></div></section>
 <section class="page p-feat">
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">3</div><h2>ผู้จัดการอนุมัติหรือปฏิเสธคำขอ</h2><div class="pill">ผู้ใช้: ผู้จัดการ</div></div>
   <div class="crumb">เมนู: รายการรอพิจารณา → <b>คำขอหนังสือรับรอง</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-04</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>รายการคำขอที่รอผู้จัดการพิจารณา พร้อมปุ่มอนุมัติและปฏิเสธ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดคำขอที่สถานะ “รอผู้จัดการพิจารณา”</li><li>กด <b>อนุมัติ</b> เพื่ออนุมัติคำขอ</li><li>หากปฏิเสธ ต้องระบุเหตุผล ระบบจะไม่รับการปฏิเสธที่ไม่มีเหตุผล</li><li>คำขอที่พิจารณาแล้วไม่สามารถพิจารณาซ้ำได้</li></ol>
@@ -311,14 +342,16 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">4</div><h2>พิมพ์หนังสือรับรองเงินเดือน</h2><div class="pill">ผู้ใช้: พนักงาน (จากหน้าของตนเอง) · เจ้าหน้าที่ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: ขอหนังสือรับรองเงินเดือน → <b>พิมพ์หนังสือรับรอง</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>ปุ่มพิมพ์หนังสือรับรองของคำขอที่อนุมัติแล้ว และ PDF ที่ได้</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-03 · UAT-DOC-05</div>
+  <figure class="fig"><img src="img/doc-print.jpg" alt="พิมพ์หนังสือรับรองเงินเดือน"></figure>
   <div class="steps-h">ขั้นตอน</div>
-  <ol class="steps"><li>พนักงานเปิดคำขอที่อนุมัติแล้วและกด <b>พิมพ์หนังสือรับรอง</b> จากหน้าของตนเอง</li><li>เจ้าหน้าที่ฝ่ายบุคคลพิมพ์จากหน้าฝ่ายบุคคลได้เช่นกัน</li><li>PDF แสดงข้อมูลพนักงาน ตำแหน่ง เงินเดือน และวัตถุประสงค์ และมีชื่อผู้จัดการที่อนุมัติคำขอนั้นเป็นผู้ลงนาม</li></ol>
+  <ol class="steps"><li>พนักงานเปิดคำขอที่อนุมัติแล้วและกด <b>ดูและพิมพ์หนังสือรับรอง</b> จากหน้าของตนเอง แล้วกด <b>พิมพ์ / บันทึกเป็น PDF</b> (กระดาษ A4)</li><li>เจ้าหน้าที่ฝ่ายบุคคลพิมพ์จากหน้าฝ่ายบุคคลได้เช่นกัน</li><li>PDF แสดงข้อมูลพนักงาน ตำแหน่ง เงินเดือน และวัตถุประสงค์ และมีชื่อผู้จัดการที่อนุมัติคำขอนั้นเป็นผู้ลงนาม</li></ol>
   <div class="note">ปุ่มพิมพ์จะแสดงเฉพาะคำขอที่อนุมัติแล้ว การเรียกหนังสือรับรองของคำขอที่รอพิจารณาหรือไม่อนุมัติจะถูกระบบปฏิเสธ</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 33 / 42</span></div></section>
 <section class="page p-feat">
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">5</div><h2>แบบฟอร์มคำขอหนังสือรับรอง (PDF)</h2><div class="pill">ผู้ใช้: พนักงาน · ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: ขอหนังสือรับรองเงินเดือน → <b>พิมพ์แบบฟอร์มคำขอ</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-06</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>PDF แบบฟอร์มคำขอของคำขอที่อนุมัติแล้ว</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดคำขอที่อนุมัติแล้ว และพิมพ์แบบฟอร์มคำขอ (PDF)</li><li>ได้ PDF ตามแบบคำขอหนังสือรับรองเงินเดือนของสหกรณ์ พร้อมความเห็นผู้บังคับบัญชาและผลการพิจารณา</li></ol>
@@ -327,7 +360,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">6</div><h2>บันทึกออกจากงานและการคำนวณเงินบำเหน็จ</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: <b>บันทึกออกจากงาน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>ฟอร์มบันทึกออกจากงาน พร้อมช่อง “บำเหน็จเจ้าหน้าที่ (ประมาณการ)”</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-07</div>
+  <figure class="fig"><img src="img/dash-termination.jpg" alt="บันทึกออกจากงานและการคำนวณเงินบำเหน็จ"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>บันทึกออกจากงาน</b> เลือกพนักงาน แล้วระบุวันที่และประเภทการพ้นสภาพ</li><li>ระบบคำนวณอายุงาน เงินเดือนล่าสุด วันลา หนี้เงินกู้คงเหลือ เงินสะสม และ <b>บำเหน็จเจ้าหน้าที่ (ประมาณการ)</b> ณ วันพ้นสภาพ</li><li>ช่องบำเหน็จและกองทุนสะสมเติมยอดจากระบบให้อัตโนมัติ หากต้องการแก้ไขให้กรอกทับได้ ถ้าเว้นว่างระบบจะเติมยอดนี้ให้</li><li>แก้ไขรายการใดก็ได้แล้วบันทึก การแก้ไขถูกเก็บเป็นประวัติและเรียกดูย้อนหลังได้</li><li>พิมพ์หนังสือพ้นสภาพ (PDF) ตัวเลขใน PDF ตรงกับที่บันทึก</li></ol>
   <div class="note">บำเหน็จที่แสดงเป็นยอดประมาณการจากระบบ ไม่ใช่ยอดจ่ายจริง</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 35 / 42</span></div></section>
@@ -335,6 +369,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">7</div><h2>คำขอโยกย้ายสาขา: อนุมัติ</h2><div class="pill">ผู้ใช้: พนักงาน · ผู้จัดการ</div></div>
   <div class="crumb">เมนู: คำขอย้ายสาขา → <b>รายการรอพิจารณา</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-08</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>คำขอย้ายสาขาพร้อมสาขาที่ขอ 2 อันดับ และฟอร์มอนุมัติของผู้จัดการ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>พนักงานยื่นคำขอย้ายสาขา เลือกสาขาที่ประสงค์ 2 อันดับ</li><li>ผู้จัดการเลือกสาขาจากอันดับที่ขอ กำหนดวันที่ย้ายและเหตุผล แล้วอนุมัติ</li><li>สถานะเปลี่ยนตามลำดับ: รอผู้จัดการพิจารณา → อนุมัติ</li><li>ผลการย้ายถูกบันทึกในประวัติการโยกย้าย และสังกัดเปลี่ยนเมื่อถึงวันที่มีผล</li></ol>
@@ -343,6 +378,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">8</div><h2>คำขอโยกย้ายสาขา: ไม่อนุมัติ และสิทธิ์การพิจารณา</h2><div class="pill">ผู้ใช้: ผู้จัดการ · หัวหน้าสาขา · ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: คำขอย้ายสาขา → <b>รายการรอพิจารณา</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-09</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>คำขอที่ไม่อนุมัติพร้อมเหตุผล และหน้าจอของผู้ไม่มีสิทธิ์พิจารณา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>ผู้จัดการไม่อนุมัติคำขอพร้อมระบุเหตุผล พนักงานจะเห็นสถานะ “ไม่อนุมัติ” และเหตุผล</li><li>หัวหน้าสาขาและเจ้าหน้าที่ฝ่ายบุคคลเปิดคำขอที่รอพิจารณาได้ แต่ไม่มีปุ่มอนุมัติหรือไม่อนุมัติ</li><li>คำขอที่ตัดสินแล้วจะไม่มีปุ่มให้พิจารณาซ้ำ</li></ol>
@@ -351,6 +387,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">9</div><h2>แบบฟอร์มและประวัติการโยกย้ายรายบุคคล (PDF)</h2><div class="pill">ผู้ใช้: พนักงาน · ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: คำขอย้ายสาขา → พิมพ์แบบฟอร์ม → <b>ประวัติการโยกย้าย (รายคน)</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-10</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>PDF แบบฟอร์มคำขอโยกย้าย และ PDF ประวัติการโยกย้ายรายคน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>พิมพ์แบบฟอร์มคำขอโยกย้ายของคำขอที่อนุมัติแล้ว: แสดงสาขาที่ขอตามอันดับ และความเห็นของผู้อนุมัติแต่ละขั้น</li><li>พิมพ์ประวัติการโยกย้ายรายคน: แสดงการย้ายทุกครั้งของพนักงานคนนั้นเรียงตามเวลา</li></ol>
@@ -359,6 +396,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">10</div><h2>สรุปการลาประจำปีรายบุคคล</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ทะเบียนการลา</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-11</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>หน้าทะเบียนการลาที่เลือกปีงบประมาณและสาขา</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิด <b>ภาพรวมงานบุคคล</b> → <b>ทะเบียนการลา</b></li><li>เลือกปีงบประมาณและสาขา แล้วพิมพ์สรุปการลาประจำปี</li><li>PDF แสดงพนักงานรายบุคคล พร้อมโควตา ใช้ไป และคงเหลือ ทุกประเภทการลาของปีงบประมาณนั้น</li></ol>
@@ -367,6 +405,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">11</div><h2>ทะเบียนคุมการลา (ตาราง 12 เดือน)</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → ทะเบียนการลา → <b>พิมพ์ทะเบียนคุมการลา</b></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-12</div>
   <div class="shot"><b>ภาพหน้าจอ</b><span>PDF ทะเบียนคุมการลาแบบตาราง 12 เดือน</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>พิมพ์ทะเบียนคุมการลาของพนักงานคนเดียวกันในปีงบประมาณเดียวกัน</li><li>PDF เป็นตาราง 12 เดือน เรียงเมษายน → มีนาคม แสดงวันลารายวันตรงกับใบลาที่อนุมัติ</li></ol>
@@ -375,7 +414,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <div class="secbar"><span>ระบบจัดทำเอกสารสำหรับองค์กรและราชการ</span><span>อ้างอิง TOR ข้อ 3.13 · เอกสาร PDF 7 แบบ</span></div>
   <div class="head"><div class="num">12</div><h2>บันทึกการพิจารณา (Audit Log)</h2><div class="pill">ผู้ใช้: ฝ่ายบุคคล · ผู้ดูแลระบบ</div></div>
   <div class="crumb">เมนู: ภาพรวมงานบุคคล → <b>ประวัติการใช้งาน</b></div>
-  <div class="shot"><b>ภาพหน้าจอ</b><span>แท็บ “ประวัติการใช้งาน” ที่แสดงบันทึกการพิจารณาของคำขอ</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>
+  <div class="uat">รหัสทดสอบ UAT งวดที่ 5: UAT-DOC-13 · UAT-SS-13</div>
+  <figure class="fig"><img src="img/dash-audit.jpg" alt="บันทึกการพิจารณา (Audit Log)"></figure>
   <div class="steps-h">ขั้นตอน</div>
   <ol class="steps"><li>เปิดแท็บ <b>ประวัติการใช้งาน</b> ในหน้าฝ่ายบุคคล</li><li>ดูบันทึกของคำขอใบรับรองและคำขอโยกย้าย ระบุผู้พิจารณา เวลา เลขคำขอ และข้อความความเห็นทุกขั้น</li><li>บันทึกการยื่นคำขอ (ใบลา คำขอโยกย้าย คำขอแก้ไขข้อมูล) ระบุผู้ยื่น ประเภทคำขอ และเวลา</li></ol>
   <div class="note">แท็บนี้อยู่ระหว่างปรับปรุงการแสดงผล</div><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 41 / 42</span></div></section>
@@ -383,7 +423,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:'Sarabun','Leela
   <ul class="notes">
     <li>สิทธิ์ของแต่ละบทบาทเป็นไปตามตาราง “สิทธิ์ตามบทบาท” ในระบบ (ผู้ดูแลระบบเปิดดูได้) ผู้ใช้ที่ไม่มีสิทธิ์จะไม่เห็นเมนูหรือปุ่มนั้น</li>
     <li>หากพบข้อมูลไม่ถูกต้องในระบบ ให้ใช้ปุ่ม “แจ้งแก้ไขข้อมูล” ในหน้า ข้อมูลส่วนตัว</li>
-    <li>ภาพหน้าจอในคู่มือนี้จะถ่ายจากระบบทดสอบ (staging) ด้วยข้อมูลทดสอบ ไม่ใช่ข้อมูลจริงของสหกรณ์</li>
+    <li>ภาพหน้าจอถ่ายจากระบบทดสอบ (skt-dev) ด้วยบัญชีผู้ดูแลระบบและข้อมูลทดสอบ ไม่ใช่ข้อมูลจริงของสหกรณ์ · กรอบว่างที่ยังไม่มีภาพคือหน้าที่ยังไม่ได้ถ่าย</li>
     <li>ฟังก์ชันที่ยังอยู่ระหว่างปรับปรุงในงวดนี้: รายงานพนักงานใหม่ (เลือกทั้งปียังไม่ได้) · หน้ารายงานการลาที่ยังเลือกรายคนไม่ได้ · แท็บประวัติการใช้งาน (การแสดงผล)</li>
     <li>ตัวเลขบำเหน็จในแบบบันทึกออกจากงานเป็นยอดประมาณการ ใช้ประกอบการพิจารณาเท่านั้น</li>
   </ul><div class="foot"><span>คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569</span><span>หน้า 42 / 42</span></div></section></body></html>

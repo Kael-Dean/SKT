@@ -67,9 +67,10 @@ function toForm(record, prefill) {
   // preview (ยังไม่มีบันทึก) — backend เติม exit_date = วันนี้มาให้
   if (record?.id == null) f.exit_date = record?.exit_date ?? todayIso()
   // preview คำนวณบำเหน็จ (severance_pay) + กองทุนสะสมมาให้ — เติมลงช่องให้ HR เห็นยอดก่อนบันทึก
+  // PR #118: work_guarantee_bond = เงินค้ำประกันการทำงานสะสม (backend เดิมส่ง null → ช่องว่างเหมือนเดิม)
   // (ช่องเงินกู้ไม่เติม: เว้นว่างแล้ว backend คิดยอด ณ วันที่ออกให้เอง — ดู LoanExposurePanel)
   if (record?.id == null) {
-    for (const k of ["severance_pay", "accumulated_fund"]) {
+    for (const k of ["severance_pay", "accumulated_fund", "work_guarantee_bond"]) {
       if (record?.[k] != null && record[k] !== "") f[k] = String(record[k])
     }
   }
@@ -390,7 +391,10 @@ export default function TerminationForm({ employee, onSaved, showHeader = true, 
       {/* การเงิน */}
       <p className="border-t border-gray-100 pt-3 text-xs font-semibold text-gray-500 dark:border-line dark:text-gray-400">ข้อมูลการเงิน (ไม่บังคับ)</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {MONEY_FIELDS.map(({ key, label, type = "number", autoFill }) => (
+        {MONEY_FIELDS.map(({ key, label, type = "number", autoFill: auto }) => {
+          // PR #118: backend ส่งยอดค้ำประกันสะสมมาใน preview → ช่องนี้เป็นช่องเติมอัตโนมัติเช่นกัน
+          const autoFill = auto || (key === "work_guarantee_bond" && isNew && record.work_guarantee_bond != null)
+          return (
           <div key={key} className="min-w-0">
             <label htmlFor={`term-${key}-${empId}`} className={labelCls}>{label}</label>
             {type === "date" ? (
@@ -414,11 +418,12 @@ export default function TerminationForm({ employee, onSaved, showHeader = true, 
             )}
             {autoFill && (
               <p id={`term-${key}-${empId}-hint`} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                เว้นว่างไว้ ระบบจะเติมยอดนี้ให้
+                {key === "work_guarantee_bond" ? "ยอดค้ำประกันการทำงานสะสม — " : ""}เว้นว่างไว้ ระบบจะเติมยอดนี้ให้
               </p>
             )}
           </div>
-        ))}
+          )
+        })}
       </div>
 
       {isNew && <LoanExposurePanel employeeId={empId} asOf={form.exit_date || todayIso()} />}

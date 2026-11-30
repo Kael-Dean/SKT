@@ -12,6 +12,8 @@
 //     หัวหน้าฝ่ายบัญชีเปิดงวดร่างได้เฉพาะแท็บนั้น — แท็บงวดประจำเดือน/หักภายนอกยังได้ 403 จาก backend เหมือนเดิม
 //   ส่งตรวจสอบได้เมื่อ period.external_missing = 0 (ไม่มี field = backend รุ่นเก่า ไม่บล็อก)
 //   403 = ผช.ผจก./หัวหน้าฝ่ายบัญชีเปิดเดือนที่ยังไม่ผ่านการตรวจขั้นแรก → แจ้งข้อความ backend ไม่ใช่ error และไม่ถือเป็นร่าง
+//   นำเข้าไฟล์ สกอ. / กยศ. (PR #119/#120): PayrollImportBox — งวดร่าง + payroll.generate + backend รองรับ
+//     การนำเข้าไม่นับว่าบันทึกแล้ว (external_missing / external_keyed ยังนับคนนั้น)
 //   ลูกจ้างรายวัน (3C daily-paid): GET/PUT /hr/payroll/days-worked/{y}/{m} ผ่าน DaysWorkedSheet — ต้องบันทึกวันก่อนสร้าง
 //     generate-bulk / recalculate ตอบ `errors` = คนที่ถูกข้าม (เช่น ยังไม่บันทึกวัน) → แสดงรายชื่อใต้การ์ดงวด
 //     settings.daily_wage ใช้แสดงค่าจ้างโดยประมาณ · backend ยังไม่ migrate (404) → ซ่อนส่วนรายวันทั้งหมด
@@ -42,6 +44,8 @@ import PayrollShortfallSheet, { ShortfallPaidChip } from "../../../components/hr
 import { downloadShortfallPdf } from "../../../lib/shortfall"
 import HRPayrollReviewPanel from "./HRPayrollReviewPanel"
 import HRPayrollExternalPanel from "./HRPayrollExternalPanel"
+import PayrollImportBox from "../../../components/hr/PayrollImportBox"
+import useImportSupport from "../../../hooks/useImportSupport"
 import HRPayrollTaxReservePanel from "./HRPayrollTaxReservePanel"
 import { keepBackState, useDrill } from "../../../lib/drill"
 import { ActiveFilterChips, FilterSheet, HeaderCell, MobileControls } from "../../../components/hr/EmployeeTable"
@@ -91,7 +95,7 @@ const ACTIONS = {
   recalc: {
     path: ({ year, month }) => `/hr/payroll/periods/${year}/${month}/recalculate`,
     title: (l) => `คำนวณเงินเดือน ${l} ใหม่ทั้งงวด`,
-    description: "ระบบจะคำนวณทุกรายการใหม่จากข้อมูลและการตั้งค่าปัจจุบัน การปรับรายการด้วยมือในงวดนี้จะถูกเขียนทับทั้งหมด และย้อนคืนไม่ได้ ส่วนรายการหักภายนอกที่บันทึกแล้วยังอยู่ครบ",
+    description: "ระบบจะคำนวณทุกรายการใหม่จากข้อมูลและการตั้งค่าปัจจุบัน การปรับรายการด้วยมือในงวดนี้จะถูกเขียนทับทั้งหมด และย้อนคืนไม่ได้ ส่วนยอดที่บันทึกในแท็บรายการหักภายนอกยังอยู่ครบ",
     confirmLabel: "คำนวณใหม่ทั้งงวด", loadingLabel: "กำลังคำนวณ…", tone: "danger", success: "คำนวณใหม่แล้ว",
   },
   submit: {
@@ -111,7 +115,7 @@ const ACTIONS = {
 
 // ─── Period card ─────────────────────────────────────────────────────────────
 
-function PeriodCard({ ym, period, loading, error, onRetry, rows, perms, daily, onAction, onReturn, onGenerateOne, onDaysWorked, onOpenExternal, onOpenShortfall, onPrintShortfall }) {
+function PeriodCard({ ym, period, loading, error, onRetry, rows, perms, daily, hasImport, onAction, onReturn, onGenerateOne, onDaysWorked, onOpenExternal, onOpenShortfall, onPrintShortfall }) {
   const status = period?.status ?? "draft"
   const isDraft = status === "draft"
   const label = fmtPayMonth(ym.year, ym.month, { long: true })
@@ -244,7 +248,7 @@ function PeriodCard({ ym, period, loading, error, onRetry, rows, perms, daily, o
       {known && isDraft && perms.generate && count > 0 && externalMissing > 0 && (
         <p id="payroll-external-missing" className="mt-4 flex flex-wrap items-start gap-x-2 gap-y-1 text-sm text-amber-800 dark:text-amber-200">
           <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-          <span>ยังไม่ได้บันทึกรายการหักภายนอก <span className="font-semibold tabular-nums">{externalMissing}</span> คน — ส่งตรวจสอบได้เมื่อบันทึกครบ</span>
+          <span>ยังไม่ได้บันทึกรายการหักภายนอก <span className="font-semibold tabular-nums">{externalMissing}</span> คน{hasImport && " (รวมคนที่นำเข้าแล้วรอตรวจ)"} — ส่งตรวจสอบได้เมื่อบันทึกครบ</span>
           <button type="button" onClick={onOpenExternal} className={cx("inline-flex min-h-touch items-center rounded font-semibold underline md:pointer-fine:min-h-0 underline-offset-2 hover:no-underline cursor-pointer", focusRingCls)}>
             ไปบันทึก
           </button>
@@ -413,6 +417,8 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const [period, setPeriod] = useState(null)
   const [periodLoading, setPeriodLoading] = useState(false)
   const [periodError, setPeriodError] = useState("")
+  // เดือนที่ period ใน state เป็นของมันจริง — กันกล่องนำเข้าโผล่ด้วยสถานะของเดือนก่อน
+  const [periodFor, setPeriodFor] = useState(null)
 
   const [action, setAction] = useState(null)
   const [actionBusy, setActionBusy] = useState(false)
@@ -481,10 +487,11 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     setPeriodLoading(true)
     setPeriodError("")
     apiAuth(`/hr/payroll/periods/${year}/${month}`)
-      .then((d) => { if (current()) setPeriod(d && typeof d === "object" ? d : null) })
+      .then((d) => { if (current()) { setPeriod(d && typeof d === "object" ? d : null); setPeriodFor(filterMonth) } })
       .catch((e) => {
         if (!current()) return
         setPeriod(null)
+        if (e.status === 404) setPeriodFor(filterMonth)
         if (e.status === 403) setNotVisible(e.message || "ยังดูงวดนี้ไม่ได้")
         else if (e.status !== 404) setPeriodError(e.message || "โหลดสถานะงวดไม่สำเร็จ") // 404 = ยังไม่มีงวด → ร่าง
       })
@@ -520,6 +527,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
 
   const status = period?.status ?? "draft"
   const isDraft = status === "draft"
+  // ไม่ผูกกับ periodLoading — โหลดสถานะซ้ำหลังนำเข้าต้องไม่ถอดกล่อง (ผลการนำเข้ายังเปิดอยู่)
+  const canImport = perms.generate && isDraft && periodFor === filterMonth && !periodError && !notVisible
+  const importSupport = useImportSupport(ym, canImport)
 
   const runAction = async () => {
     const a = ACTIONS[action]
@@ -643,6 +653,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         rows={payrolls}
         perms={perms}
         daily={daily}
+        hasImport={importSupport.coop || importSupport.slf}
         onAction={(k) => { setActionErr(""); setAction(k) }}
         onReturn={() => setReturning(ym)}
         onGenerateOne={() => setGenOpen(true)}
@@ -651,6 +662,18 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         onOpenShortfall={() => setShortfallOpen(true)}
         onPrintShortfall={() => downloadShortfallPdf(ym)}
       />
+      {canImport && (
+        <PayrollImportBox
+          key={filterMonth}
+          ym={ym}
+          support={importSupport}
+          noPayouts={!loading && !error && payrolls.length === 0}
+          onApplied={() => { fetchPeriod(); fetchPayrolls(); onPeriodChanged?.() }}
+          onLocked={() => { fetchPeriod(); fetchPayrolls(); onPeriodChanged?.() }}
+          onReview={onOpenExternal}
+        />
+      )}
+
       <PayrollShortfallSheet
         open={shortfallOpen}
         onClose={() => setShortfallOpen(false)}

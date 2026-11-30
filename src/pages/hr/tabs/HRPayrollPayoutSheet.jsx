@@ -2,6 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // รายละเอียดเงินเดือนหนึ่งคน + ปรับรายการด้วยมือ (เฉพาะงวด "ร่าง")
 //   GET   /hr/employees/{user_id}/payroll   ประวัติ (หา record ตาม id — มีบรรทัดครบ รวม add_holiday_pay)
+//   PR #118: add_pending = โบนัส · extra_leave_system = ยอดงดจ่ายวันลาที่ระบบคิด (HR กำหนดยอดเองได้ที่แท็บหักภายนอก)
 //   PATCH /hr/payroll/{id}                  { reason*, income_tax, add_pending, deduct_loan, deduct_extra_leave }
 //                                           gross/net คำนวณใหม่จากบรรทัด — ไม่ส่ง final_payout
 //   รายการหักภายนอก (กยศ. ฯลฯ) ปรับที่นี่ไม่ได้ — บันทึกที่แท็บย่อย "รายการหักภายนอก" (PUT /hr/payroll/external/{y}/{m})
@@ -10,7 +11,7 @@
 import { useEffect, useId, useState } from "react"
 import { apiAuth } from "../../../lib/api"
 import { useCan } from "../../../lib/permissions"
-import { EXTRA_LEAVE_LABEL, fmtDateTime, parsePayMonth, fmtPayMonth } from "../../../lib/payroll"
+import { EXTRA_LEAVE_LABEL, addPendingLabel, fmtDateTime, fmtPayMonth, hasMonthlyLines, money, parsePayMonth, toNum } from "../../../lib/payroll"
 import { cx, baseField, errorTextCls, helpTextCls, labelCls, neutralBtnCls, primaryBtnCls, submitBtnCls } from "../../../lib/styles"
 import { Sheet, toast, SkeletonText } from "../../../components/ui"
 import PayoutLines from "../../../components/hr/PayoutLines"
@@ -21,7 +22,7 @@ const btnCls = "h-12 md:pointer-fine:h-10"
 
 const ADJUST_FIELDS = [
   { key: "income_tax", label: "ภาษีเงินได้" },
-  { key: "add_pending", label: "เงินเพิ่มอื่น ๆ" },
+  { key: "add_pending", label: null }, // ป้ายตามรุ่น backend (addPendingLabel)
   { key: "deduct_loan", label: "หนี้เงินกู้กองทุนสงเคราะห์เจ้าหน้าที่" },
   { key: "deduct_extra_leave", label: EXTRA_LEAVE_LABEL },
 ]
@@ -109,6 +110,9 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
     }
   }
 
+  const monthly = hasMonthlyLines(record)
+  const leaveOverridden = record?.extra_leave_system != null && toNum(record.extra_leave_system) !== toNum(record.deduct_extra_leave)
+
   const pm = parsePayMonth(payout?.month)
   const subtitle = [payout?.branch_name, pm ? fmtPayMonth(pm.year, pm.month, { long: true }) : null].filter(Boolean).join(" · ")
 
@@ -151,12 +155,17 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
           <p className="text-sm text-gray-600 dark:text-gray-400">
             รายได้รวมและยอดสุทธิจะคำนวณใหม่จากบรรทัดที่แก้ · บันทึกเหตุผลไว้ในประวัติการใช้งาน · รายการหักภายนอกแก้ที่แท็บย่อย &quot;รายการหักภายนอก&quot;
           </p>
+          {monthly && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              โบนัสและงดจ่ายวันลาของเดือนนี้ควรบันทึกที่แท็บ &quot;รายการหักภายนอก&quot; — ยอดที่บันทึกที่นั่นยังอยู่เมื่อคำนวณใหม่
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {ADJUST_FIELDS.map((f) => {
               const id = `${uid}-${f.key}`
               return (
                 <div key={f.key}>
-                  <label htmlFor={id} className={cx(labelCls, "md:!text-sm")}>{f.label} (บาท)</label>
+                  <label htmlFor={id} className={cx(labelCls, "md:!text-sm")}>{f.label ?? addPendingLabel(record)} (บาท)</label>
                   <input
                     id={id}
                     type="number"
@@ -196,6 +205,12 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
       ) : (
         <div className="space-y-4">
           <PayoutLines record={record} />
+          {leaveOverridden && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {EXTRA_LEAVE_LABEL} ใช้ยอด <span className="font-medium tabular-nums text-gray-900 dark:text-gray-100">{money(record.deduct_extra_leave ?? 0)}</span>{" "}
+              ต่างจากที่ระบบคิดได้ <span className="tabular-nums">{money(record.extra_leave_system)}</span>
+            </p>
+          )}
           {canAdjust && !isDraft && (
             <p className="text-sm text-gray-600 dark:text-gray-400">
               งวดนี้อยู่ในขั้น <span className="font-medium text-gray-900 dark:text-gray-100">{periodLabel}</span> — ปรับรายการได้เฉพาะงวดที่เป็นร่าง

@@ -13,7 +13,7 @@ import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
 import { apiAuth } from "../../lib/api"
 import { useCan } from "../../lib/permissions"
-import { SavingsBlock, LoansBlock } from "../../components/hr/FinanceSavingsLoans"
+import { SavingsBlock, LoansBlock, WorkGuaranteeBlock } from "../../components/hr/FinanceSavingsLoans"
 import { MyGratuitySection } from "../../components/hr/GratuityBlocks"
 import { fmtDate, fmtLevel, reasonLabel } from "../../components/hr/positionUtils"
 import { cardCls, cx, focusRingCls } from "../../lib/styles"
@@ -94,7 +94,10 @@ function OnFileCard() {
           </p>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 md:gap-8">
-            <SavingsBlock fin={data} />
+            <div className="space-y-5">
+              <SavingsBlock fin={data} />
+              <WorkGuaranteeBlock fin={data} />
+            </div>
             <LoansBlock fin={data} scheduleUrl={(id) => `/personnel/me/loans/${id}/schedule`} />
           </div>
         )}

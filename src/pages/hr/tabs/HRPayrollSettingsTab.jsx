@@ -3,6 +3,8 @@
 // ตั้งค่าการคำนวณเงินเดือน (งวด 3 · 3C)
 //   GET   /hr/payroll/settings   hr.payroll.settings.view (payroll.view | payroll.settings)
 //   PATCH /hr/payroll/settings   hr.payroll.settings.edit (payroll.settings) — ส่งเฉพาะช่องที่เปลี่ยน
+//   welfare_fund_start (PR #118) — หักกองทุนสงเคราะห์ตั้งแต่งวดของวันที่นี้ · null = หักทุกงวด
+//     PATCH ของ backend ทิ้งค่า null (exclude_none) จึงล้างวันที่ที่ตั้งแล้วไม่ได้จากหน้านี้
 //   ค่าใหม่มีผลกับเงินเดือนที่สร้าง/คำนวณใหม่ "หลัง" บันทึก · ทุกการแก้ไขบันทึก audit log
 //   ค่าจ้างขั้นต่ำ > เพดาน → 422 (แสดง detail ตามที่ backend ส่ง; หน้าเว็บเช็คก่อนส่งด้วย)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,12 +16,13 @@ import { fmtDateTime } from "../../../lib/payroll"
 import {
   cx, baseField, errorTextCls, fieldDisabled, segmentedCls, segmentedItemActiveCls, segmentedItemCls,
 } from "../../../lib/styles"
+import ThaiDateField from "../../../components/ThaiDateField"
 import { ErrorState, SkeletonCard, StickyActionBar, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
 
 const inputCls = cx(baseField, "!rounded-lg !px-3 !py-2 md:!text-sm text-right tabular-nums")
 
-// type: pct (0–100) · baht (≥0) · days (1–31 จำนวนเต็ม) · choice
+// type: pct (0–100) · baht (≥0) · days (1–31 จำนวนเต็ม) · choice · date (ISO)
 const FIELDS = {
   sso_rate_pct: { label: "อัตราเงินสมทบประกันสังคม", unit: "%", type: "pct" },
   sso_wage_floor: { label: "ค่าจ้างขั้นต่ำที่ใช้คำนวณ", unit: "บาท", type: "baht" },
@@ -27,6 +30,10 @@ const FIELDS = {
   reserve_rate_pct: { label: "อัตราเงินสะสมขั้นต่ำ", unit: "%", type: "pct", hint: "% ของเงินเดือน — แต่ละคนกำหนดอัตราของตัวเองได้ในข้อมูลการเงินรายคน แต่ต้องไม่ต่ำกว่าค่านี้ คนที่ไม่ได้กำหนดใช้อัตรานี้" },
   // ค่าเริ่มต้น 0.25 มาจาก backend — แสดงเฉพาะเมื่อ backend ส่ง field นี้มา
   welfare_fund_rate_pct: { label: "อัตรากองทุนสงเคราะห์เจ้าหน้าที่", unit: "%", type: "pct", optionalKey: true, hint: "% ของเงินเดือน หักจากเจ้าหน้าที่ทุกคน" },
+  welfare_fund_start: {
+    label: "เริ่มหักกองทุนสงเคราะห์", type: "date", optionalKey: true,
+    hint: "งวดที่วันที่ 1 ของเดือนอยู่ก่อนวันนี้จะไม่หัก — ควรเลือกวันที่ 1 ของเดือน · ยังไม่กำหนดวันที่ = หักทุกงวด",
+  },
   daily_rate_divisor: {
     label: "ตัวหารค่าจ้างรายวัน", type: "choice",
     options: [{ value: "working_days", label: "วันทำงานจริง" }, { value: "fixed", label: "จำนวนวันคงที่" }],
@@ -43,7 +50,7 @@ const FIELDS = {
 const GROUPS = [
   { title: "ประกันสังคม", keys: ["sso_rate_pct", "sso_wage_floor", "sso_wage_ceiling"], note: "หักจากค่าจ้างที่อยู่ระหว่างค่าจ้างขั้นต่ำกับเพดาน" },
   { title: "เงินสะสม", keys: ["reserve_rate_pct"] },
-  { title: "กองทุนสงเคราะห์เจ้าหน้าที่", keys: ["welfare_fund_rate_pct"] },
+  { title: "กองทุนสงเคราะห์เจ้าหน้าที่", keys: ["welfare_fund_rate_pct", "welfare_fund_start"] },
   { title: "อัตรารายวันของพนักงานรายเดือน", keys: ["daily_rate_divisor", "daily_rate_fixed_days"], note: "เงินเดือน ÷ ตัวหาร = อัตรารายวัน ใช้คิดงดจ่ายเงิน (ลาเกินสิทธิ์) และค่าทำงานวันหยุด" },
   { title: "ลูกจ้างรายวัน", keys: ["daily_wage"] },
 ]
@@ -52,14 +59,18 @@ const ALL_KEYS = Object.keys(FIELDS)
 /** ช่องที่ backend รองรับ — optionalKey ต้องมีอยู่ในค่าที่โหลดมา (staging ที่ยังไม่ migrate จะไม่มี daily_wage) */
 const keysFor = (saved) => ALL_KEYS.filter((k) => !FIELDS[k].optionalKey || (saved != null && k in saved))
 const toForm = (s) => Object.fromEntries(ALL_KEYS.map((k) => [k, s?.[k] == null ? "" : String(s[k])]))
-const same = (k, a, b) => (FIELDS[k].type === "choice" ? a === b : a.trim() !== "" && b.trim() !== "" ? Number(a) === Number(b) : a.trim() === b.trim())
+const same = (k, a, b) => (FIELDS[k].type === "choice" || FIELDS[k].type === "date" ? a === b : a.trim() !== "" && b.trim() !== "" ? Number(a) === Number(b) : a.trim() === b.trim())
 
-function validate(f, keys) {
+function validate(f, keys, base) {
   const e = {}
   for (const k of keys) {
     const def = FIELDS[k]
     if (def.type === "choice" || (def.when && !def.when(f))) continue
     const v = f[k].trim()
+    if (def.type === "date") {
+      if (v === "" && base[k] !== "") e[k] = "ล้างวันที่ไม่ได้ — เลือกวันที่ใหม่แทน"
+      continue
+    }
     if (v === "") { e[k] = "กรอกค่านี้"; continue }
     const n = Number(v)
     if (!Number.isFinite(n)) e[k] = "กรอกเป็นตัวเลข"
@@ -91,7 +102,19 @@ function Field({ k, form, setValue, error, readOnly, changed }) {
         {def.hint && <p id={hintId} className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{def.hint}</p>}
       </div>
       <div>
-        {def.type === "choice" ? (
+        {def.type === "date" ? (
+          <ThaiDateField
+            id={id}
+            value={form[k]}
+            onChange={(e) => setValue(k, e.target.value)}
+            disabled={readOnly}
+            placeholder="ยังไม่กำหนด (หักทุกงวด)"
+            ariaLabel={def.label}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className="!rounded-lg !px-3 !py-2 md:!text-sm"
+          />
+        ) : def.type === "choice" ? (
           <div role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={cx(segmentedCls, readOnly && "opacity-80")}>
             {def.options.map((o) => {
               const on = form[k] === o.value
@@ -170,7 +193,7 @@ export default function HRPayrollSettingsTab() {
   const reset = () => { setForm(base); setErrors({}); setMsg(null) }
 
   const save = async () => {
-    const errs = validate(form, keys)
+    const errs = validate(form, keys, base)
     setErrors(errs)
     if (Object.keys(errs).length) { setMsg({ tone: "warning", text: "ตรวจช่องที่มีข้อความสีแดงก่อนบันทึก" }); return }
     const body = {}

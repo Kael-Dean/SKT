@@ -6,11 +6,14 @@
 //   งวด: draft (ร่าง: HR สร้าง + บันทึกหักภายนอก) → review (หัวหน้าฝ่ายอำนวยการตรวจ) → admin_checked (ผช.ผจก. ตรวจ)
 //        → asst_checked (ผจก. อนุมัติ) → approved (HR ปิดงวด) → closed — ส่งกลับได้เฉพาะคนที่ถึงขั้นของตน (periodActionFor)
 //   gross_income = เงินเดือน + ค่าตำแหน่ง + add_pending + add_holiday_pay + add_back_pay + add_welfare (3P)
+//   PR #118: gross + add_other (อื่นๆ รายได้) · add_pending = โบนัส · หักภายนอก + deduct_work_guarantee
 //   สุทธิ = gross − (หักภายใน: ภาษีเงินได้ + เงินสะสม + ประกันสังคม + กองทุนสงเคราะห์เจ้าหน้าที่ + หนี้เงินกู้กองทุนฯ
 //                  + หักภายนอก: กยศ. + สหกรณ์ออมทรัพย์ + เงินกู้ชมรม + อื่นๆ
 //                  + งดจ่ายเงิน (ลาเกินสิทธิ์) + งดจ่าย (พักงาน) 3Q)
 // ─────────────────────────────────────────────────────────────────────────────
 import { fmtServerDateTime } from "./serverTime"
+
+export { amountCents } from "./payrollExternal"
 
 export const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 export const TH_MONTHS_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
@@ -143,7 +146,17 @@ export const INCOME_LINES = [
   { key: "add_back_pay", label: "เงินเลื่อนขั้นพิเศษตกเบิก" },
   // 3P — สวัสดิการที่อนุมัติแบบจ่ายผ่านเงินเดือน (payout_route = payroll); ไม่คิดภาษี
   { key: "add_welfare", label: "เงินช่วยเหลือสวัสดิการ" },
+  // PR #118 — HR บันทึกรายเดือน ต้องระบุรายละเอียดเมื่อ > 0
+  { key: "add_other", label: "อื่นๆ", noteKey: "add_other_note" },
 ]
+
+/** backend PR #118 ขึ้นไป — ตัดสินจากรูปร่างของแถว payout (แบบเดียวกับ isLegacyPeriod) */
+export const hasMonthlyLines = (p) => p != null && (p.add_other !== undefined || p.deduct_work_guarantee !== undefined)
+
+/** add_pending คือ "โบนัส" ตั้งแต่ PR #118 · backend เดิมยังเป็นเงินเพิ่มอื่น ๆ */
+export const addPendingLabel = (p) => (hasMonthlyLines(p) ? "โบนัส" : "เงินเพิ่มอื่น ๆ")
+
+export const incomeLinesFor = (p) => INCOME_LINES.map((l) => (l.key === "add_pending" ? { ...l, label: addPendingLabel(p) } : l))
 
 /** deduct_extra_leave — ต้องใช้คำว่า "งดจ่ายเงิน" เสมอ ห้ามใช้ "หักเงิน" (AMC: หักเงินกรณีนี้ทำไม่ได้ตามกฎหมาย) */
 export const EXTRA_LEAVE_LABEL = "งดจ่ายเงิน (ลาเกินสิทธิ์)"
@@ -165,7 +178,9 @@ export const INTERNAL_DEDUCTION_LINES = [
 export const EXTERNAL_DEDUCTION_LINES = [
   { key: "deduct_slf", label: "กยศ." },
   { key: "deduct_coop", label: "เงินนำส่งสหกรณ์ออมทรัพย์" },
+  // PR #118: งวดใหม่เป็น 0 (เรียกเก็บหลังจ่าย) — คงบรรทัดไว้ให้สลิปที่นำเข้าจากไฟล์ของ AMC
   { key: "deduct_club_loan", label: "เงินกู้ชมรมเจ้าหน้าที่" },
+  { key: "deduct_work_guarantee", label: "เงินค้ำประกันการทำงาน" },
   { key: "deduct_other", label: "อื่นๆ", noteKey: "deduct_other_note" },
 ]
 
@@ -192,89 +207,29 @@ export function totalDeductions(p) {
 
 export const netOf = (p) => p?.final_payout ?? p?.net_payout ?? null
 
-// ─── บันทึกรายการหักภายนอก (GET/PUT /hr/payroll/external/{y}/{m}) ───────────────
-//   คิดเป็นสตางค์ (จำนวนเต็ม) ทั้งหมด เพื่อไม่ให้ทศนิยมลอยตัวทำยอดเพี้ยน
-//   ฟอร์มหนึ่งคน = { slf, coop, club_loan, other, other_note } เป็น string ตามที่พิมพ์
-
-export const EXTERNAL_AMOUNT_COLUMNS = [
-  { key: "slf", label: "กยศ.", short: "กยศ." },
-  { key: "coop", label: "เงินนำส่งสหกรณ์ออมทรัพย์", short: "สหกรณ์ออมทรัพย์" },
-  { key: "club_loan", label: "เงินกู้ชมรมเจ้าหน้าที่", short: "ชมรมเจ้าหน้าที่" },
-  { key: "other", label: "อื่นๆ", short: "อื่นๆ" },
-]
-
-const AMOUNT_KEYS = EXTERNAL_AMOUNT_COLUMNS.map((c) => c.key)
-const AMOUNT_PATTERN = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/
-const MAX_AMOUNT_CENTS = 999999999999 // Numeric(12, 2)
-const cleanAmount = (v) => String(v ?? "").replace(/,/g, "").trim()
-const savedCents = (v) => Math.round(toNum(v) * 100)
-
-/** ที่พิมพ์ → สตางค์ · ว่าง = 0 · รูปแบบผิด = NaN ("1,500" และ "700.5" ใช้ได้) */
-export function amountCents(v) {
-  const s = cleanAmount(v)
-  if (s === "") return 0
-  if (!AMOUNT_PATTERN.test(s)) return NaN
-  const [whole, frac = ""] = s.split(".")
-  return Number(whole || 0) * 100 + Number(frac.padEnd(2, "0"))
+/** ส่วนแยกของเงินนำส่งสหกรณ์ฯ ที่นำเข้าจากไฟล์ สกอ. (PR #119) — ป้ายสำรองเมื่อ backend ไม่ส่ง coop_part_labels */
+export const COOP_PART_LABELS = {
+  share: "ค่าหุ้น",
+  savings: "เงินฝากออมทรัพย์",
+  savings_interest: "ดอกเบี้ยเงินฝาก",
+  emergency_principal: "เงินกู้ฉุกเฉิน (ต้นเงิน)",
+  emergency_interest: "เงินกู้ฉุกเฉิน (ดอกเบี้ย)",
+  ordinary_principal: "เงินกู้สามัญ (ต้นเงิน)",
+  ordinary_interest: "เงินกู้สามัญ (ดอกเบี้ย)",
+  special_principal: "เงินกู้พิเศษ (ต้นเงิน)",
+  special_interest: "เงินกู้พิเศษ (ดอกเบี้ย)",
+  entry_fee: "ค่าธรรมเนียมแรกเข้า",
+  club: "ชมรม",
 }
 
-const amountInputText = (v) => {
-  const n = toNum(v)
-  return Number.isInteger(n) ? String(n) : n.toFixed(2)
-}
-
-/** แถวจาก backend → ค่าในฟอร์ม — ยังไม่ keyed แสดงช่องว่าง (backend ส่ง 0 มา แต่ยังไม่ได้แปลว่ากรอก 0) */
-export const externalFormFrom = (row) => ({
-  ...Object.fromEntries(AMOUNT_KEYS.map((k) => [k, row.keyed ? amountInputText(row[k]) : ""])),
-  other_note: row.other_note ?? "",
-})
-
-export const externalIsBlank = (f) => AMOUNT_KEYS.every((k) => cleanAmount(f?.[k]) === "")
-
-/** ใช้รายละเอียดเฉพาะเมื่อ "อื่นๆ" > 0 (ช่องปิดเมื่อเป็น 0) */
-const effectiveNote = (f) => (amountCents(f?.other) > 0 ? String(f?.other_note ?? "").trim() : "")
-
-/**
- * ต้องบันทึกแถวนี้ไหม — ยังไม่ keyed: พิมพ์อะไรก็นับ รวมถึง 0 (ว่างทุกช่อง = ไม่ส่ง)
- * keyed แล้ว: เทียบตัวเลข ("700.50" == "700.5"), ช่องว่าง = 0
- */
-export function externalIsDirty(row, f) {
-  if (!f) return false
-  if (!row.keyed) return !externalIsBlank(f)
-  if (AMOUNT_KEYS.some((k) => amountCents(f[k]) !== savedCents(row[k]))) return true
-  const savedNote = savedCents(row.other) > 0 ? String(row.other_note ?? "").trim() : ""
-  return effectiveNote(f) !== savedNote
-}
-
-/** ข้อผิดพลาดของแถว { slf?, coop?, club_loan?, other?, other_note? } — ไม่มี = {} */
-export function externalErrors(f) {
-  const errs = {}
-  for (const k of AMOUNT_KEYS) {
-    const c = amountCents(f[k])
-    if (Number.isNaN(c)) errs[k] = "ตัวเลข ≥ 0 ทศนิยมไม่เกิน 2 ตำแหน่ง"
-    else if (c > MAX_AMOUNT_CENTS) errs[k] = "ยอดสูงเกินไป"
-  }
-  if (!errs.other && amountCents(f.other) > 0 && !effectiveNote(f)) errs.other_note = "ระบุรายละเอียด"
-  return errs
-}
-
-/** แถวที่ผ่าน externalErrors → entry ของ PUT — ส่งครบทุกช่องเสมอ เพราะ entry แทนที่ยอดทั้งสี่ของคนนั้น */
-export const externalEntry = (row, f) => ({
-  employee_id: row.employee_id,
-  ...Object.fromEntries(AMOUNT_KEYS.map((k) => [k, (amountCents(f[k]) / 100).toFixed(2)])),
-  other_note: effectiveNote(f) || null,
-})
-
-/** รวมสตางค์รายช่อง + total — ช่องที่พิมพ์ผิดนับเป็น 0 (จะถูก externalErrors กันก่อนบันทึก) */
-export function externalTotals(forms) {
-  const totals = { total: 0, ...Object.fromEntries(AMOUNT_KEYS.map((k) => [k, 0])) }
-  for (const f of forms) {
-    for (const k of AMOUNT_KEYS) {
-      const c = amountCents(f?.[k])
-      if (!Number.isNaN(c)) { totals[k] += c; totals.total += c }
-    }
-  }
-  return totals
+/** parts → [{ key, label, amount }] เฉพาะที่ไม่เป็น 0 ตามลำดับคอลัมน์ในไฟล์ */
+export function coopPartLines(parts, labels) {
+  if (!parts || typeof parts !== "object") return []
+  const order = Object.keys(COOP_PART_LABELS)
+  const keys = [...order.filter((k) => k in parts), ...Object.keys(parts).filter((k) => !order.includes(k))]
+  return keys
+    .filter((k) => toNum(parts[k]) !== 0)
+    .map((k) => ({ key: k, label: labels?.[k] || COOP_PART_LABELS[k] || k, amount: parts[k] }))
 }
 
 export const moneyFromCents = (c) => money(c / 100)

@@ -2,7 +2,7 @@
 // โครงหน้าเหมือนคู่มืองวดที่ 4 (ปก · สารบัญ · หน้าฟีเจอร์ · หมายเหตุ) ต่างกันที่หน้าฟีเจอร์:
 //   - ภาพหน้าจอ: ถ้าหน้านั้นมี img (ไฟล์ใน img/) จะแสดงภาพพร้อม legend · ถ้ายังไม่มีจะแสดงกรอบ "รอถ่ายภาพ"
 //   - ขั้นตอนเป็นรายการเลขลำดับ (steps) แทน legend เพราะยังไม่มีภาพที่ตรงกับเลขวงกลม
-import { writeFileSync } from "node:fs"
+import { writeFileSync, existsSync } from "node:fs"
 import { SECTIONS } from "./content.mjs"
 
 const FOOT = "คู่มือการใช้งาน ระบบบริหารทรัพยากรบุคคล (HR) งวดที่ 5 · สัญญาเลขที่ 001/2569"
@@ -45,7 +45,8 @@ function toc(startPage) {
 // ภาพ: ถ้ามีไฟล์ img/<name>.jpg ให้แสดงภาพ ถ้าไม่มีให้แสดงกรอบรอถ่ายภาพ
 function shotHtml(pg) {
   if (pg.img) {
-    return `<figure class="fig"><img src="img/${pg.img}.jpg" alt="${pg.title}"></figure>`
+    const ext = existsSync(new URL(`./img/${pg.img}.png`, import.meta.url)) ? "png" : "jpg"
+    return `<figure class="fig"><img src="img/${pg.img}.${ext}" alt="${pg.title}"></figure>`
   }
   return `<div class="shot"><b>ภาพหน้าจอ</b><span>${pg.shot}</span><small>อยู่ระหว่างถ่ายจากระบบทดสอบ (staging)</small></div>`
 }

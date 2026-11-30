@@ -5,12 +5,14 @@
 // (role via &mockRole=5 staff | 3 HR | 1 Super Admin + act-as-role; default 5), off with ?mockOnboarding=0.
 // Login with any username/password. Unmatched requests answer 200 [] so pages render.
 // State resets on reload unless ?mockKeep=1 (kept in sessionStorage).
+// Payroll screens: add &mockPayroll=new|118|old (see ./payrollFixtures.js).
 // Client demo build (npm run build:demo, VITE_DEMO=1): installOnboardingMock({ demo: true }) is
 // always on, answers every request (also the Thai address JSON) and starts from the login page.
 // ─────────────────────────────────────────────────────────────────────────────
 import { logout } from "../lib/auth"
 import { PERMISSION_MATRIX, POSITION_ROLES } from "../lib/rbacMatrix"
 import { demoFixture } from "./demoFixtures"
+import { payrollFixture, payrollMockMode } from "./payrollFixtures"
 
 const FLAG = "mock_onboarding"
 const ROLE_FLAG = "mock_onboarding_role"
@@ -250,6 +252,15 @@ async function handle(url, init) {
   const role = Number(localStorage.getItem(ROLE_FLAG) || 5)
   load()
   await new Promise((r) => setTimeout(r, demoMode ? 120 : 250)) // feel real latency (demo: snappier tour)
+
+  // เงินเดือน (?mockPayroll=…) — ข้าม onboarding gate แล้วตอบด้วยข้อมูลจำลอง
+  const payrollMode = demoMode ? null : payrollMockMode()
+  if (payrollMode) {
+    db.completed_at ??= new Date().toISOString()
+    const file = init?.body instanceof FormData ? String(init.body.get("file")?.name ?? "") : ""
+    const r = payrollFixture(payrollMode, path, method, u, body, file)
+    if (r) return json(...r)
+  }
 
   if (role === 1) {
     const r = actAsRoleMock(path, method, body)

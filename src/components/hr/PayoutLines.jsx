@@ -2,8 +2,8 @@
 // รายละเอียดสลิปเงินเดือนหนึ่งรายการ: รายได้ / รายการหักภายใน / รายการหักภายนอก / งดจ่าย / รับสุทธิ (gross − หัก = สุทธิ)
 // ใช้ทั้งหน้า HR (HRPayrollTab) และหน้าสลิปของพนักงาน (MyPayslips) — ลำดับและป้ายเดียวกับสลิป PDF
 import {
-  EXTERNAL_DEDUCTION_LINES, INCOME_LINES, INTERNAL_DEDUCTION_LINES, UNPAID_DEDUCTION_LINES,
-  daysWorkedText, money, netOf, toNum, totalDeductions,
+  EXTERNAL_DEDUCTION_LINES, INTERNAL_DEDUCTION_LINES, UNPAID_DEDUCTION_LINES,
+  coopPartLines, daysWorkedText, incomeLinesFor, money, netOf, toNum, totalDeductions,
 } from "../../lib/payroll"
 import { cx } from "../../lib/styles"
 import { EstimatedBanner } from "./PayslipEstimated"
@@ -21,6 +21,24 @@ function lineLabel(l, record) {
   return note ? `${l.label} (${note})` : l.label
 }
 
+/** PR #119 — เงินนำส่งสหกรณ์ฯ แยกรายการ (มีเฉพาะสลิปของพนักงานที่ยอดมาจากไฟล์ · ซ่อนยอด 0) · สลิป PDF ยังเป็นบรรทัดเดียว */
+function CoopParts({ record }) {
+  const parts = coopPartLines(record.coop_parts, record.coop_part_labels)
+  if (!parts.length) return null
+  return (
+    <dd className="mt-1 w-full">
+      <ul aria-label="รายการแยกของเงินนำส่งสหกรณ์ออมทรัพย์" className="space-y-0.5 pl-4 text-xs text-gray-600 dark:text-gray-400">
+        {parts.map((p) => (
+          <li key={p.key} className="flex items-baseline justify-between gap-4">
+            <span className="min-w-0 break-words">{p.label}</span>
+            <span className="shrink-0 tabular-nums">{money(p.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </dd>
+  )
+}
+
 function Lines({ title, lines, record, tone, hideWhenEmpty = false }) {
   // บรรทัดที่เป็น 0 / ไม่มีค่า ซ่อนไว้ ยกเว้นเงินเดือน (อ่านสลิปง่ายขึ้น)
   const shown = shownLines(lines, record)
@@ -33,12 +51,13 @@ function Lines({ title, lines, record, tone, hideWhenEmpty = false }) {
       ) : (
         <dl className="mt-1.5 divide-y divide-gray-100 dark:divide-line">
           {shown.map((l) => (
-            <div key={l.key} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
-              <dt className="min-w-0 break-words text-gray-700 dark:text-gray-300">{lineLabel(l, record)}</dt>
+            <div key={l.key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5 text-sm">
+              <dt className="min-w-0 flex-1 break-words text-gray-700 dark:text-gray-300">{lineLabel(l, record)}</dt>
               <dd className="shrink-0 tabular-nums text-gray-900 dark:text-gray-100">
                 {tone === "minus" && toNum(record[l.key]) !== 0 ? "−" : ""}
                 {money(record[l.key] ?? 0)}
               </dd>
+              {l.key === "deduct_coop" && <CoopParts record={record} />}
             </div>
           ))}
         </dl>
@@ -54,7 +73,7 @@ export default function PayoutLines({ record, className = "" }) {
     <div className={cx("space-y-4", className)}>
       <EstimatedBanner record={record} />
       <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        <Lines title="รายได้" lines={INCOME_LINES} record={record} />
+        <Lines title="รายได้" lines={incomeLinesFor(record)} record={record} />
         <div className="space-y-4">
           <Lines title="รายการหักภายใน" lines={INTERNAL_DEDUCTION_LINES} record={record} tone="minus" />
           <Lines title="รายการหักภายนอก" lines={EXTERNAL_DEDUCTION_LINES} record={record} tone="minus" hideWhenEmpty />

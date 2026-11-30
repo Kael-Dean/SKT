@@ -3,6 +3,7 @@
 // เงินสะสม + เงินกู้กองทุนสงเคราะห์ — แสดงจาก financial object เดิม (api-handoff PR 105, 2026-11-20)
 //   ใช้ร่วม: MyFinancial (GET /personnel/me/financial) และ HRPersonnelDetail (GET /hr/personnel/{id})
 //   field ใหม่: savings_balance, savings_monthly, savings{…recent[]}, loan_outstanding, loan_monthly, loans[]
+//   PR #118: work_guarantee_balance = เงินค้ำประกันการทำงานสะสม (ยอดยกมา + ที่หักในงวดอนุมัติ/ปิดแล้ว)
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react"
 import { ChevronDown } from "lucide-react"
@@ -281,11 +282,26 @@ export function LoansBlock({ fin, scheduleUrl }) {
   )
 }
 
-/** ทั้งสองบล็อกต่อกัน — ใช้ใน HRPersonnelDetail */
+// ─── เงินค้ำประกันการทำงาน ────────────────────────────────────────────────────
+/** ไม่มี field (backend เดิม) = ไม่แสดง */
+export function WorkGuaranteeBlock({ fin }) {
+  if (fin?.work_guarantee_balance == null) return null
+  return (
+    <section aria-label="เงินค้ำประกันการทำงาน">
+      <h3 className={H3}>เงินค้ำประกันการทำงาน</h3>
+      <dl className="mt-1.5">
+        <Line label="ยอดสะสม" hint="ยอดยกมา + ที่หักจากเงินเดือนงวดที่อนุมัติแล้ว" value={money(fin.work_guarantee_balance)} strong />
+      </dl>
+    </section>
+  )
+}
+
+/** ทุกบล็อกต่อกัน — ใช้ใน HRPersonnelDetail */
 export default function FinanceSavingsLoans({ fin, className, scheduleUrl }) {
   return (
     <div className={cx("space-y-5", className)}>
       <SavingsBlock fin={fin} />
+      <WorkGuaranteeBlock fin={fin} />
       <LoansBlock fin={fin} scheduleUrl={scheduleUrl} />
     </div>
   )

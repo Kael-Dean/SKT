@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ใบลา แบบกระดาษ A4 — วาดจากข้อมูล JSON (lib/leaveForm.js) แทน PDF ของ backend
 // หัวกระดาษตรา สกต. แบบเดียวกับหนังสือรับรองเงินเดือน · ตารางสถิติการลาในปีงบ ·
-// ส่วนท้าย 2 คอลัมน์ (ความเห็นผู้บังคับบัญชา | บันทึกผู้ตรวจสอบ) เป็น grid เดียว → ทุกบรรทัดตรงกันเสมอ
+// ส่วนท้าย 2 คอลัมน์ (ความเห็นผู้บังคับบัญชา | บันทึกผู้อนุมัติ) เป็น grid เดียว → ทุกบรรทัดตรงกันเสมอ
 //
 //   <LeaveFormSheet data={loadLeaveForm(...)} printedAt={Date} />
 //
@@ -164,7 +164,7 @@ export function LeaveFormSheet({ data, printedAt = new Date() }) {
     ...(a.comment ? [{ text: `“${a.comment}”`, muted: true }] : []),
   ])
   const rightLines = data.review.note
-    ? [{ text: data.review.note }, ...(data.review.at ? [{ text: `ตรวจเมื่อ ${shortDate(data.review.at)}`, muted: true }] : [])]
+    ? [{ text: data.review.note }, ...(data.review.at ? [{ text: `บันทึกเมื่อ ${shortDate(data.review.at)}`, muted: true }] : [])]
     : []
 
   const th = { padding: "1.1mm 2.5mm", fontWeight: 600, fontSize: "11.5pt", borderBottom: `1.2px solid ${BRAND}`, textAlign: "right", whiteSpace: "nowrap" }
@@ -235,7 +235,7 @@ export function LeaveFormSheet({ data, printedAt = new Date() }) {
         </Line>
         <Line>
           <span style={{ fontWeight: 600, width: "12mm" }}>เรียน</span>
-          <span>ผู้จัดการ {ORG_LETTERHEAD.short}</span>
+          <span>{data.addressee}</span>
         </Line>
 
         {/* เนื้อความ */}
@@ -358,13 +358,13 @@ export function LeaveFormSheet({ data, printedAt = new Date() }) {
             ความเห็นผู้บังคับบัญชา
           </h2>
           <h2 style={{ margin: 0, padding: "1.2mm 3mm", fontSize: "12pt", fontWeight: 600, color: BRAND, background: TINT, borderTopRightRadius: "1.5mm" }}>
-            บันทึกผู้ตรวจสอบ (ฝ่ายบุคคล)
+            บันทึกผู้อนุมัติ (ฝ่ายบุคคล)
           </h2>
           <div style={{ padding: "0 3mm" }}><NoteBox lines={leftLines} /></div>
           <div style={{ padding: "0 3mm" }}><NoteBox lines={rightLines} /></div>
           <div aria-hidden="true" style={{ height: "2mm" }} />
           <div aria-hidden="true" style={{ height: "2mm" }} />
-          <SignRow left={signLine("ผู้บันทึก", data.signatures?.approver)} right={signLine("ผู้ตรวจ", data.signatures?.reviewer)} />
+          <SignRow left={signLine("ผู้บันทึก", data.signatures?.approver)} right={signLine("ผู้อนุมัติ", data.signatures?.reviewer)} />
           <SignRow left={nameLine(finalApproval?.name)} right={nameLine(data.review.name)} />
           <SignRow left={labeledLine("ตำแหน่ง", finalApproval?.position)} right={labeledLine("ตำแหน่ง", data.review.position)} />
           <SignRow left={labeledLine("วันที่", shortDate(finalApproval?.at))} right={labeledLine("วันที่", shortDate(data.review.at))} />

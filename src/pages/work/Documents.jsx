@@ -608,7 +608,9 @@ function allowedPhase1Reports() {
   return PHASE1_REPORTS.filter((r) => can(phase1Perm(r.key)))
 }
 const allowedTradeReports = () => TRADE_REPORTS.filter((r) => can(r.perm))
-const allowedHrReports = () => HR_REPORTS.filter((r) => can(r.perm))
+// เรียงตามรหัส HR — รหัสซ้ำ (HR14, HR28) คงลำดับเดิมใน HR_REPORTS · ฟอร์มที่ไม่มีรหัสอยู่ท้ายรายการ
+const byReportCode = (a, b) => !a.code - !b.code || (a.code ?? "").localeCompare(b.code ?? "")
+const allowedHrReports = () => HR_REPORTS.filter((r) => can(r.perm)).sort(byReportCode)
 
 // ช่องค้นหาฟังก์ชันใน Topbar มีสำเนาชื่อ/คีย์รายงาน (lib/functionCatalogue.js → DOCUMENT_REPORTS) — เพิ่มรายงานที่นี่ต้องเพิ่มที่นั่นด้วย
 if (import.meta.env.DEV) {

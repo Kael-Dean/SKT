@@ -43,6 +43,8 @@ import BuyCustomerSection from "./buy/BuyCustomerSection"
 import BuySpecSection from "./buy/BuySpecSection"
 import BuyWeighSection from "./buy/BuyWeighSection"
 import BuyMobileStepper from "./buy/BuyMobileStepper"
+import DuplicateSerialDialog from "./buy/DuplicateSerialDialog"
+import { findOrdersBySerial } from "./buy/duplicateSerial"
 import PageTitle from "../../components/PageTitle"
 import { backState } from "../../lib/drill"
 import { fieldErrorCls } from "../../lib/styles"
@@ -56,6 +58,8 @@ const Buy = () => {
   const [result, setResult] = useState(null)
   /** Desktop "ล้างฟอร์ม" → <ConfirmDialog> (phone stepper owns its own) */
   const [confirmReset, setConfirmReset] = useState(false)
+  /** คำเตือนเลขที่ใบซ้ำ — handleSubmit รอคำตอบผ่าน resolve */
+  const [serialPrompt, setSerialPrompt] = useState(null)
   /** Bumped by handleReset so the phone stepper returns to step 1 */
   const [resetKey, setResetKey] = useState(0)
   /** Phone stepper registers { goTo, showErrors } here (null on desktop) */
@@ -1446,6 +1450,32 @@ const pickNameResult = async (rec) => {
   }
 
   /** ---------- Submit ---------- */
+  /** true = บันทึกต่อได้ (ไม่พบเลขซ้ำ หรือผู้ใช้ยืนยัน) */
+  const confirmSerial = async (serial, branchId, draft) => {
+    let matches = []
+    let failed = false
+    try {
+      matches = await findOrdersBySerial(serial, branchId)
+    } catch (err) {
+      console.warn("SERIAL CHECK FAILED:", err?.message || err)
+      failed = true
+    }
+    if (!failed && matches.length === 0) return true
+    return new Promise((resolve) => setSerialPrompt({ serial, failed, matches, draft, resolve }))
+  }
+
+  const answerSerialPrompt = (proceed) => {
+    const resolve = serialPrompt?.resolve
+    setSerialPrompt(null)
+    resolve?.(proceed)
+    if (proceed) return
+    // รอ dialog ปิด (มันคืน focus ให้ปุ่มเดิม) แล้วค่อยพาไปช่องเลขที่ใบ
+    setTimeout(() => {
+      if (isPhone && stepApiRef.current) stepApiRef.current.goTo(0, "paymentRefNo")
+      else focusRefWithRetry(refs.paymentRefNo)
+    }, 0)
+  }
+
   const handleSubmit = async (e) => {
     e?.preventDefault?.()
     // 🔒 กันกดบันทึกซ้ำทั้งจากคลิกและ Enter
@@ -1599,6 +1629,13 @@ if (buyerType === "person") {
       },
       dept: deptPayload,
     }
+
+    const proceed = await confirmSerial(payload.order.order_serial, branchId, {
+      customerName: buyerType === "person" ? customer.fullName : customer.companyName,
+      weight: payload.order.weight,
+      price: payload.order.price,
+    })
+    if (!proceed) return
 
     try {
       const res = await post("/order/customers/save/buy", payload)
@@ -1873,6 +1910,14 @@ if (buyerType === "person") {
     />
   )
 
+  const serialDialog = (
+    <DuplicateSerialDialog
+      prompt={serialPrompt}
+      onConfirm={() => answerSerialPrompt(true)}
+      onCancel={() => answerSerialPrompt(false)}
+    />
+  )
+
   /** ---------- UI ---------- */
   if (isPhone) {
     return (
@@ -1882,6 +1927,7 @@ if (buyerType === "person") {
           <PageTitle title="บันทึกออเดอร์ซื้อข้าวเปลือก" />
           <BuyMobileStepper form={form} />
         </div>
+        {serialDialog}
         {resultSheet}
       </div>
     )
@@ -1951,6 +1997,7 @@ if (buyerType === "person") {
         onConfirm={() => { setConfirmReset(false); handleReset(); focusFirstCustomerField() }}
         onCancel={() => setConfirmReset(false)}
       />
+      {serialDialog}
       {resultSheet}
     </div>
   )

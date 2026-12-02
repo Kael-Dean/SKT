@@ -36,6 +36,7 @@ import {
   describeMissing,
   describeApiError,
   SPEC_LOCKED_KEYS,
+  isValidPaymentRefNo,
 } from "./buy/buyShared"
 import { validateAllErrors } from "./buy/buyValidation"
 import { revealInvalidField } from "./buy/fieldFeedback"
@@ -1248,7 +1249,7 @@ const pickNameResult = async (rec) => {
 
     if (!order.paymentMethod && !resolvePaymentId()) m.payment = true
     if (!order.issueDate) m.issueDate = true
-    if (!order.paymentRefNo?.trim()) m.paymentRefNo = true
+    if (!isValidPaymentRefNo(order.paymentRefNo)) m.paymentRefNo = true
 
     if (!order.productId) m.product = true
     if (!order.riceId) m.riceType = true

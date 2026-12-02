@@ -10,7 +10,7 @@
 //   validateSpec(ctx)     → { product?, riceType?, …, branchName?, klangName? }
 //   validateWeigh(ctx)    → { entryWeightKg?, exitWeightKg?, deductWeightKg?, moisturePct?, impurityPct?, gram?, unitPrice?, amountTHB? }
 // ─────────────────────────────────────────────────────────────────────────────
-import { moneyToNumber } from "./buyShared"
+import { moneyToNumber, isValidPaymentRefNo, PAYMENT_REF_NO_FORMAT_ERROR } from "./buyShared"
 
 export function validateCustomer({ buyerType, customer, memberMeta, order, resolvePaymentId }) {
   const e = {}
@@ -30,6 +30,7 @@ export function validateCustomer({ buyerType, customer, memberMeta, order, resol
   if (!pid) e.payment = "เลือกวิธีชำระเงิน"
   if (!order.issueDate) e.issueDate = "กรุณาเลือกวันที่"
   if (!order.paymentRefNo?.trim()) e.paymentRefNo = "กรอกเลขที่ใบชั่ง/ใบเบิกเงิน"
+  else if (!isValidPaymentRefNo(order.paymentRefNo)) e.paymentRefNo = PAYMENT_REF_NO_FORMAT_ERROR
 
   return e
 }

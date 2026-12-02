@@ -102,6 +102,17 @@ export function suggestDeductionWeight(grossKg, moisturePct, impurityPct) {
   return Math.max(0, dedByMoisture + dedByImpurity)
 }
 
+/** เลขที่ใบชั่ง/ใบเบิกเงิน — ล็อกแพทเทิร์น xxx-xxxxxxxxxx (ตัวเลข 3 หลัก + ขีด + ตัวเลข 10 หลัก).
+ *  formatPaymentRefNo: รับเฉพาะตัวเลข (ตัวอักษรอื่นถูกตัดทิ้ง), เกิน 13 หลักตัดทิ้ง, ใส่ "-" ให้เองหลังหลักที่ 3 */
+export const PAYMENT_REF_NO_PATTERN = /^\d{3}-\d{10}$/
+export const PAYMENT_REF_NO_PLACEHOLDER = "เช่น 011-0000123456"
+export const PAYMENT_REF_NO_FORMAT_ERROR = "เลขที่ใบชั่งต้องเป็นรูปแบบ xxx-xxxxxxxxxx (ตัวเลข 3 หลัก-10 หลัก)"
+export const formatPaymentRefNo = (v) => {
+  const d = String(v ?? "").replace(/\D/g, "").slice(0, 13)
+  return d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d
+}
+export const isValidPaymentRefNo = (v) => PAYMENT_REF_NO_PATTERN.test(String(v ?? "").trim())
+
 /** ---------- Enter-to-next helpers ---------- */
 export const isEnabledInput = (el) => {
   if (!el) return false

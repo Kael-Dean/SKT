@@ -157,6 +157,11 @@ export function payrollFixture(mode, path, method, u, body, file) {
   if (/^\/hr\/payroll\/days-worked\//.test(path)) return [200, []]
   if (/^\/hr\/employees\/\d+\/payroll$/.test(path)) return [200, PEOPLE.map((_, i) => payout(mode, i))]
   if (path === "/personnel/me/payroll") return [200, [{ id: 900, month: "2026-11-01", gross_income: payout(mode).gross_income, final_payout: "20474.74" }]]
+  if (path === "/personnel/me/payroll/history") {
+    const p = payout(mode)
+    delete p.extra_leave_system
+    return [200, [{ ...p, id: 900, month: "2026-11-01", days_worked: null, ...(mode === "new" ? { coop_parts: PARTS, coop_part_labels: null } : {}) }]]
+  }
   if (/^\/personnel\/me\/payroll\/\d+$/.test(path)) {
     const p = payout(mode)
     delete p.extra_leave_system

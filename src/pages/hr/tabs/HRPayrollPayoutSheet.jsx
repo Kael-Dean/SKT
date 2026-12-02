@@ -3,15 +3,17 @@
 // รายละเอียดเงินเดือนหนึ่งคน + ปรับรายการด้วยมือ (เฉพาะงวด "ร่าง")
 //   GET   /hr/employees/{user_id}/payroll   ประวัติ (หา record ตาม id — มีบรรทัดครบ รวม add_holiday_pay)
 //   PR #118: add_pending = โบนัส · extra_leave_system = ยอดงดจ่ายวันลาที่ระบบคิด (HR กำหนดยอดเองได้ที่แท็บหักภายนอก)
-//   PATCH /hr/payroll/{id}                  { reason*, income_tax, add_pending, deduct_loan, deduct_extra_leave }
-//                                           gross/net คำนวณใหม่จากบรรทัด — ไม่ส่ง final_payout
-//   รายการหักภายนอก (กยศ. ฯลฯ) ปรับที่นี่ไม่ได้ — บันทึกที่แท็บย่อย "รายการหักภายนอก" (PUT /hr/payroll/external/{y}/{m})
+//   GET   /hr/payroll/override-fields       บรรทัดที่ override ได้ (field, label) ตามลำดับสลิป
+//   PATCH /hr/payroll/{id}                  { reason*, <field>: amount, clear: [field], days_worked }
+//                                           ทุกบรรทัด override ได้ · ค่าคงอยู่ผ่านคำนวณใหม่/คีย์หักภายนอก/นำเข้า · ไม่ข้ามเดือน
+//                                           gross/net คำนวณจากบรรทัด — ห้ามส่ง final_payout (422)
+//   แถวจาก GET /hr/payroll มี overrides[] { field, label, amount, system_amount, reason, set_by, set_at }
 //   งวดที่ไม่ใช่ร่าง → backend ตอบ 409 (หน้าเว็บปิดฟอร์มไว้ก่อน)
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useId, useState } from "react"
 import { apiAuth } from "../../../lib/api"
 import { useCan } from "../../../lib/permissions"
-import { EXTRA_LEAVE_LABEL, addPendingLabel, fmtDateTime, fmtPayMonth, hasMonthlyLines, money, parsePayMonth, toNum } from "../../../lib/payroll"
+import { EXTRA_LEAVE_LABEL, OVERRIDE_FIELDS_FALLBACK, fmtDateTime, fmtPayMonth, hasMonthlyLines, money, overrideMap, parsePayMonth, toNum } from "../../../lib/payroll"
 import { cx, baseField, errorTextCls, helpTextCls, labelCls, neutralBtnCls, primaryBtnCls, submitBtnCls } from "../../../lib/styles"
 import { Sheet, toast, SkeletonText } from "../../../components/ui"
 import PayoutLines from "../../../components/hr/PayoutLines"
@@ -20,12 +22,7 @@ import StatusMsg from "../../../components/hr/StatusMsg"
 const inputCls = cx(baseField, "!rounded-lg !px-3 !py-2 md:!text-sm tabular-nums")
 const btnCls = "h-12 md:pointer-fine:h-10"
 
-const ADJUST_FIELDS = [
-  { key: "income_tax", label: "ภาษีเงินได้" },
-  { key: "add_pending", label: null }, // ป้ายตามรุ่น backend (addPendingLabel)
-  { key: "deduct_loan", label: "หนี้เงินกู้กองทุนสงเคราะห์เจ้าหน้าที่" },
-  { key: "deduct_extra_leave", label: EXTRA_LEAVE_LABEL },
-]
+const LOAN_WARNING = "ปิดงวดแล้วงวดเงินกู้จะถูกบันทึกว่าชำระครบ ถ้ายอดมากกว่า 0"
 
 const str = (v) => (v == null ? "" : String(Number(v)))
 const historyList = (d) => (Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [])
@@ -47,10 +44,26 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [fields, setFields] = useState(OVERRIDE_FIELDS_FALLBACK)
+  const [overrides, setOverrides] = useState([])
+  const [cleared, setCleared] = useState([]) // บรรทัดที่กด "ใช้ค่าของระบบ" ในฟอร์ม
+  const [days, setDays] = useState("")
 
-  const load = () => {
+  // รายการบรรทัดที่ override ได้ — โหลดครั้งเดียวเมื่อเปิดฟอร์ม; ไม่สำเร็จใช้รายการสำรอง
+  useEffect(() => {
+    if (!editing || !canAdjust) return
+    apiAuth("/hr/payroll/override-fields")
+      .then((d) => {
+        const list = (Array.isArray(d) ? d : d?.items || []).filter((f) => f?.field)
+        if (list.length) setFields(list)
+      })
+      .catch(() => { /* ใช้รายการสำรอง */ })
+  }, [editing, canAdjust])
+
+  const load = (keepOverrides = false) => {
     if (!payout) return
     setRecord(payout)
+    if (!keepOverrides) setOverrides(Array.isArray(payout.overrides) ? payout.overrides : [])
     if (!payout.user_id || !can("hr.payroll.history")) return
     setLoading(true)
     apiAuth(`/hr/employees/${payout.user_id}/payroll`)
@@ -71,7 +84,9 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
   }, [payout?.id])
 
   const startEdit = () => {
-    setForm(Object.fromEntries(ADJUST_FIELDS.map((f) => [f.key, str(record?.[f.key] ?? 0)])))
+    setForm(Object.fromEntries(fields.map((f) => [f.field, str(record?.[f.field] ?? 0)])))
+    setCleared([])
+    setDays(record?.days_worked != null ? String(Number(record.days_worked)) : "")
     setReason("")
     setErrors({})
     setMsg(null)
@@ -81,12 +96,20 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
   const save = async () => {
     const errs = {}
     const body = {}
-    for (const f of ADJUST_FIELDS) {
-      const v = (form[f.key] ?? "").trim()
+    for (const f of fields) {
+      if (cleared.includes(f.field)) continue // ใช้ค่าของระบบ — ส่งใน clear แทน
+      const v = (form[f.field] ?? "").trim()
       const n = Number(v === "" ? 0 : v)
-      if (!Number.isFinite(n) || n < 0) { errs[f.key] = "กรอกตัวเลขตั้งแต่ 0 ขึ้นไป"; continue }
-      if (n !== Number(record?.[f.key] ?? 0)) body[f.key] = n
+      if (!Number.isFinite(n) || n < 0) { errs[f.field] = "กรอกตัวเลขตั้งแต่ 0 ขึ้นไป"; continue }
+      if (n !== Number(record?.[f.field] ?? 0)) body[f.field] = n
     }
+    if (isDaily) {
+      const dv = days.trim()
+      const dn = Number(dv)
+      if (dv === "" || !Number.isFinite(dn) || dn < 0 || dn > 31) errs.days_worked = "กรอกจำนวนวัน 0–31"
+      else if (dn !== Number(record.days_worked)) body.days_worked = dn
+    }
+    if (cleared.length) body.clear = cleared
     if (!reason.trim()) errs.reason = "ระบุเหตุผลของการปรับรายการ"
     setErrors(errs)
     if (Object.keys(errs).length) return
@@ -98,10 +121,11 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
     setSaving(true)
     setMsg(null)
     try {
-      await apiAuth(`/hr/payroll/${payout.id}`, { method: "PATCH", body })
+      const res = await apiAuth(`/hr/payroll/${payout.id}`, { method: "PATCH", body })
+      if (Array.isArray(res?.overrides)) setOverrides(res.overrides)
       toast.success("ปรับรายการเงินเดือนแล้ว", { description: payout.employee_name })
       setEditing(false)
-      load()
+      load(true)
       onSaved?.()
     } catch (err) {
       setMsg({ tone: "error", text: err.message || "บันทึกไม่สำเร็จ" })
@@ -110,6 +134,9 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
     }
   }
 
+  const isDaily = record?.days_worked != null
+  const ovMap = overrideMap(overrides)
+  const toggleClear = (field) => setCleared((p) => (p.includes(field) ? p.filter((x) => x !== field) : [...p, field]))
   const monthly = hasMonthlyLines(record)
   const leaveOverridden = record?.extra_leave_system != null && toNum(record.extra_leave_system) !== toNum(record.deduct_extra_leave)
 
@@ -153,32 +180,68 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
       ) : editing ? (
         <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            รายได้รวมและยอดสุทธิจะคำนวณใหม่จากบรรทัดที่แก้ · บันทึกเหตุผลไว้ในประวัติการใช้งาน · รายการหักภายนอกแก้ที่แท็บย่อย &quot;รายการหักภายนอก&quot;
+            แก้ได้ทุกบรรทัด · ยอดที่แก้จะอยู่ต่อแม้กด &quot;คำนวณใหม่&quot; คีย์รายการหักภายนอก หรือนำเข้าไฟล์ จนกว่าจะกด &quot;ใช้ค่าของระบบ&quot; · ไม่ข้ามไปเดือนถัดไป ·
+            รายได้รวมและยอดสุทธิ (รายได้ − รายการหัก) คำนวณเองจากบรรทัด
           </p>
-          {monthly && (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              โบนัสและงดจ่ายวันลาของเดือนนี้ควรบันทึกที่แท็บ &quot;รายการหักภายนอก&quot; — ยอดที่บันทึกที่นั่นยังอยู่เมื่อคำนวณใหม่
-            </p>
+          {isDaily && (
+            <div>
+              <label htmlFor={`${uid}-days`} className={cx(labelCls, "md:!text-sm")}>จำนวนวันทำงาน (วัน)</label>
+              <input
+                id={`${uid}-days`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="31"
+                step="0.5"
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                aria-invalid={errors.days_worked ? true : undefined}
+                aria-describedby={`${uid}-days-hint`}
+                className={cx(inputCls, errors.days_worked && "!border-red-500 dark:!border-red-400")}
+              />
+              {errors.days_worked
+                ? <p className={errorTextCls}>{errors.days_worked}</p>
+                : <p id={`${uid}-days-hint`} className={cx(helpTextCls, "md:text-xs")}>ลูกจ้างรายวัน — เปลี่ยนวันแล้วระบบคำนวณค่าจ้างใหม่จากจำนวนวัน</p>}
+            </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            {ADJUST_FIELDS.map((f) => {
-              const id = `${uid}-${f.key}`
+            {fields.map((f) => {
+              const key = f.field
+              const id = `${uid}-${key}`
+              const ov = ovMap[key]
+              const willClear = cleared.includes(key)
+              const label = key === "add_pending" && !monthly ? "เงินเพิ่มอื่น ๆ" : f.label
               return (
-                <div key={f.key}>
-                  <label htmlFor={id} className={cx(labelCls, "md:!text-sm")}>{f.label ?? addPendingLabel(record)} (บาท)</label>
+                <div key={key}>
+                  <label htmlFor={id} className={cx(labelCls, "md:!text-sm")}>
+                    {label} (บาท)
+                    {ov && !willClear && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">แก้โดย HR</span>}
+                  </label>
                   <input
                     id={id}
                     type="number"
                     inputMode="decimal"
                     min="0"
                     step="0.01"
-                    value={form[f.key] ?? ""}
-                    onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))}
-                    aria-invalid={errors[f.key] ? true : undefined}
-                    aria-describedby={errors[f.key] ? `${id}-err` : undefined}
-                    className={cx(inputCls, errors[f.key] && "!border-red-500 dark:!border-red-400")}
+                    value={willClear ? "" : form[key] ?? ""}
+                    placeholder={willClear ? "ใช้ค่าของระบบ" : undefined}
+                    disabled={willClear}
+                    onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
+                    aria-invalid={errors[key] ? true : undefined}
+                    aria-describedby={errors[key] ? `${id}-err` : key === "deduct_loan" ? `${id}-hint` : undefined}
+                    className={cx(inputCls, errors[key] && "!border-red-500 dark:!border-red-400")}
                   />
-                  {errors[f.key] && <p id={`${id}-err`} className={errorTextCls}>{errors[f.key]}</p>}
+                  {errors[key] && <p id={`${id}-err`} className={errorTextCls}>{errors[key]}</p>}
+                  {ov && (
+                    <p className={cx(helpTextCls, "md:text-xs")}>
+                      ระบบ: <span className="tabular-nums">{money(ov.system_amount ?? 0)}</span>
+                      {ov.reason ? ` · ${ov.reason}` : ""}{" "}
+                      <button type="button" onClick={() => toggleClear(key)} className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-200">
+                        {willClear ? "ยกเลิกการใช้ค่าของระบบ" : "ใช้ค่าของระบบ"}
+                      </button>
+                    </p>
+                  )}
+                  {key === "deduct_loan" && <p id={`${id}-hint`} className={cx(helpTextCls, "md:text-xs")}>{LOAN_WARNING}</p>}
                 </div>
               )
             })}
@@ -197,14 +260,19 @@ export default function HRPayrollPayoutSheet({ payout, isDraft, periodLabel, onC
             />
             {errors.reason
               ? <p id={`${uid}-reason-err`} className={errorTextCls}>{errors.reason}</p>
-              : <p id={`${uid}-reason-hint`} className={cx(helpTextCls, "md:text-xs")}>ถ้ากด "คำนวณใหม่" ทั้งงวด การปรับด้วยมือนี้จะถูกเขียนทับ</p>}
+              : <p id={`${uid}-reason-hint`} className={cx(helpTextCls, "md:text-xs")}>บันทึกไว้เป็นเหตุผลของทุกบรรทัดที่แก้ครั้งนี้</p>}
           </div>
           {msg && <StatusMsg msg={msg} />}
           <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
         </form>
       ) : (
         <div className="space-y-4">
-          <PayoutLines record={record} />
+          <PayoutLines record={record} overrides={overrides} />
+          {overrides.length > 0 && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              บรรทัดที่มีป้าย &quot;แก้โดย HR&quot; ใช้ยอดที่แก้ — เอาเมาส์ชี้เพื่อดูยอดที่ระบบคิดและเหตุผล
+            </p>
+          )}
           {leaveOverridden && (
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {EXTRA_LEAVE_LABEL} ใช้ยอด <span className="font-medium tabular-nums text-gray-900 dark:text-gray-100">{money(record.deduct_extra_leave ?? 0)}</span>{" "}

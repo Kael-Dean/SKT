@@ -183,7 +183,7 @@ export const PERMISSIONS = Object.freeze({
   "hr.payroll.generateBulk": { no: 63, module: "HR: Payroll", label: "คำนวณเงินเดือนทั้งองค์กร (ประจำเดือน)", en: "Generate payroll (all employees)", roles: [1, 3] },
   "hr.payroll.list": { no: 64, module: "HR: Payroll", label: "ดูรายการ / สรุปเงินเดือนประจำเดือน", en: "View payroll list / summary", roles: [1, 3] },
   "hr.payroll.history": { no: 65, module: "HR: Payroll", label: "ดูประวัติเงินเดือนรายพนักงาน", en: "View employee payroll history", roles: [1, 3] },
-  "hr.payroll.adjust": { no: 66, module: "HR: Payroll", label: "ปรับปรุงรายการเงินเดือนด้วยมือ (ต้องระบุเหตุผล)", en: "Manually adjust payroll record", roles: [1, 3] },
+  "hr.payroll.adjust": { no: 66, module: "HR: Payroll", label: "ปรับ (override) รายการเงินเดือนทุกบรรทัดด้วยมือ (ต้องระบุเหตุผล)", en: "Override any payroll line", roles: [1, 3, 4], note: "117 · 130 · 104 — งวดร่างเท่านั้น" },
   "hr.payroll.payslip": { no: 67, module: "HR: Payroll", label: "พิมพ์สลิปเงินเดือน", en: "Print payslip (PDF)", roles: [1, 3] },
   // งวด 3 (3C) — code ใหม่ของ backend (payroll.settings / payroll.period.approve) ยังไม่มีเลขฟังก์ชันใน matrix ที่ได้รับ
   // ส่ง/ปิดงวด/คำนวณใหม่ ใช้ payroll.generate เดิม → hr.payroll.generate

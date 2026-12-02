@@ -127,14 +127,16 @@ export const PERMISSION_MATRIX = Object.freeze({
   "payroll.generate_bulk": { no: 63, roles: [106, 117] },
   "payroll.view": { no: 64, roles: [101, 106, 117] },
   "payroll.employee_history": { no: 65, roles: [101, 106, 117] },
-  "payroll.adjust": { no: 66, roles: [117] },
+  // PR 124 — override ทุกบรรทัด: 117 + 130 เจ้าหน้าที่บุคคล (ใหม่) + 104 หัวหน้าฝ่ายบัญชี (ใหม่) · แก้มือก่อน backend regenerate matrix
+  "payroll.adjust": { no: 66, roles: [104, 117, 130] },
   "payroll.payslip": { no: 67, roles: [117] },
   // งวด 3 (3C) — เพิ่มตาม api-handoff ระหว่างรอ rbac_matrix.py ฉบับใหม่ (ยังไม่มีเลขฟังก์ชัน) — คัดลอกไฟล์จาก backend ทับได้เลย
   "payroll.settings": { no: null, roles: [117] },
   "payroll.period.approve": { no: null, roles: [101] },
   "payroll.check.admin": { no: null, roles: [106] },
   "payroll.check.asst": { no: null, roles: [102, 103] },
-  "payroll.view.accounting": { no: null, roles: [104] },
+  // PR 124 — 104 และ 130 เปิดงวดร่างได้เลย (ไม่ต้องรอหัวหน้าฝ่ายอำนวยการตรวจ)
+  "payroll.view.accounting": { no: null, roles: [104, 130] },
   "position.view": { no: 68, roles: [101, 102, 103, 117] },
   "position.edit": { no: 69, roles: [101, 106, 117] },
   "position.change": { no: 70, roles: [101, 117] },

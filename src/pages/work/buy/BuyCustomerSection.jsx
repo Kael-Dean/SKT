@@ -17,6 +17,7 @@ import {
 } from "../../../lib/styles"
 import {
   onlyDigits, validateThaiCitizenId, validateThaiTaxId, focusRefWithRetry, fieldId, errId, describedBy, sectionH2Cls,
+  formatPaymentRefNo, PAYMENT_REF_NO_PLACEHOLDER,
 } from "./buyShared"
 import DateInput from "./DateInput"
 
@@ -358,7 +359,9 @@ function PhoneCustomerSection({ form }) {
           ref={refs.paymentRefNo}
           className={cx(baseField, redFieldCls("paymentRefNo"))}
           value={order.paymentRefNo}
-          onChange={(e) => { updateOrder("paymentRefNo", e.target.value); clearError("paymentRefNo") }}
+          onChange={(e) => { updateOrder("paymentRefNo", formatPaymentRefNo(e.target.value)); clearError("paymentRefNo") }}
+          inputMode="numeric"
+          maxLength={14}
           onFocus={() => clearHint("paymentRefNo")}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.isComposing) {
@@ -366,8 +369,7 @@ function PhoneCustomerSection({ form }) {
               e.currentTarget.blur()
             }
           }}
-          autoCapitalize="characters"
-          placeholder="เช่น 011-0000123456"
+          placeholder={PAYMENT_REF_NO_PLACEHOLDER}
           aria-invalid={errors.paymentRefNo ? true : undefined}
           aria-describedby={describedBy(errors, "paymentRefNo")}
         />
@@ -729,7 +731,9 @@ function DesktopCustomerSection({ form }) {
             ref={refs.paymentRefNo}
             className={cx(baseField, redFieldCls("paymentRefNo"))}
             value={order.paymentRefNo}
-            onChange={(e) => { updateOrder("paymentRefNo", e.target.value); clearError("paymentRefNo") }}
+            onChange={(e) => { updateOrder("paymentRefNo", formatPaymentRefNo(e.target.value)); clearError("paymentRefNo") }}
+            inputMode="numeric"
+            maxLength={14}
             onFocus={() => clearHint("paymentRefNo")}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.isComposing) {
@@ -737,7 +741,7 @@ function DesktopCustomerSection({ form }) {
                 focusKlangOrBranchOrEntry() // → คลัง (Enter บนคลังที่มีค่าแล้วไปน้ำหนักก่อนชั่ง)
               }
             }}
-            placeholder="เช่น 011-0000123456"
+            placeholder={PAYMENT_REF_NO_PLACEHOLDER}
             aria-invalid={errors.paymentRefNo ? true : undefined}
             aria-describedby={describedBy(errors, "paymentRefNo")}
           />

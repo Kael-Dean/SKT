@@ -177,7 +177,8 @@ export function demoFixture(path, method, u, body, values) {
       case "/personnel/me/leaves": return ok(state.leaves)
       case "/hr/out-of-office/settings": return ok({ work_start: "08:30:00", work_end: "16:30:00", half_day_hours: 2.5 })
       case "/personnel/me/out-of-office": return ok(state.ooo)
-      case "/personnel/me/payroll": return ok(payslips())
+      case "/personnel/me/payroll":
+      case "/personnel/me/payroll/history": return ok(payslips())
       case "/personnel/me/salary-cert-requests": return ok(state.certs)
       case "/personnel/me/loans/eligibility":
         return ok({ max_amount: 150000, service_months: 79, service_cap: 200000, income_cap: 150000, salary: 18500, multiple: 8,

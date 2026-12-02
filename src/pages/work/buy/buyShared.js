@@ -111,6 +111,12 @@ export const formatPaymentRefNo = (v) => {
   const d = String(v ?? "").replace(/\D/g, "").slice(0, 13)
   return d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d
 }
+/** preview ขณะพิมพ์: ตัวที่พิมพ์แล้วแสดงจริง ที่เหลือเป็น x เช่น "22x-xxxxxxxxxx" + จำนวนตัวที่ต้องพิมพ์อีก */
+export const paymentRefNoProgress = (v) => {
+  const d = String(v ?? "").replace(/\D/g, "").slice(0, 13)
+  const filled = d.padEnd(13, "x")
+  return { preview: `${filled.slice(0, 3)}-${filled.slice(3)}`, remaining: 13 - d.length }
+}
 export const isValidPaymentRefNo = (v) => PAYMENT_REF_NO_PATTERN.test(String(v ?? "").trim())
 
 /** ---------- Enter-to-next helpers ---------- */

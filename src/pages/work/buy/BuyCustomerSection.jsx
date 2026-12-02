@@ -17,8 +17,22 @@ import {
 } from "../../../lib/styles"
 import {
   onlyDigits, validateThaiCitizenId, validateThaiTaxId, focusRefWithRetry, fieldId, errId, describedBy, sectionH2Cls,
-  formatPaymentRefNo, PAYMENT_REF_NO_PLACEHOLDER,
+  formatPaymentRefNo, paymentRefNoProgress, PAYMENT_REF_NO_PLACEHOLDER,
 } from "./buyShared"
+
+/** preview แพทเทิร์น xxx-xxxxxxxxxx ใต้ช่องเลขที่ใบชั่ง — โชว์ขณะมีค่า + เหลืออีกกี่ตัว */
+function PaymentRefNoProgress({ value }) {
+  if (!value) return null
+  const { preview, remaining } = paymentRefNoProgress(value)
+  return (
+    <p className={cx(helpTextCls, "flex flex-wrap items-center gap-x-2")} aria-live="polite">
+      <span className="font-mono tabular-nums tracking-wide">{preview}</span>
+      <span className={remaining === 0 ? "text-emerald-600 dark:text-emerald-400" : ""}>
+        {remaining === 0 ? "ครบแล้ว" : `เหลืออีก ${remaining} ตัว`}
+      </span>
+    </p>
+  )
+}
 import DateInput from "./DateInput"
 
 export default function BuyCustomerSection({ form }) {
@@ -373,7 +387,9 @@ function PhoneCustomerSection({ form }) {
           aria-invalid={errors.paymentRefNo ? true : undefined}
           aria-describedby={describedBy(errors, "paymentRefNo")}
         />
-        {!errors.paymentRefNo && <p className={helpTextCls}>หรือเลขที่ใบเบิกเงิน</p>}
+        {!errors.paymentRefNo && (order.paymentRefNo
+          ? <PaymentRefNoProgress value={order.paymentRefNo} />
+          : <p className={helpTextCls}>หรือเลขที่ใบเบิกเงิน</p>)}
         {errors.paymentRefNo && <p id={errId("paymentRefNo")} className={errorTextCls}>{errors.paymentRefNo}</p>}
       </div>
     </div>
@@ -745,6 +761,7 @@ function DesktopCustomerSection({ form }) {
             aria-invalid={errors.paymentRefNo ? true : undefined}
             aria-describedby={describedBy(errors, "paymentRefNo")}
           />
+          {!errors.paymentRefNo && <PaymentRefNoProgress value={order.paymentRefNo} />}
           {errors.paymentRefNo && <p id={errId("paymentRefNo")} className={errorTextCls}>{errors.paymentRefNo}</p>}
         </div>
       </div>

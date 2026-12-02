@@ -191,6 +191,34 @@ export const UNPAID_DEDUCTION_LINES = [
   { key: "deduct_suspension", label: SUSPENSION_LABEL },
 ]
 
+/**
+ * บรรทัดที่ HR / หัวหน้าบัญชี override ได้ (GET /hr/payroll/override-fields) — ลำดับเดียวกับสลิป
+ * ใช้เป็นค่าสำรองเมื่อ endpoint ยังไม่พร้อม; ป้ายจริงใช้จาก backend ถ้ามี
+ */
+export const OVERRIDE_FIELDS_FALLBACK = [
+  { field: "base_salary", label: "เงินเดือนพื้นฐาน / ค่าจ้างรายวัน" },
+  { field: "position_allowance", label: "ค่าตำแหน่ง" },
+  { field: "add_pending", label: "โบนัส" },
+  { field: "add_holiday_pay", label: "ค่าทำงานในวันหยุด" },
+  { field: "add_welfare", label: "เงินช่วยเหลือสวัสดิการ" },
+  { field: "add_back_pay", label: "เงินเลื่อนขั้นพิเศษตกเบิก" },
+  { field: "add_other", label: "อื่นๆ (รายได้)" },
+  { field: "income_tax", label: "ภาษีเงินได้" },
+  { field: "deduct_reserve", label: "เงินสะสม" },
+  { field: "deduct_ss", label: "ประกันสังคม" },
+  { field: "deduct_prov", label: "กองทุนสงเคราะห์เจ้าหน้าที่" },
+  { field: "deduct_loan", label: "หนี้เงินกู้กองทุนสงเคราะห์เจ้าหน้าที่" },
+  { field: "deduct_slf", label: "กยศ." },
+  { field: "deduct_coop", label: "เงินนำส่งสหกรณ์ออมทรัพย์" },
+  { field: "deduct_work_guarantee", label: "เงินค้ำประกันการทำงาน" },
+  { field: "deduct_other", label: "อื่นๆ (รายการหัก)" },
+  { field: "deduct_extra_leave", label: EXTRA_LEAVE_LABEL },
+  { field: "deduct_suspension", label: SUSPENSION_LABEL },
+]
+
+/** รายการ overrides ของแถว → map ตามชื่อบรรทัด */
+export const overrideMap = (list) => Object.fromEntries((Array.isArray(list) ? list : []).map((o) => [o.field, o]))
+
 /** ทุกบรรทัดที่หักจากรายได้รวม */
 export const DEDUCTION_LINES = [...INTERNAL_DEDUCTION_LINES, ...EXTERNAL_DEDUCTION_LINES, ...UNPAID_DEDUCTION_LINES]
 

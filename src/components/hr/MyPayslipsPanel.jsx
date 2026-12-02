@@ -2,10 +2,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // รายการสลิปเงินเดือนของฉัน + รายละเอียด + ดาวน์โหลด PDF (3G)
 // ใช้ทั้งหน้า "สลิปเงินเดือนของฉัน" (/my-payslips) และ "ข้อมูลการเงินของฉัน" (/my-financial)
-//   GET /personnel/me/payroll                     รายการเดือน (id, month, gross_income, final_payout)
-//   GET /personnel/me/payroll/{id}                รายละเอียด (404 = ยังไม่เผยแพร่)
+//   GET /personnel/me/payroll/history             ทุกเดือน ใหม่→เก่า พร้อมทุกบรรทัด (PR 124 — ครั้งเดียวจบ)
 //   GET /personnel/me/payroll/{id}/payslip        PDF (apiDownload)
-// เห็นเฉพาะเดือนที่ผู้จัดการอนุมัติแล้ว/ปิดงวดแล้ว
+// เห็นเฉพาะเดือนที่อนุมัติแล้ว/ปิดงวดแล้ว (รวมเดือนที่นำเข้า ก.ค.–ต.ค. ที่ is_estimated) · ซ่อน deduct_club_loan
 // Desktop: รายการเดือนซ้าย + สลิปขวา · มือถือ: รายการ → แตะเปิด Sheet
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useState } from "react"
@@ -40,10 +39,10 @@ function useDownload() {
   return [busy, download]
 }
 
-function SlipDetail({ row, detail, loading, error, onRetry }) {
-  if (error) return <ErrorState message={error} onRetry={onRetry} />
-  if (loading || !detail) return <SkeletonText lines={7} />
-  return <PayoutLines record={{ ...row, ...detail }} />
+// พนักงานไม่เห็น override และไม่เห็นเงินกู้ชมรม (เรียกเก็บหลังจ่าย — Vivid 2026-11-30)
+function SlipDetail({ row }) {
+  if (!row) return <SkeletonText lines={7} />
+  return <PayoutLines record={row} hideClubLoan />
 }
 
 /**
@@ -56,15 +55,12 @@ export default function MyPayslipsPanel({ detailHeadingAs = "h2" }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [selected, setSelected] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState("")
   const [downloading, download] = useDownload()
 
   const load = useCallback(() => {
     setLoading(true)
     setError("")
-    apiAuth("/personnel/me/payroll")
+    apiAuth("/personnel/me/payroll/history")
       .then((d) => setRows(listOf(d).slice().sort((a, b) => monthKey(b) - monthKey(a))))
       .catch((e) => setError(e.message || "โหลดสลิปเงินเดือนไม่สำเร็จ"))
       .finally(() => setLoading(false))
@@ -79,17 +75,6 @@ export default function MyPayslipsPanel({ detailHeadingAs = "h2" }) {
     if (!isPhone && !selected && rows.length) setSelected(rows[0])
   }, [isPhone, rows, selected])
 
-  const loadDetail = useCallback((row) => {
-    if (!row) return
-    setDetail(null)
-    setDetailError("")
-    setDetailLoading(true)
-    apiAuth(`/personnel/me/payroll/${row.id}`)
-      .then(setDetail)
-      .catch((e) => setDetailError(e.message || "โหลดรายละเอียดสลิปไม่สำเร็จ"))
-      .finally(() => setDetailLoading(false))
-  }, [])
-  useEffect(() => { loadDetail(selected) }, [selected, loadDetail])
 
   if (error) return <ErrorState message={error} onRetry={load} />
 
@@ -163,7 +148,7 @@ export default function MyPayslipsPanel({ detailHeadingAs = "h2" }) {
             </div>
           }
         >
-          <SlipDetail row={selected} detail={detail} loading={detailLoading} error={detailError} onRetry={() => loadDetail(selected)} />
+          <SlipDetail row={selected} />
         </Sheet>
       </>
     )
@@ -177,7 +162,7 @@ export default function MyPayslipsPanel({ detailHeadingAs = "h2" }) {
           <DetailHeading id="my-slip-h" className="text-base font-semibold text-gray-900 dark:text-gray-100">สลิปเงินเดือน {monthText(selected)}</DetailHeading>
           {downloadBtn}
         </div>
-        <SlipDetail row={selected} detail={detail} loading={detailLoading} error={detailError} onRetry={() => loadDetail(selected)} />
+        <SlipDetail row={selected} />
       </section>
     </div>
   )

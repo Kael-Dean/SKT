@@ -3,7 +3,6 @@
 // Spec: api-handoff 2026-11-17 · POST/GET /personnel/me/overtime · /{id}/cancel · /{id}/result
 // เซิร์ฟเวอร์เป็นผู้ตัดสินกฎทั้งหมด — ฟอร์มนี้แค่ปิดปุ่ม/ใบ้ล่วงหน้า แล้วแสดง `detail` ของ backend ตามที่ได้
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Clock3 } from "lucide-react"
 import PageTitle from "../../components/PageTitle"
 import FormApplicantHeader from "../../components/FormApplicantHeader"
 import SelectDropdown from "../../components/SelectDropdown"
@@ -12,7 +11,7 @@ import {
   OtChoice, OtField, OtLateBadge, OtResultBlock, OtStatusBadge, OtTypeLine, otInputCls, otInputErrCls,
 } from "../../components/overtime/OtParts"
 import { ConfirmDialog, EmptyState, ErrorState, SaveButton, Sheet, Skeleton, toast, useSaveStatus, revealFirstInvalid, SHEET_SAVED_MS } from "../../components/ui"
-import { baseField, cardPaddedCls, cx, neutralBtnCls, primaryBtnCls } from "../../lib/styles"
+import { baseField, cx, neutralBtnCls, primaryBtnCls } from "../../lib/styles"
 import { hhmm } from "../../lib/approval"
 import {
   OT_PLAN_OPTIONS, OT_TYPE_HINT, OT_TYPE_OPTIONS,
@@ -27,6 +26,7 @@ const THAI_MONTHS = [
 ]
 const inputCls = cx(baseField, otInputCls)
 const ERR = otInputErrCls
+const cardCls = "rounded-2xl bg-white dark:bg-gray-800 shadow-sm ring-1 ring-gray-200/70 dark:ring-gray-700/70 p-5"
 
 const pad2 = (n) => String(n).padStart(2, "0")
 const isoToday = () => {
@@ -121,11 +121,10 @@ function OtForm({ onCreated, now }) {
         plan_status: form.plan_status,
         task: form.task.trim(),
       })
-      save.succeed(() => {
-        setForm(EMPTY_FORM)
-        onCreated()
-      })
-      toast.success?.("ยื่นคำขอ OT แล้ว รอผู้อนุมัติพิจารณา")
+      save.fail()
+      setForm(EMPTY_FORM)
+      onCreated()
+      toast.success("ยื่นคำขอ OT แล้ว รอผู้อนุมัติพิจารณา")
     } catch (err) {
       save.fail()
       setSubmitError(err?.message || "ยื่นคำขอไม่สำเร็จ")
@@ -133,7 +132,11 @@ function OtForm({ onCreated, now }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className={cx(cardPaddedCls, "space-y-4")} aria-label="ยื่นขออนุมัติทำงานล่วงเวลา">
+    <form ref={formRef} onSubmit={submit} noValidate className={`${cardCls} space-y-4`} aria-labelledby="ot-form-title">
+      <h2 id="ot-form-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">ยื่นคำขอใหม่</h2>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        ต้องได้รับอนุมัติก่อนเริ่มงาน — ยื่นได้ช้าสุดก่อนเวลาเริ่ม 1 นาที เป็นการบันทึกเท่านั้น ไม่คำนวณเงินเดือนอัตโนมัติ
+      </p>
       <FormApplicantHeader />
 
       <div>
@@ -146,7 +149,8 @@ function OtForm({ onCreated, now }) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
         <OtField id="ot-date" label="วันที่ทำงาน" required error={errors.work_date}>
           <ThaiDateField
             id="ot-date" value={form.work_date} min={isoToday()} error={!!errors.work_date}
@@ -154,6 +158,7 @@ function OtForm({ onCreated, now }) {
             aria-describedby={errors.work_date ? "ot-date-err" : undefined}
           />
         </OtField>
+        </div>
         <OtField id="ot-start" label="เวลาเริ่ม" required error={errors.start_time}>
           <input
             id="ot-start" type="time" value={form.start_time}
@@ -218,11 +223,14 @@ function OtForm({ onCreated, now }) {
         </p>
       )}
 
-      <div className="flex justify-end">
-        <SaveButton type="submit" status={save.status} disabled={pastDeadline} className="h-12 w-full md:h-10 md:w-auto" savingLabel="กำลังยื่น…" savedLabel="ยื่นแล้ว">
-          ยื่นคำขอ OT
-        </SaveButton>
-      </div>
+      <button
+        type="submit"
+        disabled={save.saving || pastDeadline}
+        className="w-full inline-flex items-center justify-center gap-2 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-800 focus-visible:ring-indigo-500"
+      >
+        {save.saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />}
+        {save.saving ? "กำลังส่ง..." : "ส่งคำขอ"}
+      </button>
     </form>
   )
 }
@@ -270,7 +278,7 @@ function ReportSheet({ target, onClose, onSaved }) {
         result: f.result.trim(),
         target_met: f.target_met === "true",
       })
-      toast.success?.("บันทึกรายงานผลแล้ว")
+      toast.success("บันทึกรายงานผลแล้ว")
       save.succeed(() => { onSaved(); onClose() }, SHEET_SAVED_MS)
     } catch (err) {
       save.fail()
@@ -363,28 +371,33 @@ function MyList({ reloadKey, now, onReport, onCancel }) {
   const monthOptions = THAI_MONTHS.map((label, i) => ({ value: String(i + 1), label }))
 
   return (
-    <section className="space-y-3" aria-labelledby="ot-mine-h">
+    <section className={`${cardCls} space-y-4`} aria-labelledby="ot-mine-h">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="ot-mine-h" className="text-base font-semibold text-gray-900 dark:text-gray-100">คำขอ OT ของฉัน</h2>
+        <h2 id="ot-mine-h" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+          คำขอของฉัน
+          {!loading && !error && (
+            <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400 tabular-nums">{items.length} รายการ</span>
+          )}
+        </h2>
         <div className="flex gap-2">
-          <div className="w-36"><SelectDropdown size="sm" ariaLabel="เดือน" options={monthOptions} value={month} onChange={setMonth} showSwatch={false} /></div>
-          <div className="w-32"><SelectDropdown size="sm" ariaLabel="ปี" options={yearOptions} value={year} onChange={setYear} showSwatch={false} /></div>
+          <div className="w-36"><SelectDropdown options={monthOptions} value={month} onChange={setMonth} placeholder="เดือน" /></div>
+          <div className="w-32"><SelectDropdown options={yearOptions} value={year} onChange={setYear} placeholder="ปี" /></div>
         </div>
       </div>
 
       {error && <ErrorState message={error} onRetry={load} />}
       {loading ? (
-        <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>
+        <div className="space-y-3" aria-busy="true" aria-label="กำลังโหลดรายการ">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
       ) : !error && items.length === 0 ? (
-        <EmptyState title="ยังไม่มีคำขอ OT ในเดือนนี้" description="ยื่นคำขอจากฟอร์มด้านบนก่อนเริ่มทำงาน" />
+        <EmptyState title="ไม่มีคำขอในช่วงนี้" description="ยังไม่มีคำขอ OT ในเดือนนี้ ยื่นคำขอได้จากฟอร์มด้านซ้าย" />
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-gray-100 dark:divide-gray-700/70">
           {items.map((r) => {
             const cancellable = canCancelOt(r, now)
             const reportable = canReportOt(r, now)
             const started = hasStarted(r, now)
             return (
-              <li key={r.id} className={cx(cardPaddedCls, "space-y-2.5 !p-4")}>
+              <li key={r.id} className="space-y-2.5 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900 dark:text-gray-100">{fmtThaiDate(r.work_date)}</p>
@@ -446,7 +459,7 @@ export default function Overtime() {
     setCancelError("")
     try {
       await otApi.cancel(cancelTarget.id)
-      toast.success?.("ยกเลิกคำขอ OT แล้ว")
+      toast.success("ยกเลิกคำขอ OT แล้ว")
       setCancelTarget(null)
       reload()
     } catch (e) {
@@ -457,15 +470,13 @@ export default function Overtime() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 pb-12">
+    <div className="w-full space-y-5 pb-12">
       <PageTitle title="ขออนุมัติทำงานล่วงเวลา" />
-      <p className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-        <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        ต้องได้รับอนุมัติก่อนเริ่มงาน — ยื่นได้ช้าสุดก่อนเวลาเริ่ม 1 นาที เป็นการบันทึกเท่านั้น ไม่คำนวณเงินเดือนอัตโนมัติ
-      </p>
 
-      <OtForm now={now} onCreated={reload} />
-      <MyList reloadKey={reloadKey} now={now} onReport={setReportTarget} onCancel={(r) => { setCancelError(""); setCancelTarget(r) }} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
+        <OtForm now={now} onCreated={reload} />
+        <MyList reloadKey={reloadKey} now={now} onReport={setReportTarget} onCancel={(r) => { setCancelError(""); setCancelTarget(r) }} />
+      </div>
 
       <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} onSaved={reload} />
 

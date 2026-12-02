@@ -39,6 +39,7 @@ export const KIND_LABEL = {
  */
 export const NOTIFICATION_REF_LABEL = {
   ...KIND_LABEL,
+  overtime: "ขออนุมัติทำงานล่วงเวลา",
   issue_report: "แจ้งแก้ไขข้อมูล",
   discipline_case: "เรื่องร้องเรียน/ตักเตือน",
   discipline_action: "การลงโทษทางวินัย",
@@ -81,6 +82,9 @@ export function notificationLink(n) {
     case KIND.LEAVE:
     case KIND.OOO:
       return inboxLink(refType, refId)
+    case "overtime":
+      // action (ถึงผู้อนุมัติ) → หน้าอนุมัติ OT เปิดแถวนั้น · info (แจ้งผลถึงผู้ยื่น) → OT ของฉัน
+      return isAction ? `/overtime/approvals${refId != null && refId !== "" ? `?id=${encodeURIComponent(refId)}` : ""}` : "/overtime"
     case "issue_report":
       return isAction ? hrTab("issues", refId) : "/my-profile"
     case "discipline_case":

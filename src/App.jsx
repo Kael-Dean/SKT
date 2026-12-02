@@ -73,6 +73,8 @@ const MySignature = lazyWithReload(() => import("./pages/work/MySignature.jsx"))
 /** งวด 2 — 3O ขอออกนอกสถานที่ */
 const OutOfOffice = lazyWithReload(() => import("./pages/work/OutOfOffice.jsx"))
 const OutOfOfficeApprovals = lazyWithReload(() => import("./pages/work/OutOfOfficeApprovals.jsx"))
+const Overtime = lazyWithReload(() => import("./pages/work/Overtime.jsx"))
+const OvertimeApprovals = lazyWithReload(() => import("./pages/work/OvertimeApprovals.jsx"))
 /** Dev-only index of all HR pages (not registered in production builds) */
 const DevHrHub = import.meta.env.DEV ? lazyWithReload(() => import("./pages/dev/DevHrHub.jsx")) : null
 const DevMobileKit = import.meta.env.DEV ? lazyWithReload(() => import("./pages/dev/DevMobileKit.jsx")) : null
@@ -184,6 +186,8 @@ function App() {
         <Route path="/my-signature" element={guard("self.signature.view", <MySignature />)} />
         <Route path="/out-of-office" element={guard("self.ooo.request", <OutOfOffice />)} />
         <Route path="/out-of-office/approvals" element={guard("hr.ooo.list", <OutOfOfficeApprovals />)} />
+        <Route path="/overtime" element={guard("self.ot.request", <Overtime />)} />
+        <Route path="/overtime/approvals" element={guard("hr.ot.list", <OvertimeApprovals />)} />
         {/* กล่องงานรออนุมัติ: เปิดให้ทุกคน — เนื้อหาในหน้ากรองตามสิทธิ์อนุมัติเอง */}
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/my-relocation" element={guard("self.relocation.request", <MyRelocation />)} />

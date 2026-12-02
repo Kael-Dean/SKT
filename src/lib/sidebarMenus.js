@@ -2,8 +2,10 @@
 // รายการเมนูของ Sidebar (ย้ายออกจาก components/Sidebar.jsx ให้ช่องค้นหาฟังก์ชันใน Topbar อ่านชุดเดียวกัน)
 // No React components are exported from here (react-refresh rule).
 import {
+  AlarmClockCheck,
   ArrowRightLeft,
   CalendarDays,
+  Clock3,
   ClipboardCheck,
   Compass,
   CreditCard,
@@ -39,6 +41,7 @@ export const SELF_SERVICE_MENUS = [
   { group: "ลาและการทำงาน", label: "ประวัติการลาของฉัน",   icon: ListOrdered,    tone: "emerald", path: "/my-leave-log",  perm: "self.leave.view", gated: true },
   { group: "ลาและการทำงาน", label: "ปฏิทินวันหยุด",        icon: CalendarDays,   tone: "sky",     path: "/holidays",      perm: "hr.holidays.view" },
   { group: "ลาและการทำงาน", label: "ขอออกนอกสถานที่",     icon: MapPin,         tone: "orange",  path: "/out-of-office", perm: "self.ooo.request", gated: true },
+  { group: "ลาและการทำงาน", label: "ขออนุมัติทำงานล่วงเวลา", icon: Clock3,        tone: "orange",  path: "/overtime",      perm: "self.ot.request", gated: true },
   { group: "ลาและการทำงาน", label: "คำขอย้ายสาขา",        icon: ArrowRightLeft, tone: "violet",  path: "/my-relocation", perm: "self.relocation.request", gated: true },
   { group: "การเงินและสวัสดิการ", label: "ขอสินเชื่อ",           icon: CreditCard,     tone: "rose",    path: "/loan-request",  perm: "self.loan.apply", gated: true },
   { group: "การเงินและสวัสดิการ", label: "ขอหนังสือรับรองเงินเดือน", icon: FileBadge,  tone: "teal",    path: "/my-salary-cert", perm: "self.salaryCert.request", gated: true },
@@ -54,6 +57,7 @@ export const SELF_SERVICE_MENUS = [
 export const HR_MENUS = [
   { label: "หน้าหลัก",            icon: House,          tone: "indigo",  path: "/hr/dashboard",  anyOf: HR_HUB_PERMS },
   ...SELF_SERVICE_MENUS,
+  { group: "งานอนุมัติและดูแลระบบ", label: "อนุมัติทำงานล่วงเวลา", icon: AlarmClockCheck, tone: "teal", path: "/overtime/approvals", perm: "hr.ot.list" },
 ]
 
 // เมนูปกติ — งานที่มีการ์ดในหน้าหลัก (/home) อยู่แล้วไม่ต้องซ้ำในนี้ (§6): เอา "Dashboard HR" ออก
@@ -62,6 +66,7 @@ export const PERSONAL_MENUS = [
   { label: "หน้าหลัก",            icon: House,      tone: "indigo",  path: "/home" },
   ...SELF_SERVICE_MENUS,
   { group: "งานอนุมัติและดูแลระบบ", label: "อนุมัติออกนอกสถานที่", icon: MapPinCheck, tone: "teal",  path: "/out-of-office/approvals", perm: "hr.ooo.list" },
+  { group: "งานอนุมัติและดูแลระบบ", label: "อนุมัติทำงานล่วงเวลา", icon: AlarmClockCheck, tone: "teal", path: "/overtime/approvals", perm: "hr.ot.list" },
   { group: "งานอนุมัติและดูแลระบบ", label: "สิทธิ์ตามบทบาท",      icon: ShieldCheck, tone: "violet", path: "/admin/roles", perm: "admin.roles.view" },
   { group: "งานอนุมัติและดูแลระบบ", label: "ตัวอย่างการเริ่มใช้งาน", icon: Compass,    tone: "indigo", path: "/admin/onboarding", perm: "admin.onboarding.view" },
   // "รายรับ-รายจ่ายสถานที่" ย้ายไปกลุ่ม "รายงาน & แผน" ในหน้า Home แล้ว

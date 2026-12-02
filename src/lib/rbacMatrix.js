@@ -117,6 +117,12 @@ export const PERMISSION_MATRIX = Object.freeze({
   "ooo.confirm.manager": { no: 59, roles: [101] },
   "ooo.reject": { no: 60, roles: [101] },
   "ooo.settings": { no: 61, roles: [101] },
+  // OT (api-handoff 2026-11-17, migration section38A2_overtime_request) — เพิ่มมือก่อน backend regenerate matrix
+  "ot.view": { no: null, roles: [101, 102, 103, 117, 130] },
+  "ot.approve.head": { no: null, roles: [101, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 124] },
+  "ot.approve.asst": { no: null, roles: [101, 102, 103] },
+  "ot.confirm.manager": { no: null, roles: [101] },
+  "ot.reject": { no: null, roles: [101, 102, 103] },
   "payroll.generate": { no: 62, roles: [106, 117] },
   "payroll.generate_bulk": { no: 63, roles: [106, 117] },
   "payroll.view": { no: 64, roles: [101, 106, 117] },

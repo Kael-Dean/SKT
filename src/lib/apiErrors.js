@@ -32,6 +32,10 @@ export function describeApiError(err, { action = "บันทึก" } = {}) {
   if (status === 401) {
     return { title: "หมดเวลาใช้งาน", description: "เข้าสู่ระบบใหม่แล้วลองอีกครั้ง" }
   }
+  if (status === 400) {
+    // กฎธุรกิจของ backend (เช่น มะลิต้องใช้พันธุ์ "รวม" เท่านั้น) — แสดง detail ไทยตรง ๆ
+    return { title: `${action}ไม่ได้`, description: thai ? detail : "ข้อมูลไม่ตรงตามเงื่อนไขของระบบ ตรวจค่าที่กรอกแล้วลองใหม่" }
+  }
   if (status === 403) {
     return detail
       ? { title: `${action}ไม่ได้`, description: detail }

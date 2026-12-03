@@ -33,6 +33,9 @@ import {
 import SelectDropdown from "../../../components/SelectDropdown"
 import { Badge, ConfirmDialog, EmptyState, ErrorState, SkeletonCard, StickyActionBar, revealFirstInvalid, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
+import HRPayrollInternalPanel from "./HRPayrollInternalPanel"
+import BranchFilter from "../../../components/hr/BranchFilter"
+import { useBranchFilter } from "../../../components/hr/useBranchFilter"
 import { NameHeaderCell } from "../../../components/hr/nameFilter"
 import { useNameFilter } from "../../../components/hr/useNameFilter"
 
@@ -51,11 +54,37 @@ const mutedCls = "text-xs text-gray-500 dark:text-gray-400"
 /** ร่างที่ยังไม่บันทึกของแต่ละผู้ใช้+เดือน — อยู่ในหน่วยความจำเท่านั้น หายเมื่อรีเฟรช (ซึ่งมี beforeunload เตือนแล้ว) */
 const drafts = new Map()
 
-const VIEWS = [
-  { value: "deduct", label: "รายการหัก", hint: "เงินกู้ชมรมบันทึกไว้เรียกเก็บหลังจ่ายเงินเดือน ไม่หักในสลิป และไม่รวมในยอดรายการหัก" },
-  { value: "income", label: "รายได้เพิ่ม", hint: "โบนัสจ่ายปีละครั้ง กรอกเฉพาะเดือนที่จ่าย ไม่ยกไปเดือนถัดไป" },
+const CLUB_HINT = "เงินกู้ชมรมบันทึกไว้เรียกเก็บหลังจ่ายเงินเดือน ไม่หักในสลิป และไม่รวมในยอดรายการหัก"
+
+// รายการหักภายนอกแต่ละตัว — เลือกดู/แก้ทีละรายการได้ (ตารางเดียวต่อรายการ) หรือ "ทุกรายการ" ที่แสดงครบทุกคอลัมน์
+const ITEM_VIEWS = [
+  { value: "slf", label: "กยศ." },
+  { value: "coop", label: "สหกรณ์ออมทรัพย์" },
+  { value: "work_guarantee", label: "ค้ำประกันการทำงาน" },
+  { value: "other", label: "อื่นๆ (หัก)", hint: "ใส่ยอดแล้วต้องระบุรายละเอียดด้วย" },
+  { value: "club_loan", label: "เงินกู้ชมรม", hint: CLUB_HINT },
+]
+
+/** แท็บ "รายการหักภายนอก": ทุกรายการ → รายการหักทีละตัว → งดจ่ายวันลา */
+const DEDUCT_VIEWS = [
+  { value: "deduct", label: "ทุกรายการ", hint: CLUB_HINT },
+  ...ITEM_VIEWS,
   { value: "leave", label: "งดจ่ายวันลา", hint: "เว้นว่าง = ใช้ยอดที่ระบบคิด · ใส่ 0 = เดือนนี้ไม่งดจ่าย" },
 ]
+
+/** แท็บ "รายได้เพิ่ม" (แยกออกมาเป็นแท็บบนสุดของจ่ายเงินเดือน) */
+const INCOME_VIEW = { value: "income", label: "รายได้เพิ่ม", hint: "โบนัสจ่ายปีละครั้ง กรอกเฉพาะเดือนที่จ่าย ไม่ยกไปเดือนถัดไป" }
+
+const ALL_VIEWS = [...DEDUCT_VIEWS, INCOME_VIEW]
+const ITEM_KEYS = new Set(ITEM_VIEWS.map((v) => v.value))
+
+/** ช่องหนึ่งอยู่ในมุมมองไหนบ้าง — รายการหักอยู่ทั้ง "ทุกรายการ" และมุมมองของรายการตัวเอง */
+function viewsOfField(key) {
+  const base = FIELD_VIEW[key]
+  if (base !== "deduct") return [base]
+  const item = key === "other_note" ? "other" : key
+  return ITEM_KEYS.has(item) ? ["deduct", item] : ["deduct"]
+}
 
 // ─── ผังคอลัมน์ ──────────────────────────────────────────────────────────────
 //   type: amount (ช่องตัวเลข) · note (รายละเอียดของ owner) · total (ยอดรวมแถว) · system/effective/reset (งดจ่ายวันลา)
@@ -81,6 +110,13 @@ function layoutFor(view, caps) {
     ]
   }
   const monthly = !!caps.monthly
+  if (monthly && ITEM_KEYS.has(view)) {
+    // ตารางแก้ไขของรายการเดียว: ชื่อ + ช่องยอด (+ รายละเอียดของ "อื่นๆ")
+    const item = ITEM_VIEWS.find((v) => v.value === view)
+    const col = amount(view, item.label, item.label, { w: 16, ...(view === "club_loan" ? { sub: "เรียกเก็บหลังจ่ายเงินเดือน" } : {}) })
+    if (view !== "other") return [col]
+    return [col, { id: "other_note", type: "note", key: "other_note", owner: "other", ownerLabel: "อื่นๆ", label: "รายละเอียดอื่นๆ", short: "รายละเอียด", w: 34 }]
+  }
   const note = { id: "other_note", type: "note", key: "other_note", owner: "other", ownerLabel: "อื่นๆ", label: "รายละเอียดอื่นๆ", short: "รายละเอียด", w: 18 }
   const total = { id: "total", type: "total", sumKey: "deduct", label: monthly ? "รวมรายการหัก" : "รวม", short: monthly ? "รวมหัก" : "รวม", w: 12 }
   if (!monthly) {
@@ -175,7 +211,6 @@ function CellInput({ row, col, index, label, value, err, className, disabled, re
         placeholder={placeholder}
         onChange={(e) => onCell(row.employee_id, col, e.target.value)}
         onKeyDown={(e) => onNav(e, index, col)}
-        onFocus={numeric ? (e) => e.target.select() : undefined}
         aria-label={label ? `${label} ของ ${nameOf(row)}` : undefined}
         aria-invalid={err ? true : undefined}
         aria-describedby={err ? `${id}-err` : undefined}
@@ -230,7 +265,7 @@ const DesktopRow = memo(function DesktopRow({
   const shared = { row, index, readOnly, onCell, onNav, register }
   const others = otherViewsText(view, row, value, caps)
   return (
-    <tr className={cx(dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
+    <tr className={cx("divide-x divide-gray-200 dark:divide-line", dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
         <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</span>
         <span className="mt-1 flex flex-wrap items-center gap-2">
@@ -239,6 +274,7 @@ const DesktopRow = memo(function DesktopRow({
         </span>
         {others && <span className={cx("mt-1 block tabular-nums", mutedCls)}>{others}</span>}
       </th>
+      <td className="px-2 py-2 align-top text-gray-700 dark:text-gray-300"><span className="inline-block break-words py-1.5">{row.branch_name || "—"}</span></td>
       {layout.map((col) => {
         if (col.type === "note") {
           const on = noteIsOn(col, value)
@@ -296,7 +332,10 @@ const PhoneCard = memo(function PhoneCard({
   return (
     <li className={cx(cardCls, "p-4", dirty && "!bg-indigo-50/60 dark:!bg-indigo-500/[.08]")}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-        <p className="min-w-0 break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</p>
+        <div className="min-w-0">
+          <p className="break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</p>
+          {row.branch_name && <p className={mutedCls}>{row.branch_name}</p>}
+        </div>
         <KeyedBadge row={row} />
       </div>
       {others && <p className={cx("mt-1 tabular-nums", mutedCls)}>{others}</p>}
@@ -337,14 +376,16 @@ const PhoneCard = memo(function PhoneCard({
           ))}
         </dl>
       )}
-      <dl className="mt-3 space-y-1 border-t border-gray-100 pt-2 text-sm dark:border-line">
-        {figures.map((col) => (
-          <div key={col.id} className="flex items-baseline justify-between gap-4">
-            <dt className="text-gray-600 dark:text-gray-400">{col.label}</dt>
-            <dd className={cx("tabular-nums text-gray-900 dark:text-gray-100", col.type !== "system" && "font-semibold")}>{rowFigure(col, row, value, caps)}</dd>
-          </div>
-        ))}
-      </dl>
+      {figures.length > 0 && (
+        <dl className="mt-3 space-y-1 border-t border-gray-100 pt-2 text-sm dark:border-line">
+          {figures.map((col) => (
+            <div key={col.id} className="flex items-baseline justify-between gap-4">
+              <dt className="text-gray-600 dark:text-gray-400">{col.label}</dt>
+              <dd className={cx("tabular-nums text-gray-900 dark:text-gray-100", col.type !== "system" && "font-semibold")}>{rowFigure(col, row, value, caps)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {editable && (
         <div className="mt-3 flex flex-wrap justify-end gap-2 empty:hidden">
           {hasReset && <ResetLeave row={row} value={value} disabled={readOnly} onCell={onCell} />}
@@ -357,7 +398,9 @@ const PhoneCard = memo(function PhoneCard({
 
 // ─── หนึ่งเดือน ───────────────────────────────────────────────────────────────
 
-function ExternalMonth({ ym, guardRef, onOpenMonth }) {
+function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
+  const isIncome = group === "income"
+  const what = isIncome ? "รายได้เพิ่ม" : "รายการหักภายนอก"
   const { can } = useCan()
   const isPhone = useIsPhone()
   const canKey = can("hr.payroll.generate")
@@ -388,7 +431,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
   const focusConfirm = useRef(null)
 
   const caps = useMemo(() => externalCaps(rows), [rows])
-  const view = caps.monthly ? viewState : "deduct"
+  const view = isIncome ? "income" : caps.monthly ? viewState : "deduct"
   const layout = useMemo(() => layoutFor(view, caps), [view, caps])
 
   const applyRows = useCallback((list, draft, { announce = true } = {}) => {
@@ -407,10 +450,10 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
       .catch((e) => {
         if (e.status === 404) setUnsupported(true)
         else if (e.status === 403) setForbidden(e.message || "ยังดูงวดนี้ไม่ได้")
-        else setLoadError(e.message || "โหลดรายการหักภายนอกไม่สำเร็จ")
+        else setLoadError(e.message || `โหลด${what}ไม่สำเร็จ`)
       })
       .finally(() => setLoading(false))
-  }, [ym.year, ym.month, draftKey, applyRows])
+  }, [ym.year, ym.month, draftKey, applyRows, what])
 
   // silent = โหลดสถานะซ้ำหลังบันทึก — ไม่สลับตารางเป็นอ่านอย่างเดียวชั่วครู่ (โฟกัสไม่หลุด)
   const fetchPeriod = useCallback(({ silent = false } = {}) => {
@@ -448,9 +491,9 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
   const dirtyIds = useMemo(() => new Set(dirtyRows.map((r) => r.employee_id)), [dirtyRows])
   /** จำนวนคนที่มีช่องแก้ค้างในแต่ละชุดคอลัมน์ */
   const dirtyByView = useMemo(() => {
-    const count = { deduct: 0, income: 0, leave: 0 }
+    const count = Object.fromEntries(ALL_VIEWS.map((v) => [v.value, 0]))
     for (const edits of Object.values(externalDraftFrom(dirtyRows, form, caps))) {
-      for (const v of new Set(Object.keys(edits).map((k) => FIELD_VIEW[k]))) count[v] += 1
+      for (const v of new Set(Object.keys(edits).flatMap(viewsOfField))) count[v] += 1
     }
     return count
   }, [dirtyRows, form, caps])
@@ -523,9 +566,11 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
   const displayForm = useCallback((r) => (editable ? form[r.employee_id] : externalFormFrom(r, caps)), [editable, form, caps])
 
   const q = query.trim().toLowerCase()
+  const bf = useBranchFilter(rows)
   const isVisible = useCallback(
-    (r) => (!onlyMissing || !r.keyed) && (!q || nameOf(r).toLowerCase().includes(q) || String(r.employee_id).includes(q)),
-    [onlyMissing, q],
+    (r) => (!onlyMissing || !r.keyed) && bf.matches(r) && (!q || nameOf(r).toLowerCase().includes(q) || String(r.employee_id).includes(q)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onlyMissing, q, bf.branch],
   )
 
   // ตัวกรอง/เรียงชื่อจากหัวคอลัมน์ "เจ้าหน้าที่" (ใช้ร่วมกันทุกตารางสาขา) — กรอง/เรียงภายในแต่ละสาขา
@@ -608,11 +653,17 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
       setQuery("")
       setOnlyMissing(false)
       nameNf.setFilter(null)
-      const badViews = new Set(Object.values(errs).flatMap((e) => Object.keys(e).map((k) => FIELD_VIEW[k])))
-      const target = badViews.has(view) ? view : VIEWS.find((v) => badViews.has(v.value))?.value
-      if (target) setView(target)
-      setMsg({ tone: "warning", text: `ตรวจช่องที่มีข้อความสีแดงก่อนบันทึก (${badCount} คน)` })
-      revealFirstInvalid(rootRef)
+      const badViews = new Set(Object.values(errs).flatMap((e) => Object.keys(e).flatMap(viewsOfField)))
+      const mine = isIncome ? [INCOME_VIEW] : DEDUCT_VIEWS
+      const target = badViews.has(view) ? view : mine.find((v) => badViews.has(v.value))?.value
+      if (target) {
+        setView(target)
+        setMsg({ tone: "warning", text: `ตรวจช่องที่มีข้อความสีแดงก่อนบันทึก (${badCount} คน)` })
+        revealFirstInvalid(rootRef)
+      } else {
+        // ช่องผิดอยู่อีกแท็บ (ร่างที่กู้คืนมาจากการออกจากหน้าไปก่อน)
+        setMsg({ tone: "warning", text: `มีช่องใน${isIncome ? "แท็บรายการหักภายนอก" : "แท็บรายได้เพิ่ม"}ที่กรอกไม่ถูกต้อง (${badCount} คน) — ไปแก้ที่แท็บนั้นก่อนบันทึก` })
+      }
       return
     }
     if (entries.length === 0) return
@@ -666,7 +717,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
 
   // ─── สถานะที่ไม่มีตาราง ───
   if (unsupported) {
-    return <EmptyState title="ยังไม่เปิดใช้" description="ระบบเบื้องหลังยังไม่รองรับการบันทึกรายการหักภายนอก ติดต่อผู้ดูแลระบบ" />
+    return <EmptyState title="ยังไม่เปิดใช้" description={`ระบบเบื้องหลังยังไม่รองรับการบันทึก${what} ติดต่อผู้ดูแลระบบ`} />
   }
   if (forbidden) return <EmptyState title="ยังดูงวดนี้ไม่ได้" description={forbidden} />
   if (loadError) return <ErrorState message={loadError} onRetry={load} />
@@ -675,15 +726,18 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
     return (
       <EmptyState
         title="สร้างเงินเดือนก่อน"
-        description={`งวด ${label} ยังไม่มีรายการเงินเดือน — รายการหักภายนอกบันทึกได้เมื่อสร้างเงินเดือนของเดือนนี้แล้ว`}
+        description={`งวด ${label} ยังไม่มีรายการเงินเดือน — ${what}บันทึกได้เมื่อสร้างเงินเดือนของเดือนนี้แล้ว`}
         action={canKey && onOpenMonth ? <button type="button" onClick={onOpenMonth} className={neutralBtnCls}>ไปงวดประจำเดือน</button> : undefined}
       />
     )
   }
+  if (isIncome && !caps.monthly) {
+    return <EmptyState title="ยังไม่เปิดใช้" description="ระบบเบื้องหลังยังไม่รองรับการบันทึกรายได้เพิ่ม ติดต่อผู้ดูแลระบบ" />
+  }
 
   const notice = periodState === "ready" && !editable
     ? (status === "draft"
-      ? "ดูได้อย่างเดียว — ฝ่ายบุคคลเป็นผู้บันทึกรายการหักภายนอก"
+      ? `ดูได้อย่างเดียว — ฝ่ายบุคคลเป็นผู้บันทึก${what}`
       : `งวด ${label} อยู่ในขั้น "${periodLabel(period)}" — ดูได้อย่างเดียว`)
     : null
 
@@ -694,6 +748,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
     confirming: confirming === row.employee_id, coopPart: coopById.get(row.employee_id), ...rowProps,
   })
   const nameWidth = 22
+  const branchWidth = 12
   const weight = layout.reduce((s, c) => s + c.w, 0)
   const footFigure = (col, totals) => {
     if (col.type === "amount") return col.key === "extra_leave_override" ? "" : moneyFromCents(totals[col.key])
@@ -702,16 +757,22 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
     if (col.type === "effective") return moneyFromCents(totals.leave)
     return ""
   }
-  const groupSumKey = view === "income" ? "additions" : view === "leave" ? "leave" : "deduct"
-  const grandItems = caps.monthly
+  const groupSumKey = view === "income" ? "additions" : view === "leave" ? "leave" : ITEM_KEYS.has(view) ? view : "deduct"
+  const viewLabel = ALL_VIEWS.find((v) => v.value === view)?.label
+  const viewHint = ALL_VIEWS.find((v) => v.value === view)?.hint
+  const grandItems = isIncome
+    ? [
+      { label: "โบนัส", value: grand.bonus },
+      { label: "อื่นๆ (รายได้)", value: grand.add_other },
+      { label: "รวมรายได้เพิ่ม", value: grand.additions, strong: true },
+    ]
+    : caps.monthly
     ? [
       { label: "กยศ.", value: grand.slf },
       { label: "สหกรณ์ออมทรัพย์", value: grand.coop },
       { label: "ค้ำประกันการทำงาน", value: grand.work_guarantee },
       { label: "อื่นๆ (หัก)", value: grand.other },
       { label: "รวมรายการหัก", value: grand.deduct, strong: true },
-      { label: "โบนัส", value: grand.bonus },
-      { label: "อื่นๆ (รายได้)", value: grand.add_other },
       { label: "งดจ่ายวันลา", value: grand.leave },
       { label: "เงินกู้ชมรม (เรียกเก็บหลังจ่าย)", value: grand.club_loan },
     ]
@@ -755,6 +816,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
           placeholder="ค้นหาชื่อหรือรหัส"
           className={cx(fieldCls, "!w-full sm:!w-56")}
         />
+        <BranchFilter bf={bf} />
         <button
           type="button"
           aria-pressed={onlyMissing}
@@ -770,10 +832,12 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
         )}
       </div>
 
-      {caps.monthly && (
+      {isIncome && <p className={mutedCls}>{viewHint}</p>}
+
+      {caps.monthly && !isIncome && (
         <div className="space-y-1.5">
-          <div role="group" aria-label="ชุดคอลัมน์" className={cx(segmentedCls, "max-w-full flex-wrap sm:!w-auto")}>
-            {VIEWS.map((v) => (
+          <div role="group" aria-label="เลือกตารางแก้ไข" className={cx(segmentedCls, "max-w-full flex-wrap sm:!w-auto")}>
+            {DEDUCT_VIEWS.map((v) => (
               <button
                 key={v.value}
                 type="button"
@@ -791,7 +855,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
               </button>
             ))}
           </div>
-          <p className={mutedCls}>{VIEWS.find((v) => v.value === view)?.hint}</p>
+          {viewHint && <p className={mutedCls}>{viewHint}</p>}
         </div>
       )}
 
@@ -799,7 +863,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
         <EmptyState
           title="ไม่พบรายชื่อตามตัวกรอง"
           description="ยอดที่พิมพ์ค้างไว้ยังอยู่ — ล้างตัวกรองเพื่อดูรายชื่อทั้งหมด"
-          action={<button type="button" onClick={() => { setQuery(""); setOnlyMissing(false); nameNf.setFilter(null) }} className={neutralBtnCls}>ล้างตัวกรอง</button>}
+          action={<button type="button" onClick={() => { setQuery(""); setOnlyMissing(false); bf.setBranch(""); nameNf.setFilter(null) }} className={neutralBtnCls}>ล้างตัวกรอง</button>}
         />
       )}
 
@@ -839,15 +903,17 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
               {heading}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[54rem] table-fixed text-sm">
-                <caption className="sr-only">{caps.monthly ? VIEWS.find((v) => v.value === view)?.label : "รายการหักภายนอก"} {g.name} งวด {label}</caption>
+              <table className="w-full min-w-[62rem] table-fixed text-sm">
+                <caption className="sr-only">{caps.monthly ? viewLabel : "รายการหักภายนอก"} {g.name} งวด {label}</caption>
                 <colgroup>
                   <col style={{ width: `${nameWidth}%` }} />
-                  {layout.map((c) => <col key={c.id} style={{ width: `${((100 - nameWidth) * c.w) / weight}%` }} />)}
+                  <col style={{ width: `${branchWidth}%` }} />
+                  {layout.map((c) => <col key={c.id} style={{ width: `${((100 - nameWidth - branchWidth) * c.w) / weight}%` }} />)}
                 </colgroup>
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
+                  <tr className="divide-x divide-gray-200 dark:divide-line border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                     <NameHeaderCell nf={nameNf} label="เจ้าหน้าที่" />
+                    <th scope="col" className="px-2 py-2.5 text-left align-bottom text-xs font-semibold text-gray-600 dark:text-gray-400">สาขา</th>
                     {layout.map((c) => (
                       <th key={c.id} scope="col" className={cx("px-2 py-2.5 align-bottom text-xs font-semibold text-gray-600 last:pr-3 dark:text-gray-400", c.type === "note" ? "text-left" : "text-right")}>
                         {c.short || <span className="sr-only">{c.label}</span>}
@@ -860,8 +926,9 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
                   {g.visible.map(({ row, index }) => <DesktopRow key={row.employee_id} {...propsFor(row, index)} />)}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
+                  <tr className="divide-x divide-gray-200 dark:divide-line border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {g.all.length} คน</th>
+                    <td />
                     {layout.map((c) => (
                       <td key={c.id} className="px-2 py-2.5 text-right tabular-nums text-gray-900 last:pr-3 dark:text-gray-100">{footFigure(c, g.totals)}</td>
                     ))}
@@ -898,7 +965,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
             </div>
           }
           secondary={dirtyCount ? { label: "คืนค่าเดิม", onClick: () => setConfirmReset(true), disabled: busy } : undefined}
-          primary={{ label: saving ? "กำลังบันทึก…" : caps.monthly ? "บันทึกรายการ" : "บันทึกรายการหักภายนอก", onClick: save, disabled: dirtyCount === 0 || busy, loading: saving }}
+          primary={{ label: saving ? "กำลังบันทึก…" : caps.monthly ? "บันทึกรายการ" : "บันทึก" + what, onClick: save, disabled: dirtyCount === 0 || busy, loading: saving }}
         />
       )}
 
@@ -920,14 +987,42 @@ function ExternalMonth({ ym, guardRef, onOpenMonth }) {
  * filterMonth ใช้ร่วมกับแท็บงวดประจำเดือน — onMonthChange ผ่านด่าน ConfirmDialog ของ HRPayrollTab
  * guardRef.current = { dirty, discard } ให้ HRPayrollTab ถามก่อนออกจากแท็บนี้
  */
-export default function HRPayrollExternalPanel({ filterMonth, ym, monthOptions, onMonthChange, guardRef, onOpenMonth }) {
+const KINDS = [
+  { value: "all", label: "ทั้งหมด" },
+  { value: "out", label: "รายการหักภายนอก" },
+  { value: "in", label: "รายการหักภายใน" },
+]
+
+export default function HRPayrollExternalPanel({ filterMonth, ym, monthOptions, onMonthChange, guardRef, onOpenMonth, group = "deduct", guard }) {
+  const [kind, setKind] = useState("out")
+  const showKinds = group !== "income"
+  const current = showKinds ? kind : "out"
   return (
     <div className="space-y-4">
-      <div className="w-44">
-        <SelectDropdown value={filterMonth} onChange={onMonthChange} options={monthOptions} placeholder="เลือกเดือน" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-44">
+          <SelectDropdown value={filterMonth} onChange={onMonthChange} options={monthOptions} placeholder="เลือกเดือน" />
+        </div>
+        {showKinds && (
+          <div role="group" aria-label="ประเภทรายการหัก" className={cx(segmentedCls, "max-w-full flex-wrap sm:!w-auto")}>
+            {KINDS.map((k) => (
+              <button
+                key={k.value}
+                type="button"
+                aria-pressed={kind === k.value}
+                onClick={() => (k.value === kind ? undefined : guard ? guard(() => setKind(k.value)) : setKind(k.value))}
+                className={cx(segmentedItemCls, "whitespace-nowrap", kind === k.value && segmentedItemActiveCls)}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {/* key: เปลี่ยนเดือน = เริ่ม state ใหม่หมด ไม่มีทางที่ตัวเลขเดือนหนึ่งจะค้างไปอีกเดือน */}
-      <ExternalMonth key={filterMonth} ym={ym} guardRef={guardRef} onOpenMonth={onOpenMonth} />
+      {current === "out"
+        ? <ExternalMonth key={`${filterMonth}:${group}`} ym={ym} guardRef={guardRef} onOpenMonth={onOpenMonth} group={group} />
+        : <HRPayrollInternalPanel key={`${filterMonth}:${current}`} ym={ym} kind={current} guardRef={guardRef} onOpenMonth={onOpenMonth} />}
     </div>
   )
 }

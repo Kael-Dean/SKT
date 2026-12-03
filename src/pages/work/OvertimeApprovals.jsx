@@ -153,7 +153,7 @@ function RequestsPanel() {
     setApproveError("")
     try {
       await otApi.approve(approveTarget.id)
-      toast.success("อนุมัติแล้ว")
+      toast.success("อนุมัติ แล้ว")
       setApproveTarget(null)
       load()
     } catch (e) {
@@ -194,7 +194,7 @@ function RequestsPanel() {
         <div className="space-y-3"><Skeleton className="h-32 w-full" /><Skeleton className="h-32 w-full" /></div>
       ) : !error && rows.length === 0 ? (
         <EmptyState
-          title={scope === "mine" ? "ไม่มีคำขอรอคุณพิจารณา" : "ไม่พบคำขอ"}
+          title={scope === "mine" ? "ไม่มีคำขอ รอคุณพิจารณา" : "ไม่พบคำขอ"}
           description={scope === "mine" ? "เลือกมุมมอง \"ทั้งหมดที่ฉันเห็น\" เพื่อดูคำขอที่ตัดสินแล้ว" : "ลองปรับตัวกรอง"}
         />
       ) : (
@@ -260,7 +260,7 @@ function RequestsPanel() {
 
       <ConfirmDialog
         open={!!approveTarget}
-        title="อนุมัติคำขอนี้?"
+        title="อนุมัติคำขอ นี้?"
         description={approveTarget
           ? `${requesterNameOt(approveTarget)} · ${fmtThaiDate(approveTarget.work_date)} ${hhmm(approveTarget.start_time)}–${hhmm(approveTarget.end_time)} น. (${fmtHours(approveTarget.planned_hours)})${lateNote ? ` — ${lateNote}` : ""}`
           : ""}

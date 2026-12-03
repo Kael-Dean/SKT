@@ -1,5 +1,5 @@
 // src/pages/work/Overtime.jsx
-// ขออนุมัติทำงานล่วงเวลา (OT) — ฝั่งพนักงาน: ยื่นคำขอก่อนทำงาน + ดูรายการของฉัน + ยกเลิก + รายงานผลหลังทำงาน
+// ขออนุมัติปฏิบัติการพิเศษ — ฝั่งพนักงาน: ยื่นคำขอก่อนทำงาน + ดูรายการของฉัน + ยกเลิก + รายงานผลหลังทำงาน
 // Spec: api-handoff 2026-11-17 · POST/GET /personnel/me/overtime · /{id}/cancel · /{id}/result
 // เซิร์ฟเวอร์เป็นผู้ตัดสินกฎทั้งหมด — ฟอร์มนี้แค่ปิดปุ่ม/ใบ้ล่วงหน้า แล้วแสดง `detail` ของ backend ตามที่ได้
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -125,7 +125,7 @@ function OtForm({ onCreated, now }) {
         setForm(EMPTY_FORM)
         onCreated()
       })
-      toast.success?.("ยื่นคำขอ OT แล้ว รอผู้อนุมัติพิจารณา")
+      toast.success?.("ยื่นคำขอ แล้ว รอผู้อนุมัติพิจารณา")
     } catch (err) {
       save.fail()
       setSubmitError(err?.message || "ยื่นคำขอไม่สำเร็จ")
@@ -133,7 +133,7 @@ function OtForm({ onCreated, now }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className={cx(cardPaddedCls, "space-y-4")} aria-label="ยื่นขออนุมัติทำงานล่วงเวลา">
+    <form ref={formRef} onSubmit={submit} noValidate className={cx(cardPaddedCls, "space-y-4")} aria-label="ยื่นขออนุมัติปฏิบัติการพิเศษ">
       <FormApplicantHeader />
 
       <div>
@@ -220,7 +220,7 @@ function OtForm({ onCreated, now }) {
 
       <div className="flex justify-end">
         <SaveButton type="submit" status={save.status} disabled={pastDeadline} className="h-12 w-full md:h-10 md:w-auto" savingLabel="กำลังยื่น…" savedLabel="ยื่นแล้ว">
-          ยื่นคำขอ OT
+          ยื่นคำขอ
         </SaveButton>
       </div>
     </form>
@@ -285,7 +285,7 @@ function ReportSheet({ target, onClose, onSaved }) {
       onClose={onClose}
       busy={save.saving}
       size="md"
-      title={corrected ? "แก้ไขรายงานผล OT" : "รายงานผล OT"}
+      title={corrected ? "แก้ไขรายงานผล" : "รายงานผล"}
       subtitle={target ? `${fmtThaiDate(target.work_date)} · แผน ${hhmm(target.start_time)}–${hhmm(target.end_time)} น.` : undefined}
       footer={
         <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-2">
@@ -365,7 +365,7 @@ function MyList({ reloadKey, now, onReport, onCancel }) {
   return (
     <section className="space-y-3" aria-labelledby="ot-mine-h">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="ot-mine-h" className="text-base font-semibold text-gray-900 dark:text-gray-100">คำขอ OT ของฉัน</h2>
+        <h2 id="ot-mine-h" className="text-base font-semibold text-gray-900 dark:text-gray-100">คำขอ ของฉัน</h2>
         <div className="flex gap-2">
           <div className="w-36"><SelectDropdown size="sm" ariaLabel="เดือน" options={monthOptions} value={month} onChange={setMonth} showSwatch={false} /></div>
           <div className="w-32"><SelectDropdown size="sm" ariaLabel="ปี" options={yearOptions} value={year} onChange={setYear} showSwatch={false} /></div>
@@ -376,7 +376,7 @@ function MyList({ reloadKey, now, onReport, onCancel }) {
       {loading ? (
         <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>
       ) : !error && items.length === 0 ? (
-        <EmptyState title="ยังไม่มีคำขอ OT ในเดือนนี้" description="ยื่นคำขอจากฟอร์มด้านบนก่อนเริ่มทำงาน" />
+        <EmptyState title="ยังไม่มีคำขอ ในเดือนนี้" description="ยื่นคำขอจากฟอร์มด้านบนก่อนเริ่มทำงาน" />
       ) : (
         <ul className="space-y-3">
           {items.map((r) => {
@@ -446,7 +446,7 @@ export default function Overtime() {
     setCancelError("")
     try {
       await otApi.cancel(cancelTarget.id)
-      toast.success?.("ยกเลิกคำขอ OT แล้ว")
+      toast.success?.("ยกเลิกคำขอ แล้ว")
       setCancelTarget(null)
       reload()
     } catch (e) {
@@ -458,7 +458,7 @@ export default function Overtime() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-12">
-      <PageTitle title="ขออนุมัติทำงานล่วงเวลา" />
+      <PageTitle title="ขออนุมัติปฏิบัติการพิเศษ" />
       <p className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
         <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         ต้องได้รับอนุมัติก่อนเริ่มงาน — ยื่นได้ช้าสุดก่อนเวลาเริ่ม 1 นาที เป็นการบันทึกเท่านั้น ไม่คำนวณเงินเดือนอัตโนมัติ
@@ -471,7 +471,7 @@ export default function Overtime() {
 
       <ConfirmDialog
         open={!!cancelTarget}
-        title="ยกเลิกคำขอ OT นี้?"
+        title="ยกเลิกคำขอ นี้?"
         description={cancelTarget ? `${fmtThaiDate(cancelTarget.work_date)} ${hhmm(cancelTarget.start_time)}–${hhmm(cancelTarget.end_time)} น. — ยกเลิกได้จนกว่าจะถึงเวลาเริ่มงาน` : ""}
         confirmLabel="ยกเลิกคำขอ"
         cancelLabel="ไม่ยกเลิก"

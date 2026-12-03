@@ -25,7 +25,6 @@ import {
   CalendarDays,
   ClipboardList,
   CreditCard,
-  Factory,
   FileText,
   LayoutDashboard,
   LayoutGrid,
@@ -50,7 +49,7 @@ import {
   Warehouse,
   Wheat,
 } from "lucide-react"
-import { DOCUMENTS_PERMS, HR_HUB_PERMS, canBringInMill, canSeeAddCompany, checkAccess } from "./permissions"
+import { DOCUMENTS_PERMS, HR_HUB_PERMS, canSeeAddCompany, checkAccess } from "./permissions"
 
 // ฟังก์ชันทั้งหมดที่ใช้ในการทำงาน — แต่ละการ์ดแสดงตาม permission key
 // (perm / anyOf / allow — ดู checkAccess ใน src/lib/permissions.js)
@@ -60,7 +59,6 @@ export const ALL_FUNCTIONS = [
     color: "from-green-400 to-emerald-500",
     items: [
       { label: "ยกมา", path: "/bring-in", perm: "stock.carryover.record" },
-      { label: "ยกเข้าโรงสี", path: "/bring-in-mill", perm: "stock.mill.record", allow: canBringInMill },
       { label: "ซื้อข้าว", path: "/Buy", perm: "trading.buy.create" },
       { label: "ขายข้าว", path: "/sales", perm: "trading.sell.create" },
       { label: "รับเข้า", path: "/transfer-in", perm: "stock.transfer.confirm" },
@@ -143,7 +141,6 @@ export function canAccessItem(item, roleId) {
 
 const ICONS = {
   "/bring-in": ArrowDownToLine,
-  "/bring-in-mill": Factory,
   "/Buy": ShoppingCart,
   "/sales": Banknote,
   "/transfer-in": PackageCheck,
@@ -202,7 +199,6 @@ const ICON_TONES = {
 // Each tile keeps the colour of the emoji it used to show.
 const PATH_TONES = {
   "/bring-in": "blue",
-  "/bring-in-mill": "rose",
   "/Buy": "slate",
   "/sales": "amber",
   "/transfer-in": "blue",

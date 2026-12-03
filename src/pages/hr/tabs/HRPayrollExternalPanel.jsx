@@ -208,7 +208,6 @@ function CellInput({ row, col, index, label, value, err, className, disabled, re
         placeholder={placeholder}
         onChange={(e) => onCell(row.employee_id, col, e.target.value)}
         onKeyDown={(e) => onNav(e, index, col)}
-        onFocus={numeric ? (e) => e.target.select() : undefined}
         aria-label={label ? `${label} ของ ${nameOf(row)}` : undefined}
         aria-invalid={err ? true : undefined}
         aria-describedby={err ? `${id}-err` : undefined}

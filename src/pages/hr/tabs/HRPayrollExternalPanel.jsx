@@ -34,6 +34,8 @@ import SelectDropdown from "../../../components/SelectDropdown"
 import { Badge, ConfirmDialog, EmptyState, ErrorState, SkeletonCard, StickyActionBar, revealFirstInvalid, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
 import HRPayrollInternalPanel from "./HRPayrollInternalPanel"
+import BranchFilter from "../../../components/hr/BranchFilter"
+import { useBranchFilter } from "../../../components/hr/useBranchFilter"
 import { NameHeaderCell } from "../../../components/hr/nameFilter"
 import { useNameFilter } from "../../../components/hr/useNameFilter"
 
@@ -263,7 +265,7 @@ const DesktopRow = memo(function DesktopRow({
   const shared = { row, index, readOnly, onCell, onNav, register }
   const others = otherViewsText(view, row, value, caps)
   return (
-    <tr className={cx(dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
+    <tr className={cx("divide-x divide-gray-200 dark:divide-line", dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
         <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</span>
         <span className="mt-1 flex flex-wrap items-center gap-2">
@@ -564,9 +566,11 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
   const displayForm = useCallback((r) => (editable ? form[r.employee_id] : externalFormFrom(r, caps)), [editable, form, caps])
 
   const q = query.trim().toLowerCase()
+  const bf = useBranchFilter(rows)
   const isVisible = useCallback(
-    (r) => (!onlyMissing || !r.keyed) && (!q || nameOf(r).toLowerCase().includes(q) || String(r.employee_id).includes(q)),
-    [onlyMissing, q],
+    (r) => (!onlyMissing || !r.keyed) && bf.matches(r) && (!q || nameOf(r).toLowerCase().includes(q) || String(r.employee_id).includes(q)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onlyMissing, q, bf.branch],
   )
 
   // ตัวกรอง/เรียงชื่อจากหัวคอลัมน์ "เจ้าหน้าที่" (ใช้ร่วมกันทุกตารางสาขา) — กรอง/เรียงภายในแต่ละสาขา
@@ -812,6 +816,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
           placeholder="ค้นหาชื่อหรือรหัส"
           className={cx(fieldCls, "!w-full sm:!w-56")}
         />
+        <BranchFilter bf={bf} />
         <button
           type="button"
           aria-pressed={onlyMissing}
@@ -858,7 +863,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
         <EmptyState
           title="ไม่พบรายชื่อตามตัวกรอง"
           description="ยอดที่พิมพ์ค้างไว้ยังอยู่ — ล้างตัวกรองเพื่อดูรายชื่อทั้งหมด"
-          action={<button type="button" onClick={() => { setQuery(""); setOnlyMissing(false); nameNf.setFilter(null) }} className={neutralBtnCls}>ล้างตัวกรอง</button>}
+          action={<button type="button" onClick={() => { setQuery(""); setOnlyMissing(false); bf.setBranch(""); nameNf.setFilter(null) }} className={neutralBtnCls}>ล้างตัวกรอง</button>}
         />
       )}
 
@@ -906,7 +911,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
                   {layout.map((c) => <col key={c.id} style={{ width: `${((100 - nameWidth - branchWidth) * c.w) / weight}%` }} />)}
                 </colgroup>
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
+                  <tr className="divide-x divide-gray-200 dark:divide-line border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                     <NameHeaderCell nf={nameNf} label="เจ้าหน้าที่" />
                     <th scope="col" className="px-2 py-2.5 text-left align-bottom text-xs font-semibold text-gray-600 dark:text-gray-400">สาขา</th>
                     {layout.map((c) => (
@@ -921,7 +926,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
                   {g.visible.map(({ row, index }) => <DesktopRow key={row.employee_id} {...propsFor(row, index)} />)}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
+                  <tr className="divide-x divide-gray-200 dark:divide-line border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {g.all.length} คน</th>
                     <td />
                     {layout.map((c) => (

@@ -15,6 +15,8 @@ import { DEDUCTION_LINES, INTERNAL_DEDUCTION_LINES, fmtPayMonth, money, override
 import { cardCls, cellInput, cx, baseField, labelCls, neutralBtnCls, segmentedCls, segmentedItemActiveCls, segmentedItemCls } from "../../../lib/styles"
 import { Badge, ConfirmDialog, EmptyState, ErrorState, SkeletonCard, StickyActionBar, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
+import BranchFilter from "../../../components/hr/BranchFilter"
+import { useBranchFilter } from "../../../components/hr/useBranchFilter"
 
 const rowsOf = (d) => (Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [])
 const nameOf = (r) => r.employee_name || `รหัส ${r.user_id ?? r.employee_id ?? ""}`
@@ -124,9 +126,11 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
   }, [edits])
 
   const q = query.trim().toLowerCase()
+  const bf = useBranchFilter(rows)
   const visible = useMemo(
-    () => rows.filter((r) => !q || nameOf(r).toLowerCase().includes(q) || String(r.user_id ?? r.employee_id ?? "").includes(q)),
-    [rows, q],
+    () => rows.filter((r) => bf.matches(r) && (!q || nameOf(r).toLowerCase().includes(q) || String(r.user_id ?? r.employee_id ?? "").includes(q))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, q, bf.branch],
   )
   const groups = useMemo(() => {
     const m = new Map()
@@ -235,6 +239,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
           placeholder="ค้นหาชื่อหรือรหัส"
           className={cx(fieldCls, "!w-full sm:!w-56")}
         />
+        <BranchFilter bf={bf} />
       </div>
 
       {!overview && (
@@ -263,7 +268,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
       )}
       {overview && <p className={mutedCls}>ภาพรวมรายการหักทั้งหมดของงวด (ดูอย่างเดียว) — แก้ยอดที่ "รายการหักภายนอก" หรือ "รายการหักภายใน"</p>}
 
-      {groups.length === 0 && <EmptyState title="ไม่พบรายชื่อตามตัวกรอง" description="ล้างช่องค้นหาเพื่อดูรายชื่อทั้งหมด" />}
+      {groups.length === 0 && <EmptyState title="ไม่พบรายชื่อตามตัวกรอง" description="ล้างตัวกรองเพื่อดูรายชื่อทั้งหมด" action={<button type="button" onClick={() => { setQuery(""); bf.setBranch("") }} className={neutralBtnCls}>ล้างตัวกรอง</button>} />}
 
       {groups.map(([branch, list]) => (
         <section key={branch} aria-label={branch} className={cardCls}>
@@ -281,7 +286,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
                 {overview ? <>{overviewCols.map((c) => <col key={c.key} />)}<col /></> : <><col style={{ width: "20%" }} /><col style={{ width: "24%" }} /><col style={{ width: "20%" }} /></>}
               </colgroup>
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
+                <tr className="divide-x divide-gray-200 dark:divide-line border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                   <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">เจ้าหน้าที่</th>
                   <th scope="col" className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">สาขา</th>
                   {overview ? (
@@ -305,7 +310,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
                   const typed = form[key]
                   const dirty = edits.get(r.id)?.fields[field] !== undefined
                   return (
-                    <tr key={r.id} className={cx(!overview && dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
+                    <tr key={r.id} className={cx("divide-x divide-gray-200 dark:divide-line", !overview && dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
                       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
                         <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(r)}</span>
                       </th>
@@ -349,7 +354,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
+                <tr className="divide-x divide-gray-200 dark:divide-line border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                   <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {list.length} คน</th>
                   <td />
                   {overview ? (

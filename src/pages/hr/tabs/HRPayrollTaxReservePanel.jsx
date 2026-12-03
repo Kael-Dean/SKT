@@ -29,6 +29,8 @@ import { DataList, EmptyState, ErrorState, Sheet, SkeletonCard, toast } from "..
 import StatusMsg from "../../../components/hr/StatusMsg"
 import { NameFilterChips, NameHeaderCell, NameNoMatch, NameSearchField } from "../../../components/hr/nameFilter"
 import { useNameFilter } from "../../../components/hr/useNameFilter"
+import BranchFilter from "../../../components/hr/BranchFilter"
+import { useBranchFilter } from "../../../components/hr/useBranchFilter"
 
 const rowsOf = (d) => (Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [])
 const nameOf = (r) => r.employee_name || `รหัส ${r.employee_id}`
@@ -303,16 +305,32 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
 
   useEffect(() => { load(); fetchPeriod() }, [load, fetchPeriod])
 
+  // สาขา: แถวภาษี/เงินสะสมไม่มี branch_name — ดึงจากรายการเงินเดือนของงวดเดียวกัน (ไม่ได้ = แสดง "—" และไม่มีตัวกรอง)
+  const [branches, setBranches] = useState(() => new Map())
+  useEffect(() => {
+    let alive = true
+    apiAuth(`/hr/payroll?month=${ym.month}&year=${ym.year}`)
+      .then((d) => { if (alive) setBranches(new Map(rowsOf(d).flatMap((p) => [[`p${p.id}`, p.branch_name], [`u${p.user_id}`, p.branch_name]]))) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [ym.year, ym.month])
+
   const status = periodState === "ready" ? (period?.status ?? "draft") : null
   const editable = canEdit && !forbidden && (status === "draft" || (periodState === "hidden" && !locked))
 
-  const nf = useNameFilter(rows, { get: (r) => `${nameOf(r)} ${r.employee_id ?? ""}`, label: "พนักงาน" })
+  const rowsB = useMemo(
+    () => rows.map((r) => ({ ...r, branch_name: r.branch_name || branches.get(`p${r.payroll_id}`) || branches.get(`u${r.employee_id}`) || "" })),
+    [rows, branches],
+  )
+  const bf = useBranchFilter(rowsB)
+  const branchRows = useMemo(() => rowsB.filter(bf.matches), [rowsB, bf.branch]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nf = useNameFilter(branchRows, { get: (r) => `${nameOf(r)} ${r.employee_id ?? ""}`, label: "พนักงาน" })
 
   const totals = useMemo(() => ({
-    base: rows.reduce((s, r) => s + toNum(r.base_salary), 0),
-    reserve: rows.reduce((s, r) => s + toNum(r.deduct_reserve), 0),
-    tax: rows.reduce((s, r) => s + toNum(r.income_tax), 0),
-  }), [rows])
+    base: branchRows.reduce((s, r) => s + toNum(r.base_salary), 0),
+    reserve: branchRows.reduce((s, r) => s + toNum(r.deduct_reserve), 0),
+    tax: branchRows.reduce((s, r) => s + toNum(r.income_tax), 0),
+  }), [branchRows])
   const overrideCount = rows.filter(hasOverride).length
 
   const onSaved = (list) => {
@@ -379,6 +397,7 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
           )}
         </p>
         {!isPhone && <NameFilterChips nf={nf} />}
+        <BranchFilter bf={bf} />
       </div>
 
       {isPhone && <NameSearchField nf={nf} placeholder="ค้นหาชื่อหรือรหัสพนักงาน" />}
@@ -392,6 +411,7 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
           title={(r) => <span className="block min-w-0 break-words">{nameOf(r)}</span>}
           subtitle={(r) => (hasOverride(r) && r.override_reason ? <OverrideNote row={r} /> : null)}
           fields={[
+            { label: "สาขา", value: (r) => r.branch_name || "—", span: 2 },
             { label: "เงินเดือนฐาน", value: (r) => money(r.base_salary), align: "right", span: 2 },
             ...FIELDS.map((f) => ({ label: f.short ?? f.label, value: (r) => <AmountCell row={r} f={f} />, align: "right" })),
           ]}
@@ -400,18 +420,20 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
       ) : (
         <section aria-label={`ภาษี / เงินสะสม งวด ${label}`} className={cardCls}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] table-fixed text-sm">
+            <table className="w-full min-w-[54rem] table-fixed text-sm">
               <caption className="sr-only">ภาษีและเงินสะสมรายคน งวด {label}</caption>
               <colgroup>
-                <col className={editable ? "w-[34%]" : "w-[40%]"} />
-                <col className="w-[18%]" />
-                <col className="w-[18%]" />
-                <col className="w-[18%]" />
+                <col className={editable ? "w-[26%]" : "w-[30%]"} />
+                <col className="w-[14%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
                 {editable && <col className="w-[12%]" />}
               </colgroup>
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
+                <tr className="divide-x divide-gray-200 dark:divide-line border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                   <NameHeaderCell nf={nf} label="พนักงาน" />
+                  <th scope="col" className={cx(thCls, "!text-left")}>สาขา</th>
                   <th scope="col" className={thCls}>เงินเดือนฐาน</th>
                   <th scope="col" className={thCls}>เงินสะสม</th>
                   <th scope="col" className={thCls}>ภาษี</th>
@@ -420,11 +442,12 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-line">
                 {nf.rows.map((r) => (
-                  <tr key={r.employee_id} className={cx(hasOverride(r) && "bg-amber-50/40 dark:bg-amber-500/[.05]")}>
+                  <tr key={r.employee_id} className={cx("divide-x divide-gray-200 dark:divide-line", hasOverride(r) && "bg-amber-50/40 dark:bg-amber-500/[.05]")}>
                     <th scope="row" className="px-3 py-2.5 text-left align-top font-normal">
                       <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(r)}</span>
                       <OverrideNote row={r} />
                     </th>
+                    <td className="px-3 py-2.5 align-top text-gray-700 dark:text-gray-300">{r.branch_name || "—"}</td>
                     <td className="px-3 py-2.5 text-right align-top tabular-nums text-gray-700 dark:text-gray-300">{money(r.base_salary)}</td>
                     {FIELDS.map((f) => (
                       <td key={f.key} className="px-3 py-2.5 align-top"><AmountCell row={r} f={f} /></td>
@@ -434,8 +457,9 @@ function TaxReserveMonth({ ym, onOpenMonth, onChanged }) {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
-                  <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {rows.length} คน</th>
+                <tr className="divide-x divide-gray-200 dark:divide-line border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
+                  <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {branchRows.length} คน</th>
+                  <td />
                   <td className="px-3 py-2.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(totals.base)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(totals.reserve)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(totals.tax)}</td>

@@ -1,5 +1,5 @@
 // src/pages/work/OvertimeApprovals.jsx
-// อนุมัติ OT — ผู้อนุมัติ / ผู้ดู / HR (GET /hr/overtime) + สรุปรายเดือนรายสาขา (GET /hr/overtime/summary)
+// อนุมัติ — ผู้อนุมัติ / ผู้ดู / HR (GET /hr/overtime) + สรุปรายเดือนรายสาขา (GET /hr/overtime/summary)
 // อนุมัติขั้นเดียว (ผู้อนุมัติคือคนเดียวกับขั้นแรกของใบลา) · HR ดูอย่างเดียว
 // ปุ่มอนุมัติ/ไม่อนุมัติแสดงเมื่อ `can_act === true` เท่านั้น — แถวที่ดูอย่างเดียวขึ้น "ดูอย่างเดียว"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -80,7 +80,7 @@ function RejectSheet({ target, onClose, onDone }) {
       onClose={onClose}
       busy={save.saving}
       size="md"
-      title="ไม่อนุมัติคำขอ OT"
+      title="ไม่อนุมัติคำขอ"
       subtitle={target ? `${requesterNameOt(target)} · ${fmtThaiDate(target.work_date)} ${hhmm(target.start_time)}–${hhmm(target.end_time)} น.` : undefined}
       footer={
         <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-2">
@@ -153,7 +153,7 @@ function RequestsPanel() {
     setApproveError("")
     try {
       await otApi.approve(approveTarget.id)
-      toast.success("อนุมัติ OT แล้ว")
+      toast.success("อนุมัติแล้ว")
       setApproveTarget(null)
       load()
     } catch (e) {
@@ -194,7 +194,7 @@ function RequestsPanel() {
         <div className="space-y-3"><Skeleton className="h-32 w-full" /><Skeleton className="h-32 w-full" /></div>
       ) : !error && rows.length === 0 ? (
         <EmptyState
-          title={scope === "mine" ? "ไม่มีคำขอ OT รอคุณพิจารณา" : "ไม่พบคำขอ OT"}
+          title={scope === "mine" ? "ไม่มีคำขอรอคุณพิจารณา" : "ไม่พบคำขอ"}
           description={scope === "mine" ? "เลือกมุมมอง \"ทั้งหมดที่ฉันเห็น\" เพื่อดูคำขอที่ตัดสินแล้ว" : "ลองปรับตัวกรอง"}
         />
       ) : (
@@ -260,7 +260,7 @@ function RequestsPanel() {
 
       <ConfirmDialog
         open={!!approveTarget}
-        title="อนุมัติคำขอ OT นี้?"
+        title="อนุมัติคำขอนี้?"
         description={approveTarget
           ? `${requesterNameOt(approveTarget)} · ${fmtThaiDate(approveTarget.work_date)} ${hhmm(approveTarget.start_time)}–${hhmm(approveTarget.end_time)} น. (${fmtHours(approveTarget.planned_hours)})${lateNote ? ` — ${lateNote}` : ""}`
           : ""}
@@ -319,7 +319,7 @@ function SummaryPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          เฉพาะ OT ที่อนุมัติแล้ว · {rows.length > 0 ? `รวม ${totals.count} รายการ · แผน ${fmtHours(totals.planned)} · จริง ${fmtHours(totals.actual)}` : "—"}
+          เฉพาะ ที่อนุมัติแล้ว · {rows.length > 0 ? `รวม ${totals.count} รายการ · แผน ${fmtHours(totals.planned)} · จริง ${fmtHours(totals.actual)}` : "—"}
         </p>
         <div className="flex gap-2">
           <div className="w-36"><SelectDropdown size="sm" ariaLabel="เดือน" options={monthOptions} value={month} onChange={setMonth} showSwatch={false} /></div>
@@ -330,7 +330,7 @@ function SummaryPanel() {
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : !error && rows.length === 0 ? (
-        <EmptyState title="ไม่มี OT ที่อนุมัติในเดือนนี้" />
+        <EmptyState title="ไม่มี ที่อนุมัติในเดือนนี้" />
       ) : isPhone ? (
         <DataList
           items={rows}
@@ -386,13 +386,13 @@ function SummaryPanel() {
 export default function OvertimeApprovals() {
   const showSummary = can("hr.ot.summary")
   const [tab, setTab] = useState("requests")
-  const items = [{ value: "requests", label: "คำขอ OT" }, ...(showSummary ? [{ value: "summary", label: "สรุปรายเดือน" }] : [])]
+  const items = [{ value: "requests", label: "คำขอ" }, ...(showSummary ? [{ value: "summary", label: "สรุปรายเดือน" }] : [])]
   const active = showSummary ? tab : "requests"
 
   return (
     <div className="w-full space-y-5 pb-12">
-      <PageTitle title="อนุมัติทำงานล่วงเวลา" />
-      {showSummary && <Tabs items={items} value={active} onChange={setTab} ariaLabel="อนุมัติทำงานล่วงเวลา" idBase="ot" />}
+      <PageTitle title="อนุมัติปฏิบัติการพิเศษ" />
+      {showSummary && <Tabs items={items} value={active} onChange={setTab} ariaLabel="อนุมัติปฏิบัติการพิเศษ" idBase="ot" />}
       <div role="tabpanel" id={panelId("ot", active)} aria-labelledby={tabId("ot", active)} tabIndex={0} className="focus:outline-none">
         {active === "requests" ? <RequestsPanel /> : <SummaryPanel />}
       </div>

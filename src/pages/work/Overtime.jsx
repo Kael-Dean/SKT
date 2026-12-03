@@ -1,5 +1,5 @@
 // src/pages/work/Overtime.jsx
-// ขออนุมัติทำงานล่วงเวลา (OT) — ฝั่งพนักงาน: ยื่นคำขอก่อนทำงาน + ดูรายการของฉัน + ยกเลิก + รายงานผลหลังทำงาน
+// ขออนุมัติปฏิบัติการพิเศษ — ฝั่งพนักงาน: ยื่นคำขอก่อนทำงาน + ดูรายการของฉัน + ยกเลิก + รายงานผลหลังทำงาน
 // Spec: api-handoff 2026-11-17 · POST/GET /personnel/me/overtime · /{id}/cancel · /{id}/result
 // เซิร์ฟเวอร์เป็นผู้ตัดสินกฎทั้งหมด — ฟอร์มนี้แค่ปิดปุ่ม/ใบ้ล่วงหน้า แล้วแสดง `detail` ของ backend ตามที่ได้
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -124,7 +124,7 @@ function OtForm({ onCreated, now }) {
       save.fail()
       setForm(EMPTY_FORM)
       onCreated()
-      toast.success("ยื่นคำขอ OT แล้ว รอผู้อนุมัติพิจารณา")
+      toast.success("ยื่นคำขอแล้ว รอผู้อนุมัติพิจารณา")
     } catch (err) {
       save.fail()
       setSubmitError(err?.message || "ยื่นคำขอไม่สำเร็จ")
@@ -293,7 +293,7 @@ function ReportSheet({ target, onClose, onSaved }) {
       onClose={onClose}
       busy={save.saving}
       size="md"
-      title={corrected ? "แก้ไขรายงานผล OT" : "รายงานผล OT"}
+      title={corrected ? "แก้ไขรายงานผล" : "รายงานผล"}
       subtitle={target ? `${fmtThaiDate(target.work_date)} · แผน ${hhmm(target.start_time)}–${hhmm(target.end_time)} น.` : undefined}
       footer={
         <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-2">
@@ -389,7 +389,7 @@ function MyList({ reloadKey, now, onReport, onCancel }) {
       {loading ? (
         <div className="space-y-3" aria-busy="true" aria-label="กำลังโหลดรายการ">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
       ) : !error && items.length === 0 ? (
-        <EmptyState title="ไม่มีคำขอในช่วงนี้" description="ยังไม่มีคำขอ OT ในเดือนนี้ ยื่นคำขอได้จากฟอร์มด้านซ้าย" />
+        <EmptyState title="ไม่มีคำขอในช่วงนี้" description="ยังไม่มีคำขอ ในเดือนนี้ ยื่นคำขอได้จากฟอร์มด้านซ้าย" />
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-700/70">
           {items.map((r) => {
@@ -459,7 +459,7 @@ export default function Overtime() {
     setCancelError("")
     try {
       await otApi.cancel(cancelTarget.id)
-      toast.success("ยกเลิกคำขอ OT แล้ว")
+      toast.success("ยกเลิกคำขอแล้ว")
       setCancelTarget(null)
       reload()
     } catch (e) {
@@ -471,7 +471,7 @@ export default function Overtime() {
 
   return (
     <div className="w-full space-y-5 pb-12">
-      <PageTitle title="ขออนุมัติทำงานล่วงเวลา" />
+      <PageTitle title="ขออนุมัติปฏิบัติการพิเศษ" />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
         <OtForm now={now} onCreated={reload} />
@@ -482,7 +482,7 @@ export default function Overtime() {
 
       <ConfirmDialog
         open={!!cancelTarget}
-        title="ยกเลิกคำขอ OT นี้?"
+        title="ยกเลิกคำขอนี้?"
         description={cancelTarget ? `${fmtThaiDate(cancelTarget.work_date)} ${hhmm(cancelTarget.start_time)}–${hhmm(cancelTarget.end_time)} น. — ยกเลิกได้จนกว่าจะถึงเวลาเริ่มงาน` : ""}
         confirmLabel="ยกเลิกคำขอ"
         cancelLabel="ไม่ยกเลิก"

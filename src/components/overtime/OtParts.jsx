@@ -1,5 +1,5 @@
 // src/components/overtime/OtParts.jsx
-// ชิ้นส่วนที่หน้า OT ทั้งสองฝั่ง (พนักงาน / ผู้อนุมัติ) ใช้ร่วมกัน — ป้ายสถานะ, ช่องฟอร์ม, ผลรายงาน, ไทม์ไลน์
+// ชิ้นส่วนที่หน้าปฏิบัติการพิเศษทั้งสองฝั่ง (พนักงาน / ผู้อนุมัติ) ใช้ร่วมกัน — ป้ายสถานะ, ช่องฟอร์ม, ผลรายงาน, ไทม์ไลน์
 import { useEffect, useState } from "react"
 import { STATUS_LABEL, statusTone } from "../../lib/approval"
 import { OT_STEP_LABEL, OT_TYPE_LABEL, OT_PLAN_LABEL, fmtHours, otApi } from "../../lib/overtime"

@@ -44,7 +44,7 @@ export const MODULE_LABEL = Object.freeze({
   "HR: Relocation": "HR · ย้ายสาขา",
   "HR: Issue reports": "HR · แจ้งแก้ไขข้อมูล",
   "HR: Out-of-office": "HR · ออกนอกสถานที่",
-  "HR: Overtime": "HR · ทำงานล่วงเวลา (OT)",
+  "HR: Overtime": "HR · ปฏิบัติการพิเศษ",
   "HR: Payroll": "HR · จ่ายเงินเดือน",
   "HR: Positions, salary & promotions": "HR · ตำแหน่ง ขั้นเงินเดือน เลื่อนตำแหน่ง",
   "HR: KPI evaluation": "HR · ประเมิน KPI",
@@ -99,8 +99,8 @@ export const PERMISSIONS = Object.freeze({
   "self.salaryCert.request": { no: 17, module: "Employee self-service", label: "ขอหนังสือรับรองเงินเดือน", en: "Request salary certificate", roles: "any" },
   "self.kpi.view": { no: 18, module: "Employee self-service", label: "ดูผลประเมิน KPI ของตนเอง", en: "View own KPI results", roles: "any" },
   "self.ooo.request": { no: 19, module: "Employee self-service", label: "ยื่นขอออกนอกพื้นที่ / ดู / ยกเลิก", en: "File / view / cancel own out-of-office request", roles: "any" },
-  // ขออนุมัติทำงานล่วงเวลา (OT) — api-handoff 2026-11-17: self-service ทุกคนที่ผ่าน onboarding (backend ไม่เช็ค code)
-  "self.ot.request": { code: "login", no: null, module: "Employee self-service", label: "ขออนุมัติทำงานล่วงเวลา / ดู / ยกเลิก / รายงานผล", en: "File / view / cancel / report own overtime request", roles: "any" },
+  // ขออนุมัติปฏิบัติการพิเศษ — api-handoff 2026-11-17: self-service ทุกคนที่ผ่าน onboarding (backend ไม่เช็ค code)
+  "self.ot.request": { code: "login", no: null, module: "Employee self-service", label: "ขออนุมัติปฏิบัติการพิเศษ / ดู / ยกเลิก / รายงานผล", en: "File / view / cancel / report own overtime request", roles: "any" },
   // 3L — แบบประเมินตนเอง + ผลหลังอนุมัติ (PUT /personnel/me/kpi/self-assessment · GET /personnel/me/kpi/result)
   "self.kpi.result": { no: 18, module: "Employee self-service", label: "ประเมินตนเอง / ดูผลการประเมินของฉัน (หลังอนุมัติ)", en: "Own KPI self-assessment / approved result", roles: "any", variant: true },
   // 3P / 3Q — self-service ที่ backend เช็คแค่การล็อกอิน (ยังไม่มีเลขฟังก์ชันใน matrix)
@@ -172,10 +172,10 @@ export const PERMISSIONS = Object.freeze({
   "hr.ooo.approve.manager": { no: 59, module: "HR: Out-of-office", label: "ยืนยัน — ผู้จัดการ", en: "Manager confirm", roles: [1, 2] },
   "hr.ooo.reject": { no: 60, module: "HR: Out-of-office", label: "ปฏิเสธคำขอออกนอกพื้นที่", en: "Reject out-of-office request", roles: [1, 2, 6, 7] },
   "hr.ooo.settings.edit": { no: 61, module: "HR: Out-of-office", label: "แก้ไขการตั้งค่าออกนอกพื้นที่", en: "Edit out-of-office settings", roles: [1, 3] },
-  // ขออนุมัติทำงานล่วงเวลา (OT) — อนุมัติขั้นเดียว (ตามสายอนุมัติใบลาขั้นแรก) · HR ดูอย่างเดียว · ไม่แตะ payroll
+  // ขออนุมัติปฏิบัติการพิเศษ — อนุมัติขั้นเดียว (ตามสายอนุมัติใบลาขั้นแรก) · HR ดูอย่างเดียว · ไม่แตะ payroll
   // ผู้ถือ code ใด ๆ ใน ot.* เห็นเมนูอนุมัติ; ปุ่มอนุมัติ/ไม่อนุมัติยึด can_act จาก GET /hr/overtime
-  "hr.ot.list": { code: ["ot.view", "ot.approve.head", "ot.approve.asst", "ot.confirm.manager", "ot.reject"], no: null, module: "HR: Overtime", label: "ดูรายการ / อนุมัติ OT (ตามสายอนุมัติ)", en: "View / decide overtime requests", roles: [1, 2, 3, 6, 7], note: "ot.view 101/102/103/117/130 · ot.approve.head 101,104–116,118–124 · ot.approve.asst 101/102/103 · ot.confirm.manager 101 · ot.reject 101/102/103" },
-  "hr.ot.summary": { code: "ot.view", no: null, module: "HR: Overtime", label: "สรุป OT รายสาขา", en: "Overtime summary by branch", roles: [1, 2, 3, 7] },
+  "hr.ot.list": { code: ["ot.view", "ot.approve.head", "ot.approve.asst", "ot.confirm.manager", "ot.reject"], no: null, module: "HR: Overtime", label: "ดูรายการ / อนุมัติ (ตามสายอนุมัติ)", en: "View / decide overtime requests", roles: [1, 2, 3, 6, 7], note: "ot.view 101/102/103/117/130 · ot.approve.head 101,104–116,118–124 · ot.approve.asst 101/102/103 · ot.confirm.manager 101 · ot.reject 101/102/103" },
+  "hr.ot.summary": { code: "ot.view", no: null, module: "HR: Overtime", label: "สรุปรายสาขา", en: "Overtime summary by branch", roles: [1, 2, 3, 7] },
 
   // ── HR: Payroll ──
   "hr.payroll.generate": { no: 62, module: "HR: Payroll", label: "คำนวณเงินเดือนรายคน", en: "Generate payroll (one employee)", roles: [1, 3] },

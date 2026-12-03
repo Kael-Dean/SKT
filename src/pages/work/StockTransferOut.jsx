@@ -77,7 +77,7 @@ const SAVE_ERR_TH = [
 function describeSaveError(err) {
   const status = err?.status
   // 403 พร้อม detail = กฎธุรกิจ, 409 = เช่น สต็อกไม่พอ → แสดง detail จาก backend (handoff F6/F7)
-  if (status === 403 || status === 409) return describeApiError(err)
+  if (status === 400 || status === 403 || status === 409) return describeApiError(err)
   const raw = String(err?.message || "")
   const isThai = /[฀-๿]/.test(raw)
   // ข้อความไทยที่หน้าสร้างเอง (lookupOriginStock) ส่งต่อตรง ๆ
@@ -101,7 +101,7 @@ function StockTransferOut() {
   const [submitting, setSubmitting] = useState(false)
 
   /** ---------- ฟอร์มสินค้า (handoff F30) — สเปคทั้ง 8 ค่ามาจากฟอร์มที่เลือก ---------- */
-  const productForms = useProductForms()
+  const productForms = useProductForms({ orderType: "buy" }) // มะลิ = "รวม" เท่านั้น (PR 126)
   const [formTemplate, setFormTemplate] = useState("")
   const selectedForm = productForms.findForm(formTemplate)
   const selectedChips = selectedForm ? productForms.chipsFor(selectedForm.spec) : []

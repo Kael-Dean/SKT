@@ -50,7 +50,7 @@ const todayLocal = () => {
 const StockDamageOut = () => {
   const isPhone = useIsPhone()
   const [submitting, setSubmitting] = useState(false)
-  const productForms = useProductForms()
+  const productForms = useProductForms({ orderType: "buy" }) // มะลิ = "รวม" เท่านั้น (PR 126)
 
   /** สาขา: backend รับเฉพาะสาขาที่ใช้งานอยู่ (แถบบน) — สลับสาขาที่แถบบนแทน */
   const activeBranchId = getActiveBranch()

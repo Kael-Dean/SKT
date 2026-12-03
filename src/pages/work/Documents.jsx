@@ -308,7 +308,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["startDate", "endDate"],
-    optional: ["branchId", "assoId", "specId"],
+    optional: ["branchId", "assoId", "specId", "showClosedSpecs"],
     allBranchesOption: true, // ไม่เลือกสาขา = ทุกสาขา
     partnerSearch: true, // asso_id: สมาชิก / ลูกค้าทั่วไป / บริษัท
     specCodeLabel: true, // spec_id: แสดงเป็น "รหัสสินค้า"
@@ -366,7 +366,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["startDate", "endDate"],
-    optional: ["specId"],
+    optional: ["specId", "showClosedSpecs"],
     scopeNote: "ทุกสาขา — รายงานนี้รวมทุกสาขาเสมอ ไม่ต้องเลือกสาขา",
     specNote: "ไม่เลือก = ทุกสินค้า (แยกตอนละสินค้า เฉพาะที่มีการซื้อ/ขายในช่วงวันที่) · ไม่มีรายการในช่วงนี้จะไม่ออกรายงาน",
   },
@@ -378,7 +378,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["startDate", "endDate"],
-    optional: [],
+    optional: ["includeInactive"],
     scopeNote: "ทั้งองค์กร — รายงานนี้รวมทุกสาขาเสมอ",
   },
   {
@@ -422,7 +422,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["branchId", "startDate", "endDate"],
-    optional: [],
+    optional: ["includeInactive"],
   },
   {
     key: "phase1-p13",
@@ -432,7 +432,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["branchId", "startDate", "endDate"],
-    optional: ["specId"],
+    optional: ["specId", "showClosedSpecs"],
     specNote: "ไม่เลือก = ทุกสินค้า (แยกตอนละสินค้า เฉพาะที่มีการซื้อ/ขายในสาขานี้) · ไม่มีรายการในช่วงนี้จะไม่ออกรายงาน",
   },
   {
@@ -494,7 +494,7 @@ const PHASE1_REPORTS = [
     xlsx: true, // Excel twin: /reports/phase1/Pnn/xlsx
     badge: "PHASE1",
     require: ["startDate", "endDate"],
-    optional: ["branchId"],
+    optional: ["branchId", "includeInactive"],
     allBranchesOption: true, // ไม่เลือกสาขา = ทุกสาขา
   },
 ]
@@ -504,16 +504,16 @@ const PHASE1_REPORTS = [
 // ปุ่มหลักพิมพ์ PDF, ปุ่ม Excel ใช้ /xlsx (excelUrl แปลงจาก /pdf ให้)
 // -----------------------------
 const TRADE_REPORTS = [
-  { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", endpoint: "/reports/phase1/P20/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds"] },
-  { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", endpoint: "/reports/phase1/P21/pdf", require: ["startDate", "endDate"], optional: ["specIds", "branchId", "klangId"], allBranchesOption: true },
+  { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", endpoint: "/reports/phase1/P20/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
+  { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", endpoint: "/reports/phase1/P21/pdf", require: ["startDate", "endDate"], optional: ["specIds", "branchId", "klangId", "showClosedSpecs"], allBranchesOption: true },
   { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ", endpoint: "/reports/phase1/P22/pdf", require: ["startDate", "endDate"], optional: ["branchId", "klangId", "speciesLike"], allBranchesOption: true, purchaseTotal: true },
-  { key: "phase1-p23", title: "P23 — รายงานซื้อขาย (รวม)", endpoint: "/reports/phase1/P23/pdf", require: ["startDate", "endDate"], optional: ["specIds"], scopeNote: "ทั้งองค์กร — ไม่แยกสาขา", specNote: "ไม่เลือก = ทุกสินค้าประเภทธุรกิจ 1" },
-  { key: "phase1-p24", title: "P24 — รายงานการขาย (แยกตามวัน)", endpoint: "/reports/phase1/P24/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds"] },
-  { key: "phase1-p25", title: "P25 — รายงานการซื้อ (แยกตามวัน)", endpoint: "/reports/phase1/P25/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds"] },
-  { key: "phase1-p26", title: "P26 — ทะเบียนคุม (รายวัน)", endpoint: "/reports/phase1/P26/pdf", require: ["startDate", "endDate", "specId"], optional: ["branchId", "klangId"], allBranchesOption: true, specNote: "ต้องเลือกสินค้า 1 รายการ — รายงานนี้ออกทีละสินค้า" },
+  { key: "phase1-p23", title: "P23 — รายงานซื้อขาย (รวม)", endpoint: "/reports/phase1/P23/pdf", require: ["startDate", "endDate"], optional: ["specIds", "showClosedSpecs"], scopeNote: "ทั้งองค์กร — ไม่แยกสาขา", specNote: "ไม่เลือก = ทุกสินค้าประเภทธุรกิจ 1" },
+  { key: "phase1-p24", title: "P24 — รายงานการขาย (แยกตามวัน)", endpoint: "/reports/phase1/P24/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
+  { key: "phase1-p25", title: "P25 — รายงานการซื้อ (แยกตามวัน)", endpoint: "/reports/phase1/P25/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
+  { key: "phase1-p26", title: "P26 — ทะเบียนคุม (รายวัน)", endpoint: "/reports/phase1/P26/pdf", require: ["startDate", "endDate", "specId"], optional: ["branchId", "klangId", "showClosedSpecs"], allBranchesOption: true, specNote: "ต้องเลือกสินค้า 1 รายการ — รายงานนี้ออกทีละสินค้า" },
   {
     key: "phase1-p27", title: "P27 — สรุปการรับซื้อจากสมาชิก (แยกตามสินค้า)", endpoint: "/reports/phase1/P27/pdf",
-    require: ["startDate", "endDate"], optional: ["branchId", "specIds"], allBranchesOption: true,
+    require: ["startDate", "endDate"], optional: ["branchId", "specIds", "showClosedSpecs"], allBranchesOption: true,
     scopeNote: "เฉพาะสมาชิก (ไม่รวมลูกค้าทั่วไป) · ช่วงยาวหรือทุกสาขาใช้เวลาหลายสิบวินาที — แนะนำดาวน์โหลด Excel",
     specNote: "ไม่เลือก = ทุกสินค้า",
   },
@@ -730,8 +730,11 @@ function Documents() {
     // ธุรกิจ (PR 117): "" = ทุกธุรกิจ (ไม่ส่ง business_id) · splitBusiness → split=business
     businessId: "",
     splitBusiness: false,
+
+    includeInactive: false, // แสดงสเปคที่ปิดใช้งาน (PR 127)
   })
   const setFilter =(k, v) => setFilters((p) => ({ ...p, [k]: v }))
+  const includeInactive = !!filters.includeInactive
 
   /** ---------- Prefill จาก querystring (รองรับลิงก์แชร์) ---------- */
   useEffect(() => {
@@ -823,13 +826,32 @@ function Documents() {
     setLoadingSpecs(true)
     setSpecLoadFailed(false)
     try {
-      const rows = await apiAuth("/order/form/search")
+      // ติ๊ก "แสดงสเปคที่ปิดใช้งาน" → include_inactive=true (ไม่ส่ง order_type) — แต่ละแถวมี status ACTIVE/INACTIVE
+      const rows = (await apiAuth(includeInactive ? "/order/form/search?include_inactive=true" : "/order/form/search")) || []
+      const isClosed = (r) => String(r?.status || "").toUpperCase() === "INACTIVE"
+      // มะลิที่ปิดใช้งานชื่อ prod_name ซ้ำกับสเปค "รวม" → ต่อชื่อพันธุ์ให้แยกออก
+      const speciesIds = [...new Set(rows.filter(isClosed).map((r) => r.species_id).filter((v) => v != null))]
+      const variantLists = await Promise.all(
+        speciesIds.map((sid) => apiAuth(`/order/variant/search?species_id=${encodeURIComponent(sid)}`).catch(() => []))
+      )
+      const variantName = {}
+      variantLists.flat().forEach((v) => {
+        const id = v?.id ?? v?.value
+        const name = String(v?.variant ?? v?.name ?? v?.label ?? "").trim()
+        if (id != null && name) variantName[String(id)] = name
+      })
       setSpecOptions(
-        (rows || [])
-          .map((r) => ({
-            id: String(r.id),
-            label: String(r.prod_name || r.name || r.spec_name || "").trim(),
-          }))
+        rows
+          .map((r) => {
+            const base = String(r.prod_name || r.name || r.spec_name || "").trim()
+            const closed = isClosed(r)
+            const variant = closed && r.variant_id != null ? variantName[String(r.variant_id)] : ""
+            return {
+              id: String(r.id),
+              closed,
+              label: closed && base ? `${base}${variant ? ` (${variant})` : ""} (ปิดใช้งาน)` : base,
+            }
+          })
           .filter((o) => o.id && o.label)
       )
     } catch (err) {
@@ -839,7 +861,7 @@ function Documents() {
     } finally {
       setLoadingSpecs(false)
     }
-  }, [])
+  }, [includeInactive])
 
   useEffect(() => { loadSpecs() }, [loadSpecs])
 
@@ -1022,6 +1044,8 @@ function Documents() {
     if (wants("speciesLike") && String(filters.speciesLike || "").trim()) p.set("species_like", String(filters.speciesLike).trim())
     // หลายค่า = ซ้ำ key (spec_id=6&spec_id=5) — comma list ได้ 422
     if (wants("specIds")) for (const n of parseCsvInts(filters.specIds)) p.append("spec_id", String(n))
+    // P08/P12/P19: เอาสเปคที่ปิดใช้งานมาเป็นแถวด้วย (ชื่อ "… [ปิดใช้งาน]") — ค่าเริ่มต้นไม่ส่ง = เฉพาะ ACTIVE
+    if (wants("includeInactive") && filters.includeInactive) p.set("include_inactive", "true")
 
     if (wants("memberId") && String(filters.memberId || "").trim()) {
       const v = String(filters.memberId).trim()
@@ -1169,6 +1193,8 @@ function Documents() {
       asOf: todayIso(),
       businessId: "",
       splitBusiness: false,
+
+      includeInactive: false, // แสดงสเปคที่ปิดใช้งาน (PR 127)
     })
 
   /** ---------- UI helpers ---------- */
@@ -1550,6 +1576,30 @@ function Documents() {
               </div>
             )}
             {hasSpecs && <FormSpecMulti note={report.specNote} />}
+            {(opt.includes("includeInactive") || opt.includes("showClosedSpecs")) && (
+              <label className="flex min-h-touch cursor-pointer items-center gap-3 self-end text-sm text-slate-700 md:min-h-[46px] md:col-span-3 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 cursor-pointer accent-indigo-600"
+                  checked={includeInactive}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    setFilters((p) => {
+                      if (on) return { ...p, includeInactive: true }
+                      // ปิดตัวเลือก → เอาสเปคที่ปิดใช้งานออกจากรายการที่เลือกไว้ (ไม่อยู่ในรายการแล้ว)
+                      const closedIds = new Set(specOptions.filter((o) => o.closed).map((o) => String(o.id)))
+                      return {
+                        ...p,
+                        includeInactive: false,
+                        specId: closedIds.has(String(p.specId)) ? "" : p.specId,
+                        specIds: parseCsvInts(p.specIds).filter((id) => !closedIds.has(String(id))).join(","),
+                      }
+                    })
+                  }}
+                />
+                <span className="min-w-0">แสดงสเปคที่ปิดใช้งาน{opt.includes("includeInactive") ? <span className="text-gray-500 dark:text-gray-400"> (รายงานจะมีแถวของสเปคที่ปิดแล้วด้วย)</span> : null}</span>
+              </label>
+            )}
             {report.memberSearch ? (
               <div className="md:col-span-3">
                 <label htmlFor="report-member" className={labelCls}>

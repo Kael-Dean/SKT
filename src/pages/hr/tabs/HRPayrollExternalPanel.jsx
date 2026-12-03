@@ -272,6 +272,7 @@ const DesktopRow = memo(function DesktopRow({
         </span>
         {others && <span className={cx("mt-1 block tabular-nums", mutedCls)}>{others}</span>}
       </th>
+      <td className="px-2 py-2 align-top text-gray-700 dark:text-gray-300"><span className="inline-block break-words py-1.5">{row.branch_name || "—"}</span></td>
       {layout.map((col) => {
         if (col.type === "note") {
           const on = noteIsOn(col, value)
@@ -329,7 +330,10 @@ const PhoneCard = memo(function PhoneCard({
   return (
     <li className={cx(cardCls, "p-4", dirty && "!bg-indigo-50/60 dark:!bg-indigo-500/[.08]")}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-        <p className="min-w-0 break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</p>
+        <div className="min-w-0">
+          <p className="break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(row)}</p>
+          {row.branch_name && <p className={mutedCls}>{row.branch_name}</p>}
+        </div>
         <KeyedBadge row={row} />
       </div>
       {others && <p className={cx("mt-1 tabular-nums", mutedCls)}>{others}</p>}
@@ -740,6 +744,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
     confirming: confirming === row.employee_id, coopPart: coopById.get(row.employee_id), ...rowProps,
   })
   const nameWidth = 22
+  const branchWidth = 12
   const weight = layout.reduce((s, c) => s + c.w, 0)
   const footFigure = (col, totals) => {
     if (col.type === "amount") return col.key === "extra_leave_override" ? "" : moneyFromCents(totals[col.key])
@@ -893,15 +898,17 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
               {heading}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[54rem] table-fixed text-sm">
+              <table className="w-full min-w-[62rem] table-fixed text-sm">
                 <caption className="sr-only">{caps.monthly ? viewLabel : "รายการหักภายนอก"} {g.name} งวด {label}</caption>
                 <colgroup>
                   <col style={{ width: `${nameWidth}%` }} />
-                  {layout.map((c) => <col key={c.id} style={{ width: `${((100 - nameWidth) * c.w) / weight}%` }} />)}
+                  <col style={{ width: `${branchWidth}%` }} />
+                  {layout.map((c) => <col key={c.id} style={{ width: `${((100 - nameWidth - branchWidth) * c.w) / weight}%` }} />)}
                 </colgroup>
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                     <NameHeaderCell nf={nameNf} label="เจ้าหน้าที่" />
+                    <th scope="col" className="px-2 py-2.5 text-left align-bottom text-xs font-semibold text-gray-600 dark:text-gray-400">สาขา</th>
                     {layout.map((c) => (
                       <th key={c.id} scope="col" className={cx("px-2 py-2.5 align-bottom text-xs font-semibold text-gray-600 last:pr-3 dark:text-gray-400", c.type === "note" ? "text-left" : "text-right")}>
                         {c.short || <span className="sr-only">{c.label}</span>}
@@ -916,6 +923,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {g.all.length} คน</th>
+                    <td />
                     {layout.map((c) => (
                       <td key={c.id} className="px-2 py-2.5 text-right tabular-nums text-gray-900 last:pr-3 dark:text-gray-100">{footFigure(c, g.totals)}</td>
                     ))}

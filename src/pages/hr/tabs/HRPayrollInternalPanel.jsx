@@ -273,15 +273,17 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
             </h3>
           </div>
           <div className="overflow-x-auto">
-            <table className={cx("w-full table-fixed text-sm", overview ? "min-w-[64rem]" : "min-w-[34rem]")}>
+            <table className={cx("w-full table-fixed text-sm", overview ? "min-w-[70rem]" : "min-w-[40rem]")}>
               <caption className="sr-only">{overview ? "รายการหักทั้งหมด" : type.label} {branch} งวด {label}</caption>
               <colgroup>
-                <col style={{ width: overview ? "18%" : "36%" }} />
+                <col style={{ width: overview ? "15%" : "28%" }} />
+                <col style={{ width: overview ? "9%" : "14%" }} />
                 {overview ? <>{overviewCols.map((c) => <col key={c.key} />)}<col /></> : <><col style={{ width: "20%" }} /><col style={{ width: "24%" }} /><col style={{ width: "20%" }} /></>}
               </colgroup>
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50 dark:border-line dark:bg-white/[.03]">
                   <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">เจ้าหน้าที่</th>
+                  <th scope="col" className="px-2 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">สาขา</th>
                   {overview ? (
                     <>
                       {overviewCols.map((c) => <th key={c.key} scope="col" className="px-2 py-2.5 text-right align-bottom text-xs font-semibold text-gray-600 dark:text-gray-400">{c.label}</th>)}
@@ -307,6 +309,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
                       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
                         <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(r)}</span>
                       </th>
+                      <td className="px-2 py-2 align-top text-gray-700 dark:text-gray-300"><span className="inline-block break-words py-1.5">{r.branch_name || "—"}</span></td>
                       {overview ? (
                         <>
                           {overviewCols.map((c) => <td key={c.key} className="px-2 py-2 text-right align-top tabular-nums text-gray-700 dark:text-gray-300">{toNum(r[c.key]) ? money(r[c.key]) : "—"}</td>)}
@@ -348,6 +351,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
               <tfoot>
                 <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                   <th scope="row" className="px-3 py-2.5 text-left text-gray-700 dark:text-gray-300">รวม {list.length} คน</th>
+                  <td />
                   {overview ? (
                     <>
                       {overviewCols.map((c) => <td key={c.key} className="px-2 py-2.5 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(list, c.key))}</td>)}

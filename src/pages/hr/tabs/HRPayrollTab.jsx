@@ -32,6 +32,7 @@ import {
 import { cx, baseField, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
 import SelectDropdown from "../../../components/SelectDropdown"
 import PayrollEmployeeField from "../../../components/hr/PayrollEmployeeField"
+import GenerateSelectedSheet from "../../../components/hr/GenerateSelectedSheet"
 import {
   Badge, ConfirmDialog, DataList, EmptyState, ErrorState, Sheet, Skeleton, SkeletonTableRows, Tabs, panelId, tabId, toast,
 } from "../../../components/ui"
@@ -100,13 +101,6 @@ const splitMonth = (v) => { const [y, m] = v.split("-"); return { year: Number(y
 
 /** ปุ่มขั้นงวด — ข้อความยืนยันทั้งหมดอยู่ที่นี่ที่เดียว */
 const ACTIONS = {
-  bulk: {
-    path: () => "/hr/payroll/generate-bulk",
-    body: ({ year, month }) => ({ month, year }),
-    title: (l) => `สร้างเงินเดือนทั้งหมด ${l}`,
-    description: "คำนวณเงินเดือนของเจ้าหน้าที่ที่ยังปฏิบัติงานทุกคนในเดือนนี้จากข้อมูลและการตั้งค่าปัจจุบัน",
-    confirmLabel: "สร้างทั้งหมด", loadingLabel: "กำลังสร้าง…", success: "สร้างเงินเดือนทั้งหมดแล้ว",
-  },
   recalc: {
     path: ({ year, month }) => `/hr/payroll/periods/${year}/${month}/recalculate`,
     title: (l) => `คำนวณเงินเดือน ${l} ใหม่ทั้งงวด`,
@@ -437,6 +431,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const [actionErr, setActionErr] = useState("")
   const [returning, setReturning] = useState(null)
   const [genOpen, setGenOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [shortfallOpen, setShortfallOpen] = useState(false)
   const [detail, setDetail] = useState(null)
   const [downloading, setDownloading] = useState(null)
@@ -599,7 +594,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       const skip = skippedFrom(res)
       if (skip.length) toast.warning(a.success, { description: `${monthLabel} · ข้าม ${skip.length} คน ดูรายชื่อใต้การ์ดงวด` })
       else toast.success(a.success, { description: n != null ? `${monthLabel} · ${n} รายการ` : monthLabel })
-      if (action === "bulk" || action === "recalc") setSkipped(skip)
+      if (action === "recalc") setSkipped(skip)
       setAction(null)
       refresh()
       onPeriodChanged?.()
@@ -740,7 +735,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         perms={perms}
         daily={daily}
         hasImport={importSupport.coop || importSupport.slf}
-        onAction={(k) => { setActionErr(""); setAction(k) }}
+        onAction={(k) => { if (k === "bulk") { setBulkOpen(true); return } setActionErr(""); setAction(k) }}
         onReturn={() => setReturning(ym)}
         onGenerateOne={() => setGenOpen(true)}
         onDaysWorked={() => setDaysOpen(true)}
@@ -950,6 +945,22 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         onCancel={() => setAction(null)}
       />
 
+      <GenerateSelectedSheet
+        open={bulkOpen}
+        monthLabel={monthLabel}
+        ym={ym}
+        rows={tableRows.filter((r) => r._pending)}
+        bulkAll={!people}
+        onClose={() => setBulkOpen(false)}
+        onDone={({ response, skipped: list, created }) => {
+          const skip = list ? skippedFrom({ errors: list }) : skippedFrom(response)
+          if (skip.length) toast.warning("สร้างเงินเดือนแล้ว", { description: `${monthLabel} · ข้าม ${skip.length} คน ดูรายชื่อใต้การ์ดงวด` })
+          else toast.success("สร้างเงินเดือนแล้ว", { description: created != null ? `${monthLabel} · ${created} รายการ` : monthLabel })
+          setSkipped(skip)
+          refresh()
+          onPeriodChanged?.()
+        }}
+      />
       <GenerateOneSheet open={genOpen} ym={ym} rows={loading ? [] : payrolls} onClose={() => setGenOpen(false)} onDone={refresh} />
       {perms.daysWorked && (
         <DaysWorkedSheet

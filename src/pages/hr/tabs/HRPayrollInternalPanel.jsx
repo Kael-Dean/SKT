@@ -12,6 +12,7 @@ import { Info } from "lucide-react"
 import { apiAuth } from "../../../lib/api"
 import { useCan } from "../../../lib/permissions"
 import { DEDUCTION_LINES, INTERNAL_DEDUCTION_LINES, fmtPayMonth, money, overrideMap, periodLabel, toNum, totalDeductions } from "../../../lib/payroll"
+import { amountCents, externalCaps, externalChangedKeys, externalEntry, externalErrors, externalFormFrom } from "../../../lib/payrollExternal"
 import { cardCls, cellInput, cx, baseField, labelCls, neutralBtnCls, segmentedCls, segmentedItemActiveCls, segmentedItemCls } from "../../../lib/styles"
 import { Badge, ConfirmDialog, EmptyState, ErrorState, SkeletonCard, StickyActionBar, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
@@ -24,6 +25,9 @@ const AMOUNT = /^(\d+(\.\d{0,2})?|\.\d{1,2})$/
 const mutedCls = "text-xs text-gray-500 dark:text-gray-400"
 const inputCls = cx(cellInput, "!py-1.5 tabular-nums")
 const fieldCls = cx(baseField, "!rounded-lg !px-3 !py-2 md:!text-sm min-h-11 md:pointer-fine:min-h-0")
+
+// คอลัมน์ในภาพรวม → ช่องของ /hr/payroll/external (เงินกู้ชมรมไม่อยู่ในภาพรวม)
+const EXT_OF = { deduct_slf: "slf", deduct_coop: "coop", deduct_work_guarantee: "work_guarantee", deduct_other: "other" }
 
 const str = (v) => (v == null ? "" : String(Number(v)))
 
@@ -53,6 +57,26 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
   const [query, setQuery] = useState("")
   const [confirmReset, setConfirmReset] = useState(false)
   const root = useRef(null)
+  const overview = kind === "all"
+  // ภาพรวม: รายการหักภายนอก (กยศ./สหกรณ์/ค้ำประกัน/อื่นๆ) แก้ได้ผ่าน /hr/payroll/external — โหลดแยกจากแถวเงินเดือน
+  const [extRows, setExtRows] = useState([])
+  const [extForm, setExtForm] = useState({})
+  const [extErrors, setExtErrors] = useState({})
+  const caps = useMemo(() => externalCaps(extRows), [extRows])
+  const loadExt = useCallback(() => {
+    if (!overview) return
+    apiAuth(`/hr/payroll/external/${ym.year}/${ym.month}`)
+      .then((d) => {
+        const list = rowsOf(d)
+        const c = externalCaps(list)
+        setExtRows(list)
+        setExtForm(Object.fromEntries(list.map((r) => [r.employee_id, externalFormFrom(r, c)])))
+        setExtErrors({})
+      })
+      .catch(() => { setExtRows([]); setExtForm({}) }) // ไม่มีสิทธิ์/backend ยังไม่รองรับ = แสดงอ่านอย่างเดียว
+  }, [overview, ym.year, ym.month])
+  useEffect(() => { loadExt() }, [loadExt])
+  const extById = useMemo(() => new Map(extRows.map((r) => [String(r.employee_id), r])), [extRows])
 
   const load = useCallback(() => {
     setLoading(true)
@@ -72,7 +96,9 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
   useEffect(() => { load() }, [load])
 
   const status = period?.status ?? "draft"
-  const editable = kind === "in" && canAdjust && periodReady && status === "draft" && !forbidden
+  const editable = canAdjust && periodReady && status === "draft" && !forbidden
+  const extEditable = overview && can("hr.payroll.generate") && periodReady && status === "draft" && !forbidden && extRows.length > 0
+  const anyEditable = editable || extEditable
 
   // แถวที่ยอดที่พิมพ์ต่างจากยอดในระบบ (ทุกชนิด — ข้ามแท็บชนิดแล้วไม่หาย)
   const edits = useMemo(() => {
@@ -90,7 +116,17 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
     }
     return byRow
   }, [rows, form])
-  const dirtyCount = edits.size
+  const extDirtyRows = useMemo(
+    () => (extEditable ? extRows.filter((r) => externalChangedKeys(r, extForm[r.employee_id], caps).length > 0) : []),
+    [extEditable, extRows, extForm, caps],
+  )
+  // นับเป็น "คน" — คนเดียวแก้ทั้งภายในและภายนอกนับครั้งเดียว
+  const dirtyIds = useMemo(() => {
+    const ids = new Set(extDirtyRows.map((r) => String(r.employee_id)))
+    for (const { row } of edits.values()) ids.add(String(row.user_id ?? row.employee_id))
+    return ids
+  }, [edits, extDirtyRows])
+  const dirtyCount = dirtyIds.size
 
   useEffect(() => {
     if (loading) return
@@ -102,9 +138,11 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
     drafts.delete(draftKey)
     setForm({})
     setErrors({})
+    setExtErrors({})
+    setExtForm(Object.fromEntries(extRows.map((r) => [r.employee_id, externalFormFrom(r, caps)])))
     setReason("")
     setMsg(null)
-  }, [draftKey])
+  }, [draftKey, extRows, caps])
 
   useEffect(() => {
     if (!guardRef) return undefined
@@ -159,6 +197,21 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
     if (next) { next.focus(); next.select() }
   }
 
+  const onExtCell = (id, key, v) => {
+    setExtForm((p) => ({ ...p, [id]: { ...p[id], [key]: v } }))
+    setMsg(null)
+    setExtErrors((e) => {
+      if (!e[id]) return e
+      const rest = { ...e[id] }
+      delete rest[key]
+      if (key === "other") delete rest.other_note
+      const next = { ...e }
+      if (Object.keys(rest).length) next[id] = rest
+      else delete next[id]
+      return next
+    })
+  }
+
   const save = async () => {
     const errs = {}
     for (const { row, fields } of edits.values()) {
@@ -166,9 +219,18 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
         if (text !== "" && !AMOUNT.test(text)) errs[`${row.id}:${k}`] = "กรอกตัวเลขตั้งแต่ 0 ขึ้นไป (ทศนิยมไม่เกิน 2 ตำแหน่ง)"
       }
     }
-    if (!reason.trim()) errs.reason = "ระบุเหตุผลของการปรับรายการ"
+    if (edits.size > 0 && !reason.trim()) errs.reason = "ระบุเหตุผลของการปรับรายการ"
+    const extErrs = {}
+    const entries = []
+    for (const r of extDirtyRows) {
+      const f = extForm[r.employee_id]
+      const e = externalErrors(f, caps)
+      if (Object.keys(e).length) extErrs[r.employee_id] = e
+      else entries.push(externalEntry(r, f, caps))
+    }
     setErrors(errs)
-    if (Object.keys(errs).length) {
+    setExtErrors(extErrs)
+    if (Object.keys(errs).length || Object.keys(extErrs).length) {
       setMsg({ tone: "warning", text: "ตรวจช่องที่มีข้อความสีแดงก่อนบันทึก" })
       return
     }
@@ -177,7 +239,18 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
     let ok = 0
     const done = new Set()
     const failed = []
-    for (const { row, fields } of edits.values()) {
+    let blocked = false
+    if (entries.length) {
+      try {
+        await apiAuth(`/hr/payroll/external/${ym.year}/${ym.month}`, { method: "PUT", body: { entries } })
+        ok += entries.length
+        loadExt()
+      } catch (err) {
+        failed.push(`รายการหักภายนอก: ${err.message || "บันทึกไม่สำเร็จ"}`)
+        if (err.status === 409) blocked = true
+      }
+    }
+    for (const { row, fields } of blocked ? [] : edits.values()) {
       const body = { reason: reason.trim() }
       for (const [k, text] of Object.entries(fields)) body[k] = text === "" ? 0 : Number(text)
       try {
@@ -190,7 +263,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
       }
     }
     setSaving(false)
-    if (ok) toast.success(`ปรับรายการ ${ok} คนแล้ว`, { description: `งวด ${label} · ยอดสุทธิปรับตามแล้ว` })
+    if (ok) toast.success(`บันทึกรายการ ${ok} คนแล้ว`, { description: `งวด ${label} · ยอดสุทธิปรับตามแล้ว` })
     // เก็บเฉพาะช่องของคนที่บันทึกไม่สำเร็จ (ล้างของคนที่สำเร็จแล้ว)
     setForm((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !done.has(k.split(":")[0]))))
     if (failed.length) setMsg({ tone: "error", text: failed.slice(0, 3).join(" · ") + (failed.length > 3 ? ` และอีก ${failed.length - 3} คน` : "") })
@@ -212,14 +285,72 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
   }
 
   const type = INTERNAL_TYPES.find((t) => t.key === field) ?? INTERNAL_TYPES[0]
-  const overview = kind === "all"
   // ภาพรวม: ภายใน 5 + ภายนอก (ไม่รวมเงินกู้ชมรมที่เรียกเก็บหลังจ่าย) + รวมหัก
   const overviewCols = DEDUCTION_LINES.filter((l) => l.key !== "deduct_club_loan" && l.key !== "deduct_extra_leave" && l.key !== "deduct_suspension")
-  const notice = !overview && !editable
+  const notice = !anyEditable
     ? (!canAdjust ? "ดูได้อย่างเดียว — ฝ่ายบุคคลเป็นผู้ปรับรายการ" : `งวด ${label} อยู่ในขั้น "${periodLabel(period ?? { status })}" — ดูได้อย่างเดียว`)
     : null
 
   const sum = (list, key) => list.reduce((s, r) => s + toNum(r[key]), 0)
+
+  // ช่องของภาพรวม: ภายในแก้ผ่าน PATCH (form) · ภายนอกแก้ผ่าน PUT external (extForm) · ไม่มีสิทธิ์/ไม่รองรับ = อ่านอย่างเดียว
+  const renderOverviewCell = (r, c) => {
+    const errCls = "!border-red-500 dark:!border-red-400"
+    const errMsg = (m) => <span className="mt-1 block text-left text-xs font-medium text-red-600 dark:text-red-400">{m}</span>
+    if (editable && INTERNAL_TYPES.some((t) => t.key === c.key)) {
+      const k = `${r.id}:${c.key}`
+      return (
+        <>
+          <input
+            type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
+            data-col={c.key} disabled={saving}
+            value={form[k] ?? str(r[c.key])}
+            onChange={(e) => onCell(r.id, c.key, e.target.value)}
+            onKeyDown={(e) => onNav(e, c.key)}
+            aria-label={`${c.label} ของ ${nameOf(r)}`}
+            aria-invalid={errors[k] ? true : undefined}
+            className={cx(inputCls, "text-right", errors[k] && errCls)}
+          />
+          {errors[k] && errMsg("กรอกตัวเลข ≥ 0")}
+        </>
+      )
+    }
+    const ek = EXT_OF[c.key]
+    const er = ek ? extById.get(String(r.user_id ?? r.employee_id)) : null
+    if (extEditable && er && (ek !== "work_guarantee" || caps.monthly)) {
+      const f = extForm[er.employee_id] ?? {}
+      const e = extErrors[er.employee_id] ?? {}
+      return (
+        <>
+          <input
+            type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
+            data-col={c.key} disabled={saving} placeholder="—"
+            value={f[ek] ?? ""}
+            onChange={(ev) => onExtCell(er.employee_id, ek, ev.target.value)}
+            onKeyDown={(ev) => onNav(ev, c.key)}
+            aria-label={`${c.label} ของ ${nameOf(r)}`}
+            aria-invalid={e[ek] ? true : undefined}
+            className={cx(inputCls, "text-right", e[ek] && errCls)}
+          />
+          {e[ek] && errMsg(e[ek])}
+          {ek === "other" && amountCents(f.other) > 0 && (
+            <>
+              <input
+                type="text" autoComplete="off" maxLength={200} disabled={saving}
+                value={f.other_note ?? ""} placeholder="รายละเอียด"
+                onChange={(ev) => onExtCell(er.employee_id, "other_note", ev.target.value)}
+                aria-label={`รายละเอียดรายการหักอื่นๆ ของ ${nameOf(r)}`}
+                aria-invalid={e.other_note ? true : undefined}
+                className={cx(inputCls, "mt-1 !text-left", e.other_note && errCls)}
+              />
+              {e.other_note && errMsg(e.other_note)}
+            </>
+          )}
+        </>
+      )
+    }
+    return <span className="inline-block py-1.5">{toNum(r[c.key]) ? money(r[c.key]) : "—"}</span>
+  }
 
   return (
     <div ref={root} className="space-y-4">
@@ -266,7 +397,11 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
           <p className={mutedCls}>ระบบคำนวณยอดให้เอง — ที่แก้ด้วยมือจะคงอยู่แม้คำนวณงวดใหม่ และต้องระบุเหตุผล</p>
         </div>
       )}
-      {overview && <p className={mutedCls}>ภาพรวมรายการหักทั้งหมดของงวด (ดูอย่างเดียว) — แก้ยอดที่ "รายการหักภายนอก" หรือ "รายการหักภายใน"</p>}
+      {overview && (
+        <p className={mutedCls}>
+          ภาพรวมรายการหักทั้งหมดของงวด{anyEditable ? " — แก้ยอดในตารางนี้ได้เลย (ต้องระบุเหตุผลเมื่อแก้รายการหักภายใน · อื่นๆ ต้องระบุรายละเอียด)" : " (ดูอย่างเดียว)"}
+        </p>
+      )}
 
       {groups.length === 0 && <EmptyState title="ไม่พบรายชื่อตามตัวกรอง" description="ล้างตัวกรองเพื่อดูรายชื่อทั้งหมด" action={<button type="button" onClick={() => { setQuery(""); bf.setBranch("") }} className={neutralBtnCls}>ล้างตัวกรอง</button>} />}
 
@@ -278,7 +413,7 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
             </h3>
           </div>
           <div className="overflow-x-auto">
-            <table className={cx("w-full table-fixed text-sm", overview ? "min-w-[70rem]" : "min-w-[40rem]")}>
+            <table className={cx("w-full table-fixed text-sm", overview ? (anyEditable ? "min-w-[84rem]" : "min-w-[70rem]") : "min-w-[40rem]")}>
               <caption className="sr-only">{overview ? "รายการหักทั้งหมด" : type.label} {branch} งวด {label}</caption>
               <colgroup>
                 <col style={{ width: overview ? "15%" : "28%" }} />
@@ -308,16 +443,16 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
                   const key = `${r.id}:${field}`
                   const ov = overrideMap(r.overrides)[field]
                   const typed = form[key]
-                  const dirty = edits.get(r.id)?.fields[field] !== undefined
+                  const dirty = overview ? dirtyIds.has(String(r.user_id ?? r.employee_id)) : edits.get(r.id)?.fields[field] !== undefined
                   return (
-                    <tr key={r.id} className={cx("divide-x divide-gray-200 dark:divide-line", !overview && dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
+                    <tr key={r.id} className={cx("divide-x divide-gray-200 dark:divide-line", dirty && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
                       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
                         <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{nameOf(r)}</span>
                       </th>
                       <td className="px-2 py-2 align-top text-gray-700 dark:text-gray-300"><span className="inline-block break-words py-1.5">{r.branch_name || "—"}</span></td>
                       {overview ? (
                         <>
-                          {overviewCols.map((c) => <td key={c.key} className="px-2 py-2 text-right align-top tabular-nums text-gray-700 dark:text-gray-300">{toNum(r[c.key]) ? money(r[c.key]) : "—"}</td>)}
+                          {overviewCols.map((c) => <td key={c.key} className="px-2 py-2 text-right align-top tabular-nums text-gray-700 dark:text-gray-300">{renderOverviewCell(r, c)}</td>)}
                           <td className="px-2 py-2 text-right align-top font-semibold tabular-nums text-gray-900 last:pr-3 dark:text-gray-100">{money(totalDeductions(r))}</td>
                         </>
                       ) : (
@@ -376,13 +511,13 @@ export default function HRPayrollInternalPanel({ ym, kind, guardRef, onOpenMonth
         </section>
       ))}
 
-      {editable && (
+      {anyEditable && (
         <StickyActionBar
           className="md:sticky md:bottom-3 md:z-20 md:rounded-2xl md:bg-white md:px-4 md:py-3 md:shadow-md md:ring-1 md:ring-gray-200/70 md:dark:bg-raised md:dark:shadow-none md:dark:ring-line"
           summary={
             <div className="space-y-2">
               <p className="text-sm text-gray-600 dark:text-gray-400" aria-live="polite">{dirtyCount ? `แก้ไข ${dirtyCount} คน ยังไม่บันทึก` : "ยังไม่มีการแก้ไข"}</p>
-              {dirtyCount > 0 && (
+              {edits.size > 0 && (
                 <div>
                   <label htmlFor="internal-reason" className={cx(labelCls, "!mb-1 !text-xs")}>เหตุผลของการปรับรายการ (ใช้กับทุกคนที่แก้)</label>
                   <input

@@ -26,7 +26,7 @@ import { saveBlob } from "../../../lib/files"
 import { useCan } from "../../../lib/permissions"
 import { useIsPhone } from "../../../hooks/useMediaQuery"
 import {
-  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtWorkDays, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
+  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
   periodWaitingOn, skippedFrom, toNum, totalDeductions,
 } from "../../../lib/payroll"
 import { cx, baseField, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
@@ -38,6 +38,7 @@ import {
 import PayPeriodStepper from "../../../components/hr/PayPeriodStepper"
 import ReturnPeriodSheet from "../../../components/hr/ReturnPeriodSheet"
 import DaysWorkedSheet from "../../../components/hr/DaysWorkedSheet"
+import InlineDaysCell from "../../../components/hr/InlineDaysCell"
 import StatusMsg from "../../../components/hr/StatusMsg"
 import HRPayrollPayoutSheet from "./HRPayrollPayoutSheet"
 import { EstimatedChip } from "../../../components/hr/PayslipEstimated"
@@ -610,6 +611,20 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     }
   }
 
+  // แก้จำนวนวันของลูกจ้างรายวันคนเดียวในตารางเลย (PUT days-worked) — งวดร่างเท่านั้น
+  const canEditDays = isDraft && perms.daysWorked
+  const saveDays = async (p, days) => {
+    const res = await apiAuth(`/hr/payroll/days-worked/${ym.year}/${ym.month}`, {
+      method: "PUT", body: { entries: [{ employee_id: p.user_id, days }] },
+    })
+    const list = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : []
+    if (list.length) summarizeDaily(list)
+    else fetchDaily()
+    setPayrolls((rows) => rows.map((r) => (String(r.user_id ?? r.employee_id) === String(p.user_id) ? { ...r, days_worked: days } : r)))
+    if (p._pending) toast.success("บันทึกจำนวนวันแล้ว", { description: p.employee_name })
+    else toast.success("บันทึกจำนวนวันแล้ว", { description: `${p.employee_name} · กด "คำนวณใหม่" เพื่อให้ยอดเงินเดือนตามจำนวนวันใหม่` })
+  }
+
   const downloadPayslip = async (id) => {
     setDownloading(id)
     try {
@@ -792,7 +807,12 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
           )}
           fields={[
             { label: "ประเภท", value: (p) => (isDailyRow(p) ? EMP_TYPE_DAILY : EMP_TYPE_REGULAR) },
-            { label: "วันทำงาน", value: (p) => (isDailyRow(p) ? `${fmtWorkDays(p.days_worked)} วัน` : "—"), align: "right" },
+            {
+              label: "วันทำงาน", align: "right",
+              value: (p) => (isDailyRow(p)
+                ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
+                : "—"),
+            },
             { label: "รายได้รวม", value: (p) => money(gross(p)), align: "right" },
             { label: "รายการหัก", value: (p) => (ded(p) == null ? "—" : money(ded(p))), align: "right" },
             { label: "สุทธิ", value: (p) => money(netOf(p)), align: "right", emphasis: true, span: 2 },
@@ -862,7 +882,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                         : EMP_TYPE_REGULAR}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
-                      {isDailyRow(p) ? (p.days_worked == null ? <span className="text-xs text-amber-700 dark:text-amber-300">ยังไม่บันทึก</span> : <>{fmtWorkDays(p.days_worked)} <span className="text-xs text-gray-500 dark:text-gray-400">วัน</span></>) : <span className="text-gray-400 dark:text-gray-500">—</span>}
+                      {isDailyRow(p)
+                        ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
+                        : <span className="text-gray-400 dark:text-gray-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{money(gross(p))}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{ded(p) == null ? "—" : money(ded(p))}</td>

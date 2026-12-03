@@ -52,11 +52,13 @@ import { keepBackState, useDrill } from "../../../lib/drill"
 import { ActiveFilterChips, FilterSheet, HeaderCell, MobileControls } from "../../../components/hr/EmployeeTable"
 import { enumOptions, isFilterActive, matchFilter } from "../../../components/hr/columnFilters"
 import { sortRows, thaiCollator } from "../../../lib/tableSort"
+import { loadPersonnel } from "../../../components/hr/personnelCache"
+import { employeeName } from "../../../components/hr/positionUtils"
 
 const PAYROLL_COLS = 8
 
 // แถวที่มี days_worked = ลูกจ้างรายวัน (ค่าจ้างรายวัน × วันที่บันทึกในปุ่ม "วันทำงานรายวัน") · ไม่มี = พนักงานประจำ
-const isDailyRow = (p) => p?._pending === true || p?.days_worked != null
+const isDailyRow = (p) => (p?._pending === true && p?._regular !== true) || p?.days_worked != null
 const EMP_TYPE_DAILY = "ลูกจ้างรายวัน"
 const EMP_TYPE_REGULAR = "พนักงานประจำ"
 
@@ -444,6 +446,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const [dailyWage, setDailyWage] = useState(null)
   // รายชื่อลูกจ้างรายวัน + วันทำงานของเดือน (GET days-worked) — ใช้เติมแถวที่ยังไม่สร้างเงินเดือนในตาราง
   const [dailyList, setDailyList] = useState({ ym: "", list: [] })
+  // เจ้าหน้าที่ที่ยังปฏิบัติงานทั้งหมด + ชื่อสาขา — เติมแถวพนักงานประจำที่ยังไม่สร้างเงินเดือน (ไม่มีสิทธิ์ดูรายชื่อ/โหลดไม่ได้ = ไม่เติม)
+  const [people, setPeople] = useState(null)
+  const [branchNames, setBranchNames] = useState(null)
   // ข้อความ 403 จาก backend — เดือนนี้ยังไม่ผ่านการตรวจขั้นแรก (ผช.ผจก./หัวหน้าฝ่ายบัญชี)
   const [notVisible, setNotVisible] = useState("")
   // กันคำตอบของเดือนก่อนมาทับเดือนที่เพิ่งเลือก
@@ -463,16 +468,30 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   }, [])
   // ตาราง = รายการเงินเดือนที่สร้างแล้ว + ลูกจ้างรายวันที่ยังไม่มีรายการ (แสดงวันทำงานรอไว้ก่อนสร้าง)
   const tableRows = useMemo(() => {
-    if (dailyList.ym !== filterMonth || dailyList.list.length === 0) return payrolls
     const have = new Set(payrolls.map((p) => String(p.user_id ?? p.employee_id)))
-    const pending = dailyList.list
+    const dailyIds = new Set()
+    const dailyNow = dailyList.ym === filterMonth ? dailyList.list : []
+    const pending = dailyNow
       .filter((r) => r?.employee_id != null && !have.has(String(r.employee_id)))
       .map((r) => ({
         id: `daily-${r.employee_id}`, _pending: true, user_id: r.employee_id,
         employee_name: r.employee_name, branch_name: r.branch_name, days_worked: r.days ?? null,
       }))
+    for (const r of pending) dailyIds.add(String(r.user_id))
+    for (const r of dailyNow) if (r?.employee_id != null) dailyIds.add(String(r.employee_id))
+    // พนักงานประจำที่ยังไม่มีรายการเงินเดือน (ไม่ใช่รายวัน) — ต้องรอรายชื่อรายวันก่อน กันแถวรายวันโผล่เป็นพนักงานประจำ
+    if (people && (daily != null || !perms.daysWorked) && !loading) {
+      for (const e of people) {
+        const key = String(e.id)
+        if (have.has(key) || dailyIds.has(key)) continue
+        pending.push({
+          id: `emp-${key}`, _pending: true, _regular: true, user_id: e.id,
+          employee_name: employeeName(e), branch_name: branchNames?.get(String(e.branch_location)) ?? null, days_worked: null,
+        })
+      }
+    }
     return pending.length ? [...payrolls, ...pending] : payrolls
-  }, [payrolls, dailyList, filterMonth])
+  }, [payrolls, dailyList, filterMonth, people, branchNames, daily, loading, perms.daysWorked])
   const filterOptions = useMemo(
     () => ({ branch: enumOptions(PAY_COL.branch, tableRows), empType: enumOptions(PAY_COL.empType, tableRows) }),
     [tableRows],
@@ -551,6 +570,17 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       .catch(() => {})
     return () => { alive = false }
   }, [canSettings, perms.daysWorked])
+
+  const canList = can("hr.employees.list")
+  useEffect(() => {
+    if (!canList) return
+    let alive = true
+    loadPersonnel().then((d) => { if (alive) setPeople(d) }).catch(() => {})
+    apiAuth("/order/branch/search")
+      .then((d) => { if (alive && Array.isArray(d)) setBranchNames(new Map(d.map((b) => [String(b.id), b.branch_name]))) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [canList])
 
   const status = period?.status ?? "draft"
   const isDraft = status === "draft"
@@ -856,7 +886,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" colSpan={4} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
-                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดเงินไม่รวมรายวันที่ยังไม่สร้าง)</span>}
+                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดเงินไม่รวมคนที่ยังไม่สร้างเงินเดือน)</span>}
                       {filtering && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ตามตัวกรอง)</span>}
                     </th>
                     <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(gross))}</td>

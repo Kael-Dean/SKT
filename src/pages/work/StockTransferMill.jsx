@@ -24,6 +24,12 @@ const toInt = (v) => {
 const nf = (n) =>
   new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(isFinite(n) ? Number(n) : 0)
 
+/** ราคา/มูลค่า (บาท) 2 ตำแหน่ง — ไม่มีค่า = "—" */
+const baht = (v) =>
+  v == null || v === "" || !Number.isFinite(Number(v))
+    ? "—"
+    : new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v))
+
 /** ชื่อฟิลด์สั้นสำหรับ toast "กรอกไม่ครบ" (mobile-copy §3.3) */
 const FIELD_LABELS = {
   lot_number: "เลขล็อต",
@@ -503,10 +509,10 @@ function StockTransferMill() {
         })),
       }
 
-      await post("/mill/records", payload)
+      const res = await post("/mill/records", payload) // #129: total_value + lots (มูลค่าต่อล็อต)
 
       toast.success("บันทึกส่งสีแล้ว", {
-        description: `ล็อต ${form.lot_number.trim()} · ${nf(toInt(form.total_weight))} กก. · ${picks.length} คลัง`,
+        description: `ล็อต ${form.lot_number.trim()} · ${nf(toInt(form.total_weight))} กก. · ${picks.length} คลัง${res?.total_value != null ? ` · มูลค่ารวม ${baht(res.total_value)} บาท` : ""}`,
       })
 
       // Reset เฉพาะส่วนสินค้า (คง branch/klang/โหมดทุกคลัง เผื่อดึงต่อ)
@@ -813,7 +819,10 @@ function StockTransferMill() {
                   title={(r) => klangName(r.stock_klang)}
                   subtitle={(r) => branchName(r.stock_branch)}
                   badge={(r) => (picks.some((p) => p.tempstock_id === r.tempstock_id) ? <Badge tone="success">ในล็อต</Badge> : null)}
-                  fields={[{ label: "คงเหลือ", value: (r) => `${nf(r.amount_available ?? 0)} กก.`, align: "right", emphasis: true, span: 2 }]}
+                  fields={[
+                    { label: "คงเหลือ", value: (r) => `${nf(r.amount_available ?? 0)} กก.`, align: "right", emphasis: true },
+                    { label: "ต้นทุน/กก.", value: (r) => (r.unit_cost == null ? "—" : `${baht(r.unit_cost)} บาท`), align: "right" },
+                  ]}
                   actions={(r) => (
                     <EligibleActions
                       row={r}
@@ -832,22 +841,23 @@ function StockTransferMill() {
                       <th className="px-3 py-2 font-medium">สาขา</th>
                       <th className="px-3 py-2 font-medium">คลัง</th>
                       <th className="px-3 py-2 text-right font-medium">คงเหลือ (กก.)</th>
+                      <th className="px-3 py-2 text-right font-medium">ต้นทุน/กก. (บาท)</th>
                       <th className="px-3 py-2 w-48 font-medium">ใส่กก.ที่จะใช้</th>
                       <th className="px-3 py-2 w-32 font-medium">เพิ่ม/อัปเดต</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loadingEligible ? (
-                      <SkeletonTableRows rows={5} cols={5} />
+                      <SkeletonTableRows rows={5} cols={6} />
                     ) : eligibleErr ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-4">
+                        <td colSpan={6} className="px-3 py-4">
                           <ErrorState message={eligibleErr} onRetry={fetchEligible} />
                         </td>
                       </tr>
                     ) : eligible.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-2">{eligibleEmpty}</td>
+                        <td colSpan={6} className="px-3 py-2">{eligibleEmpty}</td>
                       </tr>
                     ) : (
                       eligible.map((row) => (
@@ -1056,6 +1066,7 @@ function RowEligible({ row, branchLabel, klangLabel, defaultWeight, onAdd }) {
       <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{branchLabel}</td>
       <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{klangLabel}</td>
       <td className="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-200">{row.amount_available?.toLocaleString()} กก.</td>
+      <td className="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-200">{baht(row.unit_cost)}</td>
       <td className="px-3 py-2">
         <input
           inputMode="numeric"

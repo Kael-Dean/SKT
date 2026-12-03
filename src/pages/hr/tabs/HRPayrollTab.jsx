@@ -651,6 +651,12 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     const vals = shownRows.filter((r) => !r._pending).map(fn)
     return vals.some((v) => v == null) ? null : vals.reduce((s, v) => s + Number(v), 0)
   }
+  // ยอดรวมท้ายตารางรวมค่าจ้างโดยประมาณของรายวันที่ยังไม่สร้างเงินเดือนด้วย (ไม่มีรายการหัก)
+  const estTotal = shownRows.reduce((s, r) => s + (estimateOf(r) ?? 0), 0)
+  const sumWithEst = (fn, addEst) => {
+    const base = sum(fn)
+    return base == null ? null : base + (addEst ? estTotal : 0)
+  }
   const emptyState = (
     <EmptyState
       title="ยังไม่มีรายการเงินเดือน"
@@ -916,12 +922,12 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" colSpan={4} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
-                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดรวมไม่รวมคนที่ยังไม่สร้างเงินเดือน · ≈ คือค่าจ้างโดยประมาณ)</span>}
+                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดรวมนับค่าจ้างโดยประมาณ ≈ ของรายวันที่ยังไม่สร้างเงินเดือนด้วย · พนักงานประจำที่ยังไม่สร้างยังไม่นับ)</span>}
                       {filtering && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ตามตัวกรอง)</span>}
                     </th>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(gross))}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sumWithEst(gross, true))}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(ded))}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(netOf))}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sumWithEst(netOf, true))}</td>
                     <td />
                   </tr>
                 </tfoot>

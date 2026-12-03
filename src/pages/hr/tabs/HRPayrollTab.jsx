@@ -26,7 +26,7 @@ import { saveBlob } from "../../../lib/files"
 import { useCan } from "../../../lib/permissions"
 import { useIsPhone } from "../../../hooks/useMediaQuery"
 import {
-  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
+  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtWorkDays, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
   periodWaitingOn, skippedFrom, toNum, totalDeductions,
 } from "../../../lib/payroll"
 import { cx, baseField, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
@@ -53,12 +53,23 @@ import { ActiveFilterChips, FilterSheet, HeaderCell, MobileControls } from "../.
 import { enumOptions, isFilterActive, matchFilter } from "../../../components/hr/columnFilters"
 import { sortRows, thaiCollator } from "../../../lib/tableSort"
 
-const PAYROLL_COLS = 6
+const PAYROLL_COLS = 8
+
+// แถวที่มี days_worked = ลูกจ้างรายวัน (ค่าจ้างรายวัน × วันที่บันทึกในปุ่ม "วันทำงานรายวัน") · ไม่มี = พนักงานประจำ
+const isDailyRow = (p) => p?.days_worked != null
+const EMP_TYPE_DAILY = "ลูกจ้างรายวัน"
+const EMP_TYPE_REGULAR = "พนักงานประจำ"
 
 // ตัวกรอง/เรียงรายคอลัมน์ — ชุดเดียวกับตารางรายชื่อเจ้าหน้าที่ (HeaderCell → ColumnHeaderMenu)
 const PAY_COLUMNS = [
   { key: "name", label: "เจ้าหน้าที่", type: "text", get: (p) => p.employee_name },
   { key: "branch", label: "สาขา", type: "enum", get: (p) => p.branch_name },
+  {
+    key: "empType", label: "ประเภทพนักงาน", type: "enum",
+    get: (p) => (isDailyRow(p) ? EMP_TYPE_DAILY : EMP_TYPE_REGULAR),
+    enumOrder: (p) => (isDailyRow(p) ? 1 : 0),
+  },
+  { key: "days", label: "วันทำงาน", type: "number", align: "right", get: (p) => (isDailyRow(p) && Number.isFinite(Number(p.days_worked)) ? Number(p.days_worked) : null) },
   { key: "gross", label: "รายได้รวม", type: "number", align: "right", get: (p) => (p.gross_income == null ? null : toNum(p.gross_income)) },
   { key: "ded", label: "รายการหัก", type: "number", align: "right", get: (p) => { const d = totalDeductions(p); return d == null ? null : toNum(d) } },
   { key: "net", label: "สุทธิ", type: "number", align: "right", get: (p) => toNum(netOf(p)) },
@@ -448,7 +459,10 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       return next
     })
   }, [])
-  const filterOptions = useMemo(() => ({ branch: enumOptions(PAY_COL.branch, payrolls) }), [payrolls])
+  const filterOptions = useMemo(
+    () => ({ branch: enumOptions(PAY_COL.branch, payrolls), empType: enumOptions(PAY_COL.empType, payrolls) }),
+    [payrolls],
+  )
   const activeFilters = useMemo(
     () => PAY_COLUMNS.filter((c) => isFilterActive(c.type, filters[c.key])).map((c) => ({ col: c, value: filters[c.key] })),
     [filters],
@@ -731,6 +745,8 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
             </>
           )}
           fields={[
+            { label: "ประเภท", value: (p) => (isDailyRow(p) ? EMP_TYPE_DAILY : EMP_TYPE_REGULAR) },
+            { label: "วันทำงาน", value: (p) => (isDailyRow(p) ? `${fmtWorkDays(p.days_worked)} วัน` : "—"), align: "right" },
             { label: "รายได้รวม", value: (p) => money(gross(p)), align: "right" },
             { label: "รายการหัก", value: (p) => (ded(p) == null ? "—" : money(ded(p))), align: "right" },
             { label: "สุทธิ", value: (p) => money(netOf(p)), align: "right", emphasis: true, span: 2 },
@@ -774,11 +790,11 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                       <button type="button" onClick={() => setDetail(p)} className={cx("group flex items-center gap-1 rounded text-left cursor-pointer", focusRingCls)}>
                         <span>
                           <span className="block font-medium text-gray-900 group-hover:text-indigo-700 dark:text-gray-100 dark:group-hover:text-indigo-300">{p.employee_name}<EstimatedChip record={p} className="ml-2 align-middle" /><ShortfallPaidChip record={p} className="ml-2 align-middle" /></span>
-                          {(!p.branch_name || p.days_worked != null || notKeyed(p)) && (
+                          {(!p.branch_name || notKeyed(p)) && (
                             <span className="block text-xs text-gray-500 dark:text-gray-400">
-                              {[!p.branch_name && `รหัส ${p.user_id}`, p.days_worked != null && `รายวัน ${daysWorkedText(p)}`].filter(Boolean).join(" · ")}
+                              {!p.branch_name && `รหัส ${p.user_id}`}
                               {notKeyed(p) && (
-                                <span className="text-amber-700 dark:text-amber-300">{!p.branch_name || p.days_worked != null ? " · " : ""}ยังไม่บันทึกหักภายนอก</span>
+                                <span className="text-amber-700 dark:text-amber-300">{!p.branch_name ? " · " : ""}ยังไม่บันทึกหักภายนอก</span>
                               )}
                             </span>
                           )}
@@ -787,6 +803,14 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                       </button>
                     </td>
                     <td className="px-3 py-2.5 text-gray-700 dark:text-gray-300">{p.branch_name || <span className="text-gray-400 dark:text-gray-500">—</span>}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">
+                      {isDailyRow(p)
+                        ? <Badge tone="info">{EMP_TYPE_DAILY}</Badge>
+                        : EMP_TYPE_REGULAR}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
+                      {isDailyRow(p) ? <>{fmtWorkDays(p.days_worked)} <span className="text-xs text-gray-500 dark:text-gray-400">วัน</span></> : <span className="text-gray-400 dark:text-gray-500">—</span>}
+                    </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{money(gross(p))}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{ded(p) == null ? "—" : money(ded(p))}</td>
                     <td className={cx("px-3 py-2.5 text-right font-semibold tabular-nums", toNum(netOf(p)) < 0 ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-gray-100")}>{money(netOf(p))}</td>
@@ -808,7 +832,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
               {!loading && shownRows.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
-                    <th scope="row" colSpan={2} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
+                    <th scope="row" colSpan={4} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
                       รวม {shownRows.length.toLocaleString("th-TH")} คน
                       {filtering && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ตามตัวกรอง)</span>}
                     </th>

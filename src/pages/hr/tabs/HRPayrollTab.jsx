@@ -56,7 +56,7 @@ import { sortRows, thaiCollator } from "../../../lib/tableSort"
 const PAYROLL_COLS = 8
 
 // แถวที่มี days_worked = ลูกจ้างรายวัน (ค่าจ้างรายวัน × วันที่บันทึกในปุ่ม "วันทำงานรายวัน") · ไม่มี = พนักงานประจำ
-const isDailyRow = (p) => p?.days_worked != null
+const isDailyRow = (p) => p?._pending === true || p?.days_worked != null
 const EMP_TYPE_DAILY = "ลูกจ้างรายวัน"
 const EMP_TYPE_REGULAR = "พนักงานประจำ"
 
@@ -442,6 +442,8 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   // ลูกจ้างรายวันของเดือน { total, missing } — null = ไม่มีสิทธิ์ / backend ยังไม่รองรับ
   const [daily, setDaily] = useState(null)
   const [dailyWage, setDailyWage] = useState(null)
+  // รายชื่อลูกจ้างรายวัน + วันทำงานของเดือน (GET days-worked) — ใช้เติมแถวที่ยังไม่สร้างเงินเดือนในตาราง
+  const [dailyList, setDailyList] = useState({ ym: "", list: [] })
   // ข้อความ 403 จาก backend — เดือนนี้ยังไม่ผ่านการตรวจขั้นแรก (ผช.ผจก./หัวหน้าฝ่ายบัญชี)
   const [notVisible, setNotVisible] = useState("")
   // กันคำตอบของเดือนก่อนมาทับเดือนที่เพิ่งเลือก
@@ -459,9 +461,21 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       return next
     })
   }, [])
+  // ตาราง = รายการเงินเดือนที่สร้างแล้ว + ลูกจ้างรายวันที่ยังไม่มีรายการ (แสดงวันทำงานรอไว้ก่อนสร้าง)
+  const tableRows = useMemo(() => {
+    if (dailyList.ym !== filterMonth || dailyList.list.length === 0) return payrolls
+    const have = new Set(payrolls.map((p) => String(p.user_id ?? p.employee_id)))
+    const pending = dailyList.list
+      .filter((r) => r?.employee_id != null && !have.has(String(r.employee_id)))
+      .map((r) => ({
+        id: `daily-${r.employee_id}`, _pending: true, user_id: r.employee_id,
+        employee_name: r.employee_name, branch_name: r.branch_name, days_worked: r.days ?? null,
+      }))
+    return pending.length ? [...payrolls, ...pending] : payrolls
+  }, [payrolls, dailyList, filterMonth])
   const filterOptions = useMemo(
-    () => ({ branch: enumOptions(PAY_COL.branch, payrolls), empType: enumOptions(PAY_COL.empType, payrolls) }),
-    [payrolls],
+    () => ({ branch: enumOptions(PAY_COL.branch, tableRows), empType: enumOptions(PAY_COL.empType, tableRows) }),
+    [tableRows],
   )
   const activeFilters = useMemo(
     () => PAY_COLUMNS.filter((c) => isFilterActive(c.type, filters[c.key])).map((c) => ({ col: c, value: filters[c.key] })),
@@ -469,10 +483,10 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   )
   const shownRows = useMemo(() => {
     const list = activeFilters.length
-      ? payrolls.filter((p) => activeFilters.every(({ col, value }) => matchFilter(col, p, value)))
-      : payrolls
+      ? tableRows.filter((p) => activeFilters.every(({ col, value }) => matchFilter(col, p, value)))
+      : tableRows
     return sortPayrolls(list, sort)
-  }, [payrolls, activeFilters, sort])
+  }, [tableRows, activeFilters, sort])
   const filtering = activeFilters.length > 0
 
   const fetchPayrolls = useCallback(() => {
@@ -512,8 +526,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
 
   const summarizeDaily = useCallback((list) => {
     const arr = Array.isArray(list) ? list : []
+    setDailyList({ ym: filterMonth, list: arr })
     setDaily({ total: arr.length, missing: arr.filter((r) => r?.days == null).length })
-  }, [])
+  }, [filterMonth])
 
   const fetchDaily = useCallback(() => {
     if (!perms.daysWorked) { setDaily(null); return }
@@ -580,7 +595,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const gross = (p) => p.gross_income ?? null
   const ded = (p) => totalDeductions(p)
   const sum = (fn) => {
-    const vals = shownRows.map(fn)
+    const vals = shownRows.filter((r) => !r._pending).map(fn)
     return vals.some((v) => v == null) ? null : vals.reduce((s, v) => s + Number(v), 0)
   }
   const emptyState = (
@@ -622,8 +637,8 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
           {loading
             ? "กำลังโหลด…"
             : filtering
-              ? `แสดง ${shownRows.length.toLocaleString("th-TH")} จาก ${payrolls.length.toLocaleString("th-TH")} รายการ`
-              : `${payrolls.length.toLocaleString("th-TH")} รายการ`}
+              ? `แสดง ${shownRows.length.toLocaleString("th-TH")} จาก ${tableRows.length.toLocaleString("th-TH")} รายการ`
+              : `${tableRows.length.toLocaleString("th-TH")} รายการ`}
         </p>
       )}
     </div>
@@ -635,7 +650,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       action={<button type="button" onClick={() => setFilters({})} className={neutralBtnCls}>ล้างตัวกรอง</button>}
     />
   )
-  const hasRows = payrolls.length > 0
+  const hasRows = tableRows.length > 0
 
   if (notVisible) {
     return (
@@ -741,6 +756,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
               {toNum(p.shortfall_paid) > 0 && <ShortfallPaidChip record={p} className="mr-2" />}
               {toNum(netOf(p)) < 0 && <span className="mr-2 font-medium text-red-700 dark:text-red-300">สุทธิติดลบ</span>}
               {[p.branch_name || `รหัส ${p.user_id}`, p.days_worked != null && `รายวัน ${daysWorkedText(p)}`].filter(Boolean).join(" · ")}
+              {p._pending && <span className="block text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>}
               {notKeyed(p) && <span className="block text-amber-700 dark:text-amber-300">ยังไม่บันทึกหักภายนอก</span>}
             </>
           )}
@@ -751,7 +767,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
             { label: "รายการหัก", value: (p) => (ded(p) == null ? "—" : money(ded(p))), align: "right" },
             { label: "สุทธิ", value: (p) => money(netOf(p)), align: "right", emphasis: true, span: 2 },
           ]}
-          onClick={(p) => setDetail(p)}
+          onClick={(p) => (p._pending ? undefined : setDetail(p))}
           loading={loading}
           skeletonRows={4}
           emptyState={hasRows ? filteredEmpty : emptyState}
@@ -780,13 +796,19 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
               <tbody className="divide-y divide-gray-100 dark:divide-line">
                 {loading ? (
                   <SkeletonTableRows rows={6} cols={PAYROLL_COLS} />
-                ) : payrolls.length === 0 ? (
+                ) : tableRows.length === 0 ? (
                   <tr><td colSpan={PAYROLL_COLS} className="p-0">{emptyState}</td></tr>
                 ) : shownRows.length === 0 ? (
                   <tr><td colSpan={PAYROLL_COLS} className="p-0">{filteredEmpty}</td></tr>
                 ) : shownRows.map((p) => (
                   <tr key={p.id} className="transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-white/[.03]">
                     <td className="px-3 py-2.5">
+                      {p._pending ? (
+                        <span className="block">
+                          <span className="block font-medium text-gray-900 dark:text-gray-100">{p.employee_name || `รหัส ${p.user_id}`}</span>
+                          <span className="block text-xs text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>
+                        </span>
+                      ) : (
                       <button type="button" onClick={() => setDetail(p)} className={cx("group flex items-center gap-1 rounded text-left cursor-pointer", focusRingCls)}>
                         <span>
                           <span className="block font-medium text-gray-900 group-hover:text-indigo-700 dark:text-gray-100 dark:group-hover:text-indigo-300">{p.employee_name}<EstimatedChip record={p} className="ml-2 align-middle" /><ShortfallPaidChip record={p} className="ml-2 align-middle" /></span>
@@ -801,6 +823,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                         </span>
                         <ChevronRight aria-hidden="true" className="size-4 text-gray-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
                       </button>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-gray-700 dark:text-gray-300">{p.branch_name || <span className="text-gray-400 dark:text-gray-500">—</span>}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">
@@ -809,13 +832,13 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                         : EMP_TYPE_REGULAR}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
-                      {isDailyRow(p) ? <>{fmtWorkDays(p.days_worked)} <span className="text-xs text-gray-500 dark:text-gray-400">วัน</span></> : <span className="text-gray-400 dark:text-gray-500">—</span>}
+                      {isDailyRow(p) ? (p.days_worked == null ? <span className="text-xs text-amber-700 dark:text-amber-300">ยังไม่บันทึก</span> : <>{fmtWorkDays(p.days_worked)} <span className="text-xs text-gray-500 dark:text-gray-400">วัน</span></>) : <span className="text-gray-400 dark:text-gray-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{money(gross(p))}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{ded(p) == null ? "—" : money(ded(p))}</td>
                     <td className={cx("px-3 py-2.5 text-right font-semibold tabular-nums", toNum(netOf(p)) < 0 ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-gray-100")}>{money(netOf(p))}</td>
                     <td className="px-4 py-2.5 text-right">
-                      {perms.slip && (
+                      {perms.slip && !p._pending && (
                         <button
                           type="button"
                           onClick={() => downloadPayslip(p.id)}
@@ -833,7 +856,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" colSpan={4} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
-                      รวม {shownRows.length.toLocaleString("th-TH")} คน
+                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดเงินไม่รวมรายวันที่ยังไม่สร้าง)</span>}
                       {filtering && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ตามตัวกรอง)</span>}
                     </th>
                     <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(gross))}</td>

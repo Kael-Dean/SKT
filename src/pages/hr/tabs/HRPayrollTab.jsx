@@ -912,7 +912,7 @@ export default function HRPayrollTab() {
   // (หัวหน้าฝ่ายบัญชีไม่มีแท็บนี้จึงเริ่มที่งวดประจำเดือน)
   const subs = [
     ...(canView ? [{ value: "month", label: "งวดประจำเดือน" }] : []),
-    ...(canView ? [{ value: "external", label: "รายการหักภายนอก" }] : []),
+    ...(canView ? [{ value: "external", label: "รายการหัก" }] : []),
     ...(canView ? [{ value: "income", label: "รายได้เพิ่ม" }] : []),
     ...(canTaxReserve ? [{ value: "taxReserve", label: "ภาษี / เงินสะสม" }] : []),
     ...(canAct ? [{ value: "review", label: "รอตรวจสอบ/อนุมัติ", count: reviewCount || undefined }] : []),
@@ -970,6 +970,7 @@ export default function HRPayrollTab() {
           monthOptions={MONTH_OPTIONS}
           onMonthChange={(v) => guarded(() => setFilterMonth(v))}
           guardRef={externalGuard}
+          guard={guarded}
           onOpenMonth={() => setSubParam("month")}
         />
       )

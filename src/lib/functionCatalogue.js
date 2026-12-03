@@ -55,7 +55,7 @@ const HR_SUB_TABS = [
   { tab: "salary", sub: "ladder", label: "บัญชีเงินเดือน", perm: "hr.salaryLadder.view", keywords: ["ขั้นเงินเดือน", "อัตราเงินเดือน", "กระบอก", "salary ladder"] },
   { tab: "salary", sub: "history", label: "ประวัติเงินเดือนรายบุคคล", perm: "hr.salary.history", keywords: ["ประวัติขั้นเงินเดือน", "salary history"] },
   { tab: "payroll", sub: "month", label: "งวดเงินเดือนประจำเดือน", perm: "hr.payroll.month.view", keywords: ["คำนวณเงินเดือน", "ทำเงินเดือน", "ปิดงวด", "payroll"] },
-  { tab: "payroll", sub: "external", label: "รายการหักภายนอก", perm: "hr.payroll.month.view", keywords: ["หักภายนอก", "กยศ", "สหกรณ์ออมทรัพย์", "ชมรมเจ้าหน้าที่", "external deductions"] },
+  { tab: "payroll", sub: "external", label: "รายการหัก (ภายนอก/ภายใน)", perm: "hr.payroll.month.view", keywords: ["หักภายนอก", "หักภายใน", "ประกันสังคม", "ภาษีเงินได้", "เงินสะสม", "กยศ", "สหกรณ์ออมทรัพย์", "ชมรมเจ้าหน้าที่", "external deductions"] },
   { tab: "payroll", sub: "income", label: "รายได้เพิ่ม", perm: "hr.payroll.month.view", keywords: ["โบนัส", "รายได้อื่นๆ", "เงินได้เพิ่ม", "additional income", "bonus"] },
   { tab: "payroll", sub: "review", label: "งวดเงินเดือนรอตรวจสอบ/อนุมัติ", anyOf: ["hr.payroll.check.admin", "hr.payroll.check.asst", "hr.payroll.period.approve"], keywords: ["อนุมัติเงินเดือน", "อนุมัติงวด", "ตรวจสอบเงินเดือน", "payroll approve"] },
   { tab: "loans", sub: "queue", label: "สินเชื่อรอพิจารณา", perm: "hr.loans.queue", keywords: ["อนุมัติเงินกู้", "คำขอกู้", "กู้", "loan queue"] },

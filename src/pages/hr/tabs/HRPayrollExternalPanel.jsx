@@ -33,6 +33,7 @@ import {
 import SelectDropdown from "../../../components/SelectDropdown"
 import { Badge, ConfirmDialog, EmptyState, ErrorState, SkeletonCard, StickyActionBar, revealFirstInvalid, toast } from "../../../components/ui"
 import StatusMsg from "../../../components/hr/StatusMsg"
+import HRPayrollInternalPanel from "./HRPayrollInternalPanel"
 import { NameHeaderCell } from "../../../components/hr/nameFilter"
 import { useNameFilter } from "../../../components/hr/useNameFilter"
 
@@ -973,14 +974,42 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
  * filterMonth ใช้ร่วมกับแท็บงวดประจำเดือน — onMonthChange ผ่านด่าน ConfirmDialog ของ HRPayrollTab
  * guardRef.current = { dirty, discard } ให้ HRPayrollTab ถามก่อนออกจากแท็บนี้
  */
-export default function HRPayrollExternalPanel({ filterMonth, ym, monthOptions, onMonthChange, guardRef, onOpenMonth, group = "deduct" }) {
+const KINDS = [
+  { value: "all", label: "ทั้งหมด" },
+  { value: "out", label: "รายการหักภายนอก" },
+  { value: "in", label: "รายการหักภายใน" },
+]
+
+export default function HRPayrollExternalPanel({ filterMonth, ym, monthOptions, onMonthChange, guardRef, onOpenMonth, group = "deduct", guard }) {
+  const [kind, setKind] = useState("out")
+  const showKinds = group !== "income"
+  const current = showKinds ? kind : "out"
   return (
     <div className="space-y-4">
-      <div className="w-44">
-        <SelectDropdown value={filterMonth} onChange={onMonthChange} options={monthOptions} placeholder="เลือกเดือน" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-44">
+          <SelectDropdown value={filterMonth} onChange={onMonthChange} options={monthOptions} placeholder="เลือกเดือน" />
+        </div>
+        {showKinds && (
+          <div role="group" aria-label="ประเภทรายการหัก" className={cx(segmentedCls, "max-w-full flex-wrap sm:!w-auto")}>
+            {KINDS.map((k) => (
+              <button
+                key={k.value}
+                type="button"
+                aria-pressed={kind === k.value}
+                onClick={() => (k.value === kind ? undefined : guard ? guard(() => setKind(k.value)) : setKind(k.value))}
+                className={cx(segmentedItemCls, "whitespace-nowrap", kind === k.value && segmentedItemActiveCls)}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {/* key: เปลี่ยนเดือน = เริ่ม state ใหม่หมด ไม่มีทางที่ตัวเลขเดือนหนึ่งจะค้างไปอีกเดือน */}
-      <ExternalMonth key={`${filterMonth}:${group}`} ym={ym} guardRef={guardRef} onOpenMonth={onOpenMonth} group={group} />
+      {current === "out"
+        ? <ExternalMonth key={`${filterMonth}:${group}`} ym={ym} guardRef={guardRef} onOpenMonth={onOpenMonth} group={group} />
+        : <HRPayrollInternalPanel key={`${filterMonth}:${current}`} ym={ym} kind={current} guardRef={guardRef} onOpenMonth={onOpenMonth} />}
     </div>
   )
 }

@@ -503,6 +503,20 @@ const PHASE1_REPORTS = [
 // Phase 1 P20–P27 — Excel ซื้อขาย (มี /xlsx + /pdf คู่กัน, สิทธิ์ order.reports)
 // ปุ่มหลักพิมพ์ PDF, ปุ่ม Excel ใช้ /xlsx (excelUrl แปลงจาก /pdf ให้)
 // -----------------------------
+// พันธุ์ต่อชนิดข้าว (ไม่ส่ง order_type = ได้ครบ รวมกข15/ดอกมะลิ105 ที่ปิดแล้ว) — โหลดครั้งเดียวต่อชนิดต่อแท็บ
+// (ใช้ตั้งชื่อสเปคที่ปิดใช้งานในดรอปดาวรายงาน; ล้มเหลวไม่ cache เพื่อให้ลองใหม่ได้)
+const variantsBySpecies = new Map()
+function loadVariantsOf(speciesId) {
+  const key = String(speciesId)
+  if (!variantsBySpecies.has(key)) {
+    const pr = apiAuth(`/order/variant/search?species_id=${encodeURIComponent(key)}`)
+      .then((rows) => (Array.isArray(rows) ? rows : []))
+      .catch(() => { variantsBySpecies.delete(key); return [] })
+    variantsBySpecies.set(key, pr)
+  }
+  return variantsBySpecies.get(key)
+}
+
 const TRADE_REPORTS = [
   { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", endpoint: "/reports/phase1/P20/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
   { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", endpoint: "/reports/phase1/P21/pdf", require: ["startDate", "endDate"], optional: ["specIds", "branchId", "klangId", "showClosedSpecs"], allBranchesOption: true },
@@ -832,7 +846,7 @@ function Documents() {
       // มะลิที่ปิดใช้งานชื่อ prod_name ซ้ำกับสเปค "รวม" → ต่อชื่อพันธุ์ให้แยกออก
       const speciesIds = [...new Set(rows.filter(isClosed).map((r) => r.species_id).filter((v) => v != null))]
       const variantLists = await Promise.all(
-        speciesIds.map((sid) => apiAuth(`/order/variant/search?species_id=${encodeURIComponent(sid)}`).catch(() => []))
+        speciesIds.map((sid) => loadVariantsOf(sid))
       )
       const variantName = {}
       variantLists.flat().forEach((v) => {

@@ -4,7 +4,7 @@ import AppLayout from "./components/AppLayout"          // shell หลัก �
 import Login from "./pages/work/Login"                  // entry route "/" — เก็บ eager
 import { PageLoader } from "./components/ui"            // fallback ระหว่างโหลด chunk
 import RequirePermission from "./components/RequirePermission"
-import { DOCUMENTS_PERMS, HR_HUB_PERMS, canBringInMill } from "./lib/permissions"
+import { DOCUMENTS_PERMS, HR_HUB_PERMS } from "./lib/permissions"
 import { lazyWithReload } from "./lib/chunkReload"      // chunk หายหลัง deploy → reload 1 ครั้ง แทนหน้าขาว
 import { useAppUpdateCheck } from "./lib/appUpdate"     // deploy ใหม่ → ย้ายไปเวอร์ชันใหม่ตอนเปลี่ยนหน้า / กลับมาที่แอป
 
@@ -28,7 +28,6 @@ const StockTransferIn = lazyWithReload(() => import("./pages/work/StockTransferI
 const StockBringIn = lazyWithReload(() => import("./pages/work/StockBringIn"))
 const StockTransferMill = lazyWithReload(() => import("./pages/work/StockTransferMill"))
 const StockDamageOut = lazyWithReload(() => import("./pages/work/StockDamageOut"))
-const StockBringInMill = lazyWithReload(() => import("./pages/work/StockBringInMill"))
 const MemberTermination = lazyWithReload(() => import("./pages/work/MemberTermination"))
 const Share = lazyWithReload(() => import("./pages/work/Share"))
 
@@ -144,12 +143,7 @@ function App() {
         <Route path="/transfer-out" element={guard("stock.transfer.request", <StockTransferOut />)} />
         <Route path="/transfer-mill" element={guard("stock.mill.record", <StockTransferMill />)} />
         <Route path="/damage-out" element={guard("stock.cutloss.record", <StockDamageOut />)} />
-
-        {/* ยกเข้าโรงสี — กฎเฉพาะผู้ใช้ (user id 17/18) คงไว้โดยเจตนา */}
-        <Route
-          path="/bring-in-mill"
-          element={<RequirePermission perm="stock.mill.record" allow={canBringInMill}><StockBringInMill /></RequirePermission>}
-        />
+        {/* ยกเข้าโรงสี (/bring-in-mill) ซ่อนไว้ — backend ไม่มี route; ข้าวเข้าโรงสีผ่านรายการโอนที่รับแล้ว แล้วส่งสีที่ /mill (StockTransferMill) */}
 
         <Route path="/order-correction" element={guard("trading.orders.edit", <OrderCorrection />)} />
         <Route path="/spec/create" element={guard("stock.spec.manage", <RiceSpecCreate />)} />

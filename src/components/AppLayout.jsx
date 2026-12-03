@@ -1,5 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useDeferredValue, useEffect, useLayoutEffect, useState } from "react"
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { gridArrowNav } from "../lib/gridNav"
 import Sidebar from "./Sidebar"
 import Topbar from "./Topbar"
 import Toaster from "./ui/Toaster"
@@ -223,7 +224,7 @@ const AppLayout = () => {
           title={pageTitle}
         />
 
-        <main className="min-w-0 flex-1 pl-safe pr-safe pb-safe">
+        <main className="min-w-0 flex-1 pl-safe pr-safe pb-safe" onKeyDown={location.pathname.startsWith("/hr") ? gridArrowNav : undefined}>
           <SidebarContext.Provider value={deferredSidebarOpen}>
           {/* ทุกหน้าใช้ความกว้างเต็มจอ (ไม่บีบด้วย max-w-*) — ตาราง/ฟอร์มหนาแน่นได้พื้นที่เต็มบน PC */}
           <div

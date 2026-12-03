@@ -889,6 +889,7 @@ export default function HRPayrollTab() {
   const subs = [
     ...(canView ? [{ value: "month", label: "งวดประจำเดือน" }] : []),
     ...(canView ? [{ value: "external", label: "รายการหักภายนอก" }] : []),
+    ...(canView ? [{ value: "income", label: "รายได้เพิ่ม" }] : []),
     ...(canTaxReserve ? [{ value: "taxReserve", label: "ภาษี / เงินสะสม" }] : []),
     ...(canAct ? [{ value: "review", label: "รอตรวจสอบ/อนุมัติ", count: reviewCount || undefined }] : []),
   ]
@@ -936,9 +937,10 @@ export default function HRPayrollTab() {
           onChanged={onPeriodChanged}
         />
       )
-    : sub === "external"
+    : sub === "external" || sub === "income"
       ? (
         <HRPayrollExternalPanel
+          group={sub === "income" ? "income" : "deduct"}
           filterMonth={filterMonth}
           ym={splitMonth(filterMonth)}
           monthOptions={MONTH_OPTIONS}
@@ -961,7 +963,7 @@ export default function HRPayrollTab() {
       <ConfirmDialog
         open={!!pendingLeave}
         title="ทิ้งตัวเลขที่ยังไม่บันทึก?"
-        description={`รายการหักภายนอกที่แก้ไว้ ${pendingLeave?.count ?? 0} คนยังไม่ได้บันทึก ถ้าออกตอนนี้ตัวเลขที่พิมพ์จะหายไป`}
+        description={`รายการที่แก้ไว้ ${pendingLeave?.count ?? 0} คนยังไม่ได้บันทึก ถ้าออกตอนนี้ตัวเลขที่พิมพ์จะหายไป`}
         confirmLabel="ทิ้งแล้วออก"
         cancelLabel="กลับไปบันทึก"
         tone="danger"

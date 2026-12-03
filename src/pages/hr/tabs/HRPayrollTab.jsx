@@ -638,6 +638,14 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   }
 
   const gross = (p) => p.gross_income ?? null
+  // ค่าจ้างโดยประมาณของลูกจ้างรายวันที่ยังไม่สร้างเงินเดือน = วัน × ค่าจ้างรายวัน (ไม่นับรวมในยอดรวมท้ายตาราง)
+  const estimateOf = (p) => (p._pending && !p._regular && dailyWage != null && p.days_worked != null && Number.isFinite(Number(p.days_worked)) ? Number(p.days_worked) * dailyWage : null)
+  const grossCell = (p) => {
+    const est = estimateOf(p)
+    return est == null ? money(gross(p)) : (
+      <span className="text-gray-500 dark:text-gray-400" title="ค่าจ้างโดยประมาณ = จำนวนวัน × ค่าจ้างรายวัน (ยังไม่สร้างเงินเดือน)">≈ {money(est)}</span>
+    )
+  }
   const ded = (p) => totalDeductions(p)
   const sum = (fn) => {
     const vals = shownRows.filter((r) => !r._pending).map(fn)
@@ -813,7 +821,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
                 : "—"),
             },
-            { label: "รายได้รวม", value: (p) => money(gross(p)), align: "right" },
+            { label: "รายได้รวม", value: (p) => grossCell(p), align: "right" },
             { label: "รายการหัก", value: (p) => (ded(p) == null ? "—" : money(ded(p))), align: "right" },
             { label: "สุทธิ", value: (p) => money(netOf(p)), align: "right", emphasis: true, span: 2 },
           ]}
@@ -886,7 +894,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                         ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
                         : <span className="text-gray-400 dark:text-gray-500">—</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{money(gross(p))}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{grossCell(p)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{ded(p) == null ? "—" : money(ded(p))}</td>
                     <td className={cx("px-3 py-2.5 text-right font-semibold tabular-nums", toNum(netOf(p)) < 0 ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-gray-100")}>{money(netOf(p))}</td>
                     <td className="px-4 py-2.5 text-right">
@@ -908,7 +916,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 <tfoot>
                   <tr className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-line-strong dark:bg-white/[.03]">
                     <th scope="row" colSpan={4} className="px-3 py-3 text-left text-gray-700 dark:text-gray-300">
-                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดเงินไม่รวมคนที่ยังไม่สร้างเงินเดือน)</span>}
+                      รวม {shownRows.length.toLocaleString("th-TH")} คน{shownRows.some((r) => r._pending) && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ยอดรวมไม่รวมคนที่ยังไม่สร้างเงินเดือน · ≈ คือค่าจ้างโดยประมาณ)</span>}
                       {filtering && <span className="ml-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">(ตามตัวกรอง)</span>}
                     </th>
                     <td className="px-3 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{money(sum(gross))}</td>

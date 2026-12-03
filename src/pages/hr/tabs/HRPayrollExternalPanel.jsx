@@ -16,6 +16,7 @@
 //   ออกจากหน้าทางอื่น (เมนู, ปุ่มย้อนกลับ) ดักไม่ได้เพราะแอปใช้ BrowserRouter ไม่ใช่ data router
 //   → เก็บเฉพาะช่องที่แก้ไว้ในหน่วยความจำ (ไม่ลง storage) แล้วกู้คืนพร้อมแจ้งเมื่อกลับมา (externalRestore)
 // ─────────────────────────────────────────────────────────────────────────────
+import { focusAtStart } from "../../../lib/gridNav"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Info } from "lucide-react"
 import { apiAuth } from "../../../lib/api"
@@ -558,7 +559,7 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
     for (let i = index + step; ; i += step) {
       const el = cells.current.get(`${i}:${col}`)
       if (!el) return
-      if (!el.disabled) { el.focus(); el.select(); return }
+      if (!el.disabled) { focusAtStart(el); return }
     }
   }, [])
 

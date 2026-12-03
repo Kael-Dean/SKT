@@ -74,6 +74,8 @@ const PAY_COLUMNS = [
   { key: "ded", label: "รายการหัก", type: "number", align: "right", get: (p) => { const d = totalDeductions(p); return d == null ? null : toNum(d) } },
   { key: "net", label: "สุทธิ", type: "number", align: "right", get: (p) => toNum(netOf(p)) },
 ]
+// ตัวกรองประเภทแสดงครบทั้งสองแบบเสมอ (แม้ยังไม่มีแถวของประเภทนั้นในงวด → จำนวน 0)
+const withAllTypes = (opts) => [EMP_TYPE_REGULAR, EMP_TYPE_DAILY].map((label, order) => opts.find((o) => o.value === label) ?? { value: label, label, count: 0, order })
 const PAY_COL = Object.fromEntries(PAY_COLUMNS.map((c) => [c.key, c]))
 const byEmpName = (a, b) => thaiCollator.compare(a.employee_name ?? "", b.employee_name ?? "") || Number(a.id) - Number(b.id)
 function sortPayrolls(rows, sort) {
@@ -474,7 +476,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     return pending.length ? [...payrolls, ...pending] : payrolls
   }, [payrolls, dailyList, filterMonth])
   const filterOptions = useMemo(
-    () => ({ branch: enumOptions(PAY_COL.branch, tableRows), empType: enumOptions(PAY_COL.empType, tableRows) }),
+    () => ({ branch: enumOptions(PAY_COL.branch, tableRows), empType: withAllTypes(enumOptions(PAY_COL.empType, tableRows)) }),
     [tableRows],
   )
   const activeFilters = useMemo(

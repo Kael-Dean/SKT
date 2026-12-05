@@ -14,6 +14,7 @@ import { useInstallOption } from "../lib/pwa"
 import InstallGuideLazy from "./InstallGuideLazy"
 import { switchTheme } from "../lib/themeTransition"
 import { badgeLabel, usePendingCounts } from "../lib/pendingCounts"
+import { useClubMe } from "../lib/club"
 
 // สีของ icon chip — ต้องเขียน class เต็ม (Tailwind v4 ตรวจ class ที่ต่อ string ไม่เจอ)
 const TONES = {
@@ -39,9 +40,11 @@ const Sidebar = ({ isOpen, setIsOpen, darkMode = false, setDarkMode }) => {
   const pending = usePendingCounts()
   const [installGuideOpen, setInstallGuideOpen] = useState(false)
 
+  // งานชมรม — เมนูแสดงเมื่อมีที่นั่งหรือ club.view (GET /club/me) · ป้าย = ใบสมัคร/คำขอกู้ที่รอฉัน
+  const { hasDesk: clubDesk, waiting: clubWaiting } = useClubMe({ poll: true })
   const visibleMenus = useMemo(
-    () => (can("nav.hrCompactMenu") ? HR_MENUS : PERSONAL_MENUS).filter((item) => canSeeSidebarItem(item, perms)),
-    [can, perms]
+    () => (can("nav.hrCompactMenu") ? HR_MENUS : PERSONAL_MENUS).filter((item) => canSeeSidebarItem(item, { ...perms, clubDesk })),
+    [can, perms, clubDesk]
   )
   const menuSections = useMemo(() => groupSidebarItems(visibleMenus), [visibleMenus])
 
@@ -148,7 +151,7 @@ const Sidebar = ({ isOpen, setIsOpen, darkMode = false, setDarkMode }) => {
                 const tone = TONES[item.tone] ?? TONES.indigo
                 const Icon = item.icon
                 const isLocked = item.gated && onboardingLocked
-                const badge = !isLocked && item.badgeKey ? badgeLabel(pending[item.badgeKey]) : null
+                const badge = !isLocked && item.badgeKey ? badgeLabel(item.badgeKey === "club" ? clubWaiting : pending[item.badgeKey]) : null
                 return (
                   <li key={item.path}>
                     <button

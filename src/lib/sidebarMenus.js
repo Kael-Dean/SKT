@@ -20,8 +20,10 @@ import {
   ReceiptText,
   ShieldAlert,
   ShieldCheck,
+  Landmark,
   Target,
   UserRound,
+  Users,
   ListOrdered,
   Signature,
 } from "lucide-react"
@@ -46,6 +48,9 @@ export const SELF_SERVICE_MENUS = [
   { group: "การเงินและสวัสดิการ", label: "ขอสินเชื่อ",           icon: CreditCard,     tone: "rose",    path: "/loan-request",  perm: "self.loan.apply", gated: true },
   { group: "การเงินและสวัสดิการ", label: "ขอหนังสือรับรองเงินเดือน", icon: FileBadge,  tone: "teal",    path: "/my-salary-cert", perm: "self.salaryCert.request", gated: true },
   { group: "การเงินและสวัสดิการ", label: "สวัสดิการของฉัน",      icon: HeartHandshake, tone: "rose",    path: "/my-welfare",    perm: "self.welfare.view", gated: true },
+  { group: "การเงินและสวัสดิการ", label: "ชมรมเจ้าหน้าที่ของฉัน", icon: Users,          tone: "indigo",  path: "/my-club",       perm: "self.club", gated: true },
+  // งานชมรม: เห็นเฉพาะผู้มีที่นั่ง (กรรมการ/เจ้าหน้าที่ชมรม) หรือ club.view — ตัดสินจาก GET /club/me (clubDesk) · badge = งานที่รอฉัน
+  { group: "งานอนุมัติและดูแลระบบ", label: "งานชมรมเจ้าหน้าที่", icon: Landmark, tone: "teal", path: "/club", perm: "club.home", clubDesk: true, badgeKey: "club" },
   { group: "ข้อมูลของฉัน", label: "ผลการประเมินของฉัน",   icon: ClipboardCheck, tone: "indigo",  path: "/my-kpi",        perm: "self.kpi.result", gated: true },
   { group: "ข้อมูลของฉัน", label: "ลายเซ็นของฉัน",        icon: Signature,      tone: "indigo",  path: "/my-signature",  perm: "self.signature.view" },
   { group: "ลาและการทำงาน", label: "แจ้งเรื่อง / ประวัติการตักเตือน", icon: ShieldAlert, tone: "amber", path: "/my-discipline", anyOf: ["self.discipline.report", "self.discipline.history"], gated: true },
@@ -84,8 +89,9 @@ export function groupSidebarItems(items) {
     .filter((sec) => sec.items.length > 0)
 }
 
-export function canSeeSidebarItem(item, { can, canAny }) {
+export function canSeeSidebarItem(item, { can, canAny, clubDesk }) {
   if (item.perm && !can(item.perm)) return false
+  if (item.clubDesk && !clubDesk) return false
   if (item.anyOf && !canAny(item.anyOf)) return false
   if (item.unless && can(item.unless)) return false
   if (item.unlessAny && canAny(item.unlessAny)) return false

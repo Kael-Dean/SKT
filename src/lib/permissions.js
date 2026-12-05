@@ -201,6 +201,15 @@ export const PERMISSIONS = Object.freeze({
   "hr.deductionRequests.decide": { code: "deduction_request.decide", no: null, module: "HR: Payroll", label: "พิจารณาคำขอเปลี่ยนยอดภาษี / เงินสะสม", en: "Decide tax / reserve change requests", roles: [1, 3, 4], note: "GET /hr/deduction-requests, POST …/{id}/approve|reject" },
   "hr.payroll.monthOverride.view": { code: ["payroll.month_override", "payroll.view", "payroll.period.approve", "payroll.check.admin", "payroll.check.asst", "payroll.view.accounting"], no: null, module: "HR: Payroll", label: "ดูภาษี / เงินสะสมของงวดเงินเดือน", en: "View pay-month tax / reserve", roles: [1, 2, 3, 4, 7], variant: true, note: "GET /hr/payroll/month-override/{y}/{m}" },
   "hr.payroll.monthOverride.edit": { code: "payroll.month_override", no: null, module: "HR: Payroll", label: "กำหนดภาษี / เงินสะสมเฉพาะเดือน (งวดร่าง)", en: "Set one-month tax / reserve override (draft month)", roles: [1, 3, 4], note: "PUT /hr/payroll/month-override/{y}/{m}" },
+  // เงินกู้ชมรม P0 (2026-12-05) — ปิดงวดเหลือหัวหน้าฝ่ายบัญชี (role 104) คนเดียว · HR ได้ 403
+  "hr.payroll.close": { code: "payroll.close", no: null, module: "HR: Payroll", label: "ปิดงวดเงินเดือน — หัวหน้าฝ่ายบัญชี", en: "Close pay period (head of accounting)", roles: [1, 4], note: "POST /hr/payroll/periods/{y}/{m}/close — ยืนยันจากธนาคารแล้ว" },
+
+  // ── Club loans (เงินกู้ชมรมเจ้าหน้าที่) ──
+  // สิทธิ์จริงของชมรมมาจาก "ที่นั่ง" (GET /club/me) ไม่ใช่ role — หน้า /club ให้ทุกคนที่ล็อกอินเข้าได้ แล้วตัดสินจาก seat/club.view; backend บังคับเอง
+  "self.club": { code: "login", no: null, module: "Employee self-service", label: "ชมรมเจ้าหน้าที่ของฉัน — สมัครสมาชิก ขอกู้ ดูบัญชีเงินกู้", en: "My staff club: membership & loans", roles: "any", note: "GET /personnel/me/club" },
+  "club.home": { code: "login", no: null, module: "Employee self-service", label: "งานชมรมเจ้าหน้าที่ (คิว สมาชิก เงินกู้ รายงาน)", en: "Club desk: queue, members, loans, reports", roles: "any", note: "GET /club/me, /club/queue — เมนูแสดงเมื่อมีที่นั่งหรือ club.view" },
+  "club.view": { code: "club.view", no: null, module: "HR: Staff loans", label: "ดูข้อมูลชมรมเจ้าหน้าที่ทั้งหมด (อ่านอย่างเดียว) + รายงานชมรม", en: "View all club data & reports (read-only)", roles: [1, 2, 3, 4, 7], note: "ผจก. ผช.ผจก. อำนวยการ HR บัญชี" },
+  "club.manage": { code: "club.manage", no: null, module: "HR: Staff loans", label: "ตั้งค่าชมรม + กำหนดที่นั่งคณะกรรมการ/เจ้าหน้าที่ชมรม", en: "Manage club settings & seats", roles: [1, 3], note: "PATCH /club/settings, PUT /club/seats" },
 
   // ── HR: Positions, salary & promotions ──
   "hr.positions.view": { code: ["position.view", "position.edit", "position.change", "hr.employee.create"], no: 68, module: "HR: Positions, salary & promotions", label: "ดูรายการตำแหน่ง", en: "View positions", roles: "any" },

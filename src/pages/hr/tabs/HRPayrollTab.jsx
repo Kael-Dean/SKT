@@ -50,6 +50,9 @@ import HRPayrollExternalPanel from "./HRPayrollExternalPanel"
 import PayrollImportBox from "../../../components/hr/PayrollImportBox"
 import useImportSupport from "../../../hooks/useImportSupport"
 import HRPayrollTaxReservePanel from "./HRPayrollTaxReservePanel"
+import HRPayrollClubPanel from "./HRPayrollClubPanel"
+import { PayrollExcludeSheet, PayrollExclusionsPanel } from "../../../components/hr/PayrollExclusions"
+import { EMPTY_EXCLUSIONS, loadExclusions, undoSkip } from "../../../lib/payrollExclusions"
 import { keepBackState, useDrill } from "../../../lib/drill"
 import { ActiveFilterChips, FilterSheet, HeaderCell, MobileControls } from "../../../components/hr/EmployeeTable"
 import { enumOptions, isFilterActive, matchFilter } from "../../../components/hr/columnFilters"
@@ -117,7 +120,7 @@ const ACTIONS = {
   close: {
     path: ({ year, month }) => `/hr/payroll/periods/${year}/${month}/close`,
     title: (l) => `ปิดงวด ${l}`,
-    description: "ปิดงวดเป็นขั้นสุดท้าย ย้อนกลับไม่ได้ และระบบจะบันทึกค่างวดเงินกู้ของเดือนนี้เป็น \"ชำระแล้ว\"",
+    description: "ยืนยันว่าธนาคารโอนครบทุกรายการแล้ว — ปิดงวดเป็นขั้นสุดท้าย ย้อนกลับไม่ได้ และระบบจะบันทึกค่างวดเงินกู้ (3K และชมรม) ของเดือนนี้เป็น \"ชำระแล้ว\"",
     confirmLabel: "ปิดงวด", loadingLabel: "กำลังปิดงวด…", tone: "danger", success: "ปิดงวดแล้ว",
   },
 }
@@ -184,7 +187,8 @@ function PeriodCard({ ym, period, loading, error, onRetry, rows, perms, daily, h
       )
     }
   }
-  if (known && status === "approved" && perms.generate) {
+  // ปิดงวด = หัวหน้าฝ่ายบัญชีเท่านั้น (payroll.close, เงินกู้ชมรม P0) — HR ได้ 403
+  if (known && status === "approved" && perms.close) {
     hrBtns.push(<button key="close" type="button" onClick={() => onAction("close")} className={primaryBtnCls}>ปิดงวด</button>)
   }
   if (step.canReturn) mgrBtns.push(<button key="return" type="button" onClick={onReturn} className={neutralBtnCls}>ส่งกลับแก้ไข</button>)
@@ -198,7 +202,7 @@ function PeriodCard({ ym, period, loading, error, onRetry, rows, perms, daily, h
   let note = null
   if (known) {
     if (waitingOn && !step.action) note = `${waitingOn} — ระหว่างนี้สร้างหรือแก้ไขเงินเดือนของเดือนนี้ไม่ได้`
-    else if (status === "approved" && !perms.generate) note = "อนุมัติแล้ว รอฝ่ายบุคคลปิดงวด"
+    else if (status === "approved" && !perms.close) note = "อนุมัติแล้ว รอหัวหน้าฝ่ายบัญชีปิดงวด (หลังธนาคารโอนครบทุกรายการ)"
     else if (status === "approved") note = "อนุมัติแล้ว — เจ้าหน้าที่เห็นสลิปของเดือนนี้แล้ว แก้ไขไม่ได้จนกว่าผู้จัดการจะส่งกลับ"
     else if (status === "closed") note = "ปิดงวดแล้ว — ค่างวดเงินกู้ของเดือนนี้ถูกบันทึกเป็นชำระแล้ว"
     else if (isDraft && count === 0 && (perms.bulk || perms.generate)) note = "ยังไม่มีรายการ — สร้างเงินเดือนก่อน แล้วจึงส่งตรวจสอบได้"
@@ -408,6 +412,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const isPhone = useIsPhone()
   const perms = {
     generate: can("hr.payroll.generate"),
+    close: can("hr.payroll.close"),
     bulk: can("hr.payroll.generateBulk"),
     ...periodPerms(can),
     slip: can("hr.payroll.payslip"),
@@ -437,6 +442,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   const [downloading, setDownloading] = useState(null)
   const [skipped, setSkipped] = useState([])
   const [daysOpen, setDaysOpen] = useState(false)
+  // นำคนออกจากงวด (section51A1): ข้ามเดือนนี้ + ไม่อยู่ในระบบเงินเดือน
+  const [excl, setExcl] = useState(EMPTY_EXCLUSIONS)
+  const [exclTarget, setExclTarget] = useState(null)
   // ลูกจ้างรายวันของเดือน { total, missing } — null = ไม่มีสิทธิ์ / backend ยังไม่รองรับ
   const [daily, setDaily] = useState(null)
   const [dailyWage, setDailyWage] = useState(null)
@@ -465,10 +473,12 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
   // ตาราง = รายการเงินเดือนที่สร้างแล้ว + ลูกจ้างรายวันที่ยังไม่มีรายการ (แสดงวันทำงานรอไว้ก่อนสร้าง)
   const tableRows = useMemo(() => {
     const have = new Set(payrolls.map((p) => String(p.user_id ?? p.employee_id)))
+    const offRoster = new Set(excl.off_roster.map((r) => String(r.employee_id)))
+    const skipReason = new Map(excl.skipped.map((r) => [String(r.employee_id), r.reason]))
     const dailyIds = new Set()
     const dailyNow = dailyList.ym === filterMonth ? dailyList.list : []
     const pending = dailyNow
-      .filter((r) => r?.employee_id != null && !have.has(String(r.employee_id)))
+      .filter((r) => r?.employee_id != null && !have.has(String(r.employee_id)) && !offRoster.has(String(r.employee_id)))
       .map((r) => ({
         id: `daily-${r.employee_id}`, _pending: true, user_id: r.employee_id,
         employee_name: r.employee_name, branch_name: r.branch_name, days_worked: r.days ?? null,
@@ -479,15 +489,23 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     if (people && (daily != null || !perms.daysWorked) && !loading) {
       for (const e of people) {
         const key = String(e.id)
-        if (have.has(key) || dailyIds.has(key)) continue
+        if (have.has(key) || dailyIds.has(key) || offRoster.has(key)) continue
         pending.push({
           id: `emp-${key}`, _pending: true, _regular: true, user_id: e.id,
           employee_name: employeeName(e), branch_name: branchNames?.get(String(e.branch_location)) ?? null, days_worked: null,
         })
       }
     }
+    // คนที่ถูกข้ามเดือนนี้: แถวสีจาง + เหตุผล (เติมให้ถ้ายังไม่มีแถวรออยู่)
+    const seen = new Set(pending.map((r) => String(r.user_id)))
+    for (const r of excl.skipped) {
+      const key = String(r.employee_id)
+      if (have.has(key) || seen.has(key)) continue
+      pending.push({ id: `skip-${key}`, _pending: true, _regular: true, user_id: r.employee_id, employee_name: r.employee_name || `รหัส ${key}`, branch_name: null, days_worked: null })
+    }
+    for (const r of pending) if (skipReason.has(String(r.user_id))) r._skipped = skipReason.get(String(r.user_id)) || "ไม่ระบุเหตุผล"
     return pending.length ? [...payrolls, ...pending] : payrolls
-  }, [payrolls, dailyList, filterMonth, people, branchNames, daily, loading, perms.daysWorked])
+  }, [payrolls, dailyList, filterMonth, people, branchNames, daily, loading, perms.daysWorked, excl])
   const filterOptions = useMemo(
     () => ({ branch: enumOptions(PAY_COL.branch, tableRows), empType: enumOptions(PAY_COL.empType, tableRows) }),
     [tableRows],
@@ -553,9 +571,15 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
       .catch(() => setDaily(null)) // 404 = backend ยังไม่ migrate → ซ่อนส่วนรายวัน
   }, [filterMonth, perms.daysWorked, summarizeDaily])
 
-  const refresh = useCallback(() => { setNotVisible(""); fetchPayrolls(); fetchPeriod(); fetchDaily() }, [fetchPayrolls, fetchPeriod, fetchDaily])
+  // อ่านรายชื่อที่นำออกได้เฉพาะ payroll.view / generate — 403 = ไม่มีรายการ (ไม่แจ้ง error)
+  const fetchExclusions = useCallback(() => {
+    const target = splitMonth(filterMonth)
+    loadExclusions(target).then((d) => setExcl(d)).catch(() => setExcl(EMPTY_EXCLUSIONS))
+  }, [filterMonth])
+
+  const refresh = useCallback(() => { setNotVisible(""); fetchPayrolls(); fetchPeriod(); fetchDaily(); fetchExclusions() }, [fetchPayrolls, fetchPeriod, fetchDaily, fetchExclusions])
   useEffect(() => { refresh() }, [refresh])
-  useEffect(() => { setSkipped([]) }, [filterMonth])
+  useEffect(() => { setSkipped([]); setExcl(EMPTY_EXCLUSIONS) }, [filterMonth])
 
   // ค่าจ้างรายวันจากการตั้งค่า — ใช้แสดงค่าจ้างโดยประมาณในหน้าบันทึกวัน (ไม่มี field = ไม่แสดง)
   useEffect(() => {
@@ -663,6 +687,18 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
     />
   )
   const a = action ? ACTIONS[action] : null
+  // นำคนออกจากงวด / นำกลับ — งวดร่าง + payroll.generate เท่านั้น (นอกนั้น backend ตอบ 409)
+  const canExclude = isDraft && perms.generate
+  const rowTarget = (p) => ({ employee_id: p.user_id, name: p.employee_name || `รหัส ${p.user_id}` })
+  const restoreSkip = async (p) => {
+    try { await undoSkip(ym, p.user_id); toast.success("นำกลับเข้างวดแล้ว", { description: "กดสร้างเงินเดือนของคนนี้ต่อ" }); fetchExclusions() }
+    catch (err) { toast.error("นำกลับไม่สำเร็จ", { description: err.message || undefined }) }
+  }
+  const rowActions = (p) => {
+    if (!canExclude) return null
+    if (p._skipped) return <button type="button" onClick={() => restoreSkip(p)} className={cx(neutralBtnCls, "!h-9 !px-3 text-xs")}>นำกลับ</button>
+    return <button type="button" onClick={() => setExclTarget(rowTarget(p))} className={cx(neutralBtnCls, "!h-9 !px-3 text-xs")}>นำออกจากงวดนี้</button>
+  }
   // แถวที่ยังไม่บันทึกหักภายนอกในงวดร่าง — false จริง ๆ เท่านั้น (backend รุ่นเก่าไม่มี field นี้)
   const notKeyed = (p) => isDraft && p.external_keyed === false
 
@@ -770,6 +806,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         onDaysWorked={isDraft && perms.daysWorked && daily?.total > 0 ? () => setDaysOpen(true) : null}
       />
 
+      <PayrollExclusionsPanel data={excl} ym={ym} canEdit={canExclude} onChanged={refresh} />
+      <PayrollExcludeSheet target={exclTarget} ym={ym} onClose={() => setExclTarget(null)} onDone={refresh} />
+
       {error && <ErrorState message={error} onRetry={fetchPayrolls} />}
 
       {isPhone && hasRows && (
@@ -810,7 +849,9 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
               {toNum(p.shortfall_paid) > 0 && <ShortfallPaidChip record={p} className="mr-2" />}
               {toNum(netOf(p)) < 0 && <span className="mr-2 font-medium text-red-700 dark:text-red-300">สุทธิติดลบ</span>}
               {[p.branch_name || `รหัส ${p.user_id}`, p.days_worked != null && `รายวัน ${daysWorkedText(p)}`].filter(Boolean).join(" · ")}
-              {p._pending && <span className="block text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>}
+              {p._skipped
+                ? <span className="block text-gray-500 dark:text-gray-400">ไม่จ่ายเดือนนี้: {p._skipped}</span>
+                : p._pending && <span className="block text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>}
               {notKeyed(p) && <span className="block text-amber-700 dark:text-amber-300">ยังไม่บันทึกหักภายนอก</span>}
             </>
           )}
@@ -827,6 +868,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
             { label: "สุทธิ", value: (p) => money(netOf(p)), align: "right", emphasis: true, span: 2 },
           ]}
           onClick={(p) => (p._pending ? undefined : setDetail(p))}
+          actions={canExclude ? rowActions : undefined}
           loading={loading}
           skeletonRows={4}
           emptyState={hasRows ? filteredEmpty : emptyState}
@@ -860,12 +902,14 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                 ) : shownRows.length === 0 ? (
                   <tr><td colSpan={PAYROLL_COLS} className="p-0">{filteredEmpty}</td></tr>
                 ) : shownRows.map((p) => (
-                  <tr key={p.id} className="transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-white/[.03]">
+                  <tr key={p.id} className={cx("transition-colors duration-150 hover:bg-gray-50 dark:hover:bg-white/[.03]", p._skipped && "opacity-60")}>
                     <td className="px-3 py-2.5">
                       {p._pending ? (
                         <span className="block">
                           <span className="block font-medium text-gray-900 dark:text-gray-100">{p.employee_name || `รหัส ${p.user_id}`}</span>
-                          <span className="block text-xs text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>
+                          {p._skipped
+                            ? <span className="block text-xs text-gray-600 dark:text-gray-400">ไม่จ่ายเดือนนี้: {p._skipped}</span>
+                            : <span className="block text-xs text-amber-700 dark:text-amber-300">ยังไม่สร้างเงินเดือน</span>}
                         </span>
                       ) : (
                       <button type="button" onClick={() => setDetail(p)} className={cx("group flex items-center gap-1 rounded text-left cursor-pointer", focusRingCls)}>
@@ -899,6 +943,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{ded(p) == null ? "—" : money(ded(p))}</td>
                     <td className={cx("px-3 py-2.5 text-right font-semibold tabular-nums", toNum(netOf(p)) < 0 ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-gray-100")}>{money(netOf(p))}</td>
                     <td className="px-4 py-2.5 text-right">
+                      {rowActions(p)}
                       {perms.slip && !p._pending && (
                         <button
                           type="button"
@@ -949,7 +994,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
         open={bulkOpen}
         monthLabel={monthLabel}
         ym={ym}
-        rows={tableRows.filter((r) => r._pending)}
+        rows={tableRows.filter((r) => r._pending && !r._skipped)}
         bulkAll={!people}
         onClose={() => setBulkOpen(false)}
         onDone={({ response, skipped: list, created }) => {
@@ -957,6 +1002,10 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
           if (skip.length) toast.warning("สร้างเงินเดือนแล้ว", { description: `${monthLabel} · ข้าม ${skip.length} คน ดูรายชื่อใต้การ์ดงวด` })
           else toast.success("สร้างเงินเดือนแล้ว", { description: created != null ? `${monthLabel} · ${created} รายการ` : monthLabel })
           setSkipped(skip)
+          // generate-bulk ตอบ excluded = คนที่ถูกนำออกจากงวด (ข้ามเดือนนี้/ไม่อยู่ในระบบ) — แจ้งให้รู้ว่าไม่ได้ถูกสร้าง
+          const ex = response?.excluded
+          const exN = Array.isArray(ex) ? ex.length : Number.isFinite(Number(ex)) ? Number(ex) : 0
+          if (exN > 0) toast.info("มีคนที่ถูกนำออกจากงวด", { description: `${exN} คน — ไม่ได้สร้างเงินเดือนให้ (ดูรายชื่อใต้การ์ดงวด)` })
           refresh()
           onPeriodChanged?.()
         }}
@@ -1014,6 +1063,7 @@ export default function HRPayrollTab() {
     ...(canView ? [{ value: "month", label: "งวดประจำเดือน" }] : []),
     ...(canView ? [{ value: "external", label: "รายการหัก" }] : []),
     ...(canView ? [{ value: "income", label: "รายได้เพิ่ม" }] : []),
+    ...(canView ? [{ value: "club", label: "เงินกู้ชมรม / โอนธนาคาร" }] : []),
     ...(canTaxReserve ? [{ value: "taxReserve", label: "ภาษี / เงินสะสม" }] : []),
     ...(canAct ? [{ value: "review", label: "รอตรวจสอบ/อนุมัติ", count: reviewCount || undefined }] : []),
   ]
@@ -1059,6 +1109,15 @@ export default function HRPayrollTab() {
           onMonthChange={(v) => guarded(() => setFilterMonth(v))}
           onOpenMonth={() => setSubParam("month")}
           onChanged={onPeriodChanged}
+        />
+      )
+    : sub === "club"
+      ? (
+        <HRPayrollClubPanel
+          filterMonth={filterMonth}
+          ym={splitMonth(filterMonth)}
+          monthOptions={MONTH_OPTIONS}
+          onMonthChange={(v) => guarded(() => setFilterMonth(v))}
         />
       )
     : sub === "external" || sub === "income"

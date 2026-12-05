@@ -29,6 +29,7 @@ const EXIT_TYPES = [
 const FORM_KEYS = [
   "exit_type", "exit_date", "committee_set_no", "committee_meeting_no", "committee_meeting_date",
   "severance_pay", "accumulated_fund", "work_guarantee_bond", "loan_outstanding", "loan_interest_estimate",
+  "club_loan_outstanding", "club_loan_interest",
   "bank_guarantee_ref", "bank_guarantee_date", "bank_guarantee_amount",
 ]
 
@@ -39,6 +40,9 @@ const MONEY_FIELDS = [
   { key: "work_guarantee_bond",    label: "เงินประกันการทำงาน" },
   { key: "loan_outstanding",       label: "เงินกู้คงเหลือ", autoFill: true },
   { key: "loan_interest_estimate", label: "ดอกเบี้ยเงินกู้ประมาณ", autoFill: true },
+  // เงินกู้ชมรมเจ้าหน้าที่ (P5) — backend คำนวณตอนสร้าง HR แก้ทับได้เหมือนยอด 3K
+  { key: "club_loan_outstanding",  label: "เงินกู้ชมรมคงเหลือ (ต้น)", autoFill: true },
+  { key: "club_loan_interest",     label: "ดอกเบี้ยเงินกู้ชมรม", autoFill: true },
   { key: "bank_guarantee_ref",     label: "อ้างอิงหนังสือค้ำ", type: "text" },
   { key: "bank_guarantee_date",    label: "วันที่หนังสือค้ำ", type: "date" },
   { key: "bank_guarantee_amount",  label: "วงเงินค้ำประกัน" },
@@ -128,7 +132,7 @@ function LoanExposurePanel({ employeeId, asOf }) {
   const warns = warningList(data)
   const guar = Array.isArray(data.guarantor_of) ? data.guarantor_of : []
   const outstanding = Number(data.loan_outstanding) || 0
-  if (!warns.length && !guar.length && !outstanding) {
+  if (!warns.length && !guar.length && !outstanding && !(Number(data.club_total) > 0)) {
     return <p className="text-sm text-gray-600 dark:text-gray-300">ไม่มีเงินกู้คงค้างและไม่ได้ค้ำประกันสัญญาใด ณ {thaiDate(asOf, { long: true })}</p>
   }
   return (
@@ -138,6 +142,9 @@ function LoanExposurePanel({ employeeId, asOf }) {
       {outstanding > 0 && (
         <p>เงินกู้คงเหลือ <strong className="tabular-nums">{money(data.loan_outstanding)}</strong> บาท · ดอกเบี้ยประมาณ <strong className="tabular-nums">{money(data.loan_interest_estimate)}</strong> บาท
           <span className="text-amber-800 dark:text-amber-200/80"> (เว้นช่องเงินกู้ว่างไว้ ระบบจะเติมยอดนี้ให้)</span></p>
+      )}
+      {Number(data.club_total) > 0 && (
+        <p>เงินกู้ชมรมเจ้าหน้าที่คงค้าง <strong className="tabular-nums">{money(data.club_total)}</strong> บาท (ดูรายละเอียดและส่วนที่แนะนำให้หักด้านล่าง)</p>
       )}
       {guar.length > 0 && (
         <div>
@@ -153,6 +160,57 @@ function LoanExposurePanel({ employeeId, asOf }) {
           </ul>
         </div>
       )}
+    </section>
+  )
+}
+
+// P5 — GET /club/exit-quote/{user_id}?exit_date= : เงินกู้ชมรมที่ถึงกำหนดชำระทันทีเมื่อออกจาก AMC
+// ลำดับชำระ: เงินเดือนงวดสุดท้าย → เงินสะสม → บำเหน็จ · ระบบไม่โอนเงิน แค่แสดงยอดและส่วนที่แนะนำ · 403/404 = ซ่อนเงียบ
+function ClubExitPanel({ employeeId, asOf }) {
+  const [state, setState] = useState({ loading: true, data: null, error: "" })
+  useEffect(() => {
+    let alive = true
+    setState((s) => ({ ...s, loading: true, error: "" }))
+    const t = setTimeout(() => {
+      apiAuth(`/club/exit-quote/${employeeId}?exit_date=${encodeURIComponent(asOf)}`)
+        .then((data) => alive && setState({ loading: false, data, error: "" }))
+        .catch((e) => alive && setState({ loading: false, data: null, error: e.status === 403 || e.status === 404 ? "" : apiDetail(e) || "ตรวจเงินกู้ชมรมไม่สำเร็จ" }))
+    }, 250)
+    return () => { alive = false; clearTimeout(t) }
+  }, [employeeId, asOf])
+
+  const { loading, data, error } = state
+  if (loading && !data) return <p role="status" className="text-sm text-gray-500 dark:text-gray-400">กำลังตรวจเงินกู้ชมรมเจ้าหน้าที่…</p>
+  if (error) return <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  const loans = Array.isArray(data?.loans) ? data.loans : []
+  if (!data || !loans.length) return null
+  const short = Number(data.shortfall) || 0
+  const sg = data.suggested ?? {}
+  return (
+    <section aria-labelledby={`term-club-h-${employeeId}`} className="space-y-2 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-950 dark:bg-indigo-500/10 dark:text-indigo-100">
+      <h4 id={`term-club-h-${employeeId}`} className="font-semibold">เงินกู้ชมรมเจ้าหน้าที่ ณ {thaiDate(asOf, { long: true })}</h4>
+      <p className="text-xs text-indigo-800 dark:text-indigo-200/80">ตามสัญญา ข้อ 4 เมื่อออกจาก AMC หนี้ชมรมทั้งหมดพร้อมดอกเบี้ยถึงกำหนดทันที — ชำระจากเงินเดือนงวดสุดท้าย → เงินสะสม → บำเหน็จ ตามลำดับ</p>
+      <ul className="space-y-0.5">
+        {loans.map((l) => (
+          <li key={l.loan_id} className="tabular-nums">
+            สัญญา #{l.loan_id} · {l.loan_type_label || l.loan_type} · ต้น {money(l.principal)} + ดอก {money(l.interest)} ({l.days} วัน) = <strong>{money(l.total)}</strong> บาท
+          </li>
+        ))}
+      </ul>
+      <p>รวมที่ต้องชำระ <strong className="tabular-nums">{money(data.total)}</strong> บาท (ต้น {money(data.principal)} · ดอก {money(data.interest)})</p>
+      <div>
+        <p className="font-medium">ส่วนที่แนะนำให้หักจาก</p>
+        <ul className="mt-0.5 space-y-0.5 tabular-nums">
+          <li>เงินเดือนงวดสุดท้าย {money(sg.from_pay)} บาท <span className="text-indigo-800 dark:text-indigo-200/80">(เหลือหักได้ {money(data.available?.pay)})</span></li>
+          <li>เงินสะสม {money(sg.from_savings)} บาท <span className="text-indigo-800 dark:text-indigo-200/80">(มี {money(data.available?.savings)})</span></li>
+          <li>บำเหน็จ {money(sg.from_gratuity)} บาท <span className="text-indigo-800 dark:text-indigo-200/80">(ประมาณ {money(data.available?.gratuity)})</span></li>
+          {Number(sg.from_other) > 0 && <li>ช่องทางอื่น {money(sg.from_other)} บาท</li>}
+        </ul>
+      </div>
+      {short > 0 && (
+        <p role="alert" className="font-semibold text-red-700 dark:text-red-300">เงินเดือน + เงินสะสม + บำเหน็จ ไม่พอชำระ ขาดอีก {money(data.shortfall)} บาท — ต้องเรียกเก็บทางอื่น</p>
+      )}
+      <p className="text-xs text-indigo-800 dark:text-indigo-200/80">ระบบไม่ได้โอนเงินให้ — ฝ่ายบุคคลจ่ายเงินสะสม/บำเหน็จในหน้าของตน ส่วนที่หักเงินเดือนไปอยู่ในรายการเงินกู้ชมรมของงวดที่ออก และเจ้าหน้าที่ชมรมกด “ปิดบัญชี” ที่สัญญา</p>
     </section>
   )
 }
@@ -427,6 +485,7 @@ export default function TerminationForm({ employee, onSaved, showHeader = true, 
       </div>
 
       {isNew && <LoanExposurePanel employeeId={empId} asOf={form.exit_date || todayIso()} />}
+      {isNew && <ClubExitPanel employeeId={empId} asOf={form.exit_date || todayIso()} />}
 
       {saveMsg && (
         <p role={saveMsg.ok ? "status" : "alert"} className={cx("text-sm font-medium", saveMsg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>

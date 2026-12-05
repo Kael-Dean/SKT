@@ -66,6 +66,8 @@ const MySalaryCertificate = lazyWithReload(() => import("./pages/work/MySalaryCe
 const MyProfile = lazyWithReload(() => import("./pages/work/MyProfile.jsx"))
 const MyPayslips = lazyWithReload(() => import("./pages/work/MyPayslips.jsx"))
 const MyFinancial = lazyWithReload(() => import("./pages/work/MyFinancial.jsx"))
+const MyClub = lazyWithReload(() => import("./pages/work/MyClub.jsx"))
+const ClubDesk = lazyWithReload(() => import("./pages/club/ClubDesk.jsx"))
 const LeaveRequest = lazyWithReload(() => import("./pages/work/LeaveRequest.jsx"))
 const MyLeaveLog = lazyWithReload(() => import("./pages/work/MyLeaveLog.jsx"))
 const MySignature = lazyWithReload(() => import("./pages/work/MySignature.jsx"))
@@ -175,6 +177,8 @@ function App() {
         <Route path="/my-profile" element={guard("self.profile.view", <MyProfile />)} />
         <Route path="/my-payslips" element={guard("self.payroll.view", <MyPayslips />)} />
         <Route path="/my-financial" element={guard("self.payroll.view", <MyFinancial />)} />
+        <Route path="/my-club" element={guard("self.club", <MyClub />)} />
+        <Route path="/club" element={guard("club.home", <ClubDesk />)} />
         <Route path="/leave-request" element={guard("self.leave.request", <LeaveRequest />)} />
         <Route path="/my-leave-log" element={guard("self.leave.view", <MyLeaveLog />)} />
         <Route path="/my-signature" element={guard("self.signature.view", <MySignature />)} />

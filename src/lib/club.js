@@ -1,0 +1,190 @@
+// src/lib/club.js
+// ─────────────────────────────────────────────────────────────────────────────
+// เงินกู้ชมรมเจ้าหน้าที่ (api-handoff P0–P7, 2026-12-05) — ค่าคงที่ ป้าย และ hook กลาง
+//   ตัวเงินทุกช่องเป็น string 2 ตำแหน่ง · ปีเป็น ค.ศ. · ทุกขั้นเซ็นด้วยลายเซ็นอิเล็กทรอนิกส์ที่เก็บไว้ (ไม่มี → 422)
+//   สิทธิ์ชมรมมาจาก "ที่นั่ง" (GET /club/me) ไม่ใช่ role — backend บังคับเอง หน้าเว็บแค่ซ่อนปุ่ม
+// ─────────────────────────────────────────────────────────────────────────────
+import { useEffect, useState, useSyncExternalStore } from "react"
+import { apiAuth } from "./api"
+import { getToken } from "./auth"
+import { apiDetail } from "./apiErrors"
+import { loadMySignatureImage, loadMySignatureStatus } from "./signatures"
+
+export { money, toNum } from "./payroll"
+
+export const CLUB_REFRESH_EVENT = "club:refresh"
+export const requestClubRefresh = () => window.dispatchEvent(new Event(CLUB_REFRESH_EVENT))
+
+// ─── ป้ายสถานะ ────────────────────────────────────────────────────────────────
+
+export const MEMBER_STATUS = {
+  pending_head: { label: "รอหัวหน้ารับรอง", tone: "pending" },
+  pending_committee: { label: "รอคณะกรรมการอนุมัติ", tone: "pending" },
+  pending_fee: { label: "รอรับค่าสมัคร", tone: "pending" },
+  active: { label: "เป็นสมาชิก", tone: "success" },
+  left: { label: "พ้นสมาชิก", tone: "neutral" },
+  rejected: { label: "ไม่อนุมัติ", tone: "danger" },
+  cancelled: { label: "ยกเลิก", tone: "neutral" },
+}
+
+export const LOAN_STATUS = {
+  pending_head: { label: "รอหัวหน้ารับรอง", tone: "pending" },
+  pending_officer: { label: "รอเจ้าหน้าที่ตรวจสอบ", tone: "pending" },
+  pending_committee: { label: "รอคณะกรรมการอนุมัติ", tone: "pending" },
+  approved: { label: "อนุมัติแล้ว รอโอนเงิน", tone: "info" },
+  active: { label: "กำลังผ่อนชำระ", tone: "success" },
+  closed: { label: "ชำระครบแล้ว", tone: "neutral" },
+  consolidated: { label: "ชำระด้วยสัญญาใหม่", tone: "neutral" },
+  settled: { label: "ปิดบัญชีแล้ว", tone: "neutral" },
+  rejected: { label: "ไม่อนุมัติ", tone: "danger" },
+  cancelled: { label: "ยกเลิก", tone: "neutral" },
+}
+
+export const statusOf = (map, s) => map[s] ?? { label: s || "—", tone: "neutral" }
+
+export const LOAN_TYPES = [
+  { value: "emergency", label: "เงินกู้ฉุกเฉิน" },
+  { value: "farm", label: "เงินกู้ปุ๋ย (ปัจจัยการผลิต)" },
+]
+export const loanTypeLabel = (t) => LOAN_TYPES.find((x) => x.value === t)?.label ?? t ?? "—"
+
+export const SEAT_LABEL = {
+  chair: "ประธาน",
+  secretary: "เลขานุการ",
+  treasurer: "เหรัญญิก",
+  committee: "กรรมการ",
+  officer: "เจ้าหน้าที่ชมรม",
+}
+
+export const STEP_LABEL = {
+  apply: "ผู้สมัครลงนาม",
+  request: "ผู้กู้ยื่นคำขอ",
+  head: "หัวหน้ารับรอง",
+  officer: "เจ้าหน้าที่ตรวจสอบ",
+  check: "เจ้าหน้าที่ตรวจสอบ",
+  committee: "คณะกรรมการ",
+  fee: "รับค่าสมัคร",
+  transfer: "โอนเงินกู้",
+  settle: "ปิดบัญชี",
+}
+
+export const DECISION_LABEL = { sign: "ลงนาม", approve: "อนุมัติ", reject: "ไม่อนุมัติ", certify: "รับรอง", check: "ตรวจแล้ว", transfer: "โอนแล้ว", settle: "ปิดบัญชี" }
+
+export const REPORT_STATUS_OPTIONS = [
+  { value: "current", label: "สมาชิกปัจจุบัน (รวมพ้นสมาชิก)" },
+  { value: "active", label: "เป็นสมาชิก" },
+  { value: "pending", label: "รอดำเนินการ" },
+  { value: "all", label: "ทั้งหมด" },
+]
+
+// ─── ตัวช่วย ──────────────────────────────────────────────────────────────────
+
+/** ข้อความผิดพลาดของคำขอชมรม — รวมข้อที่ไม่ผ่านเกณฑ์ (422 {detail:{message,checks}}) ไว้ด้วย */
+export function clubError(err, fallback = "ทำรายการไม่สำเร็จ") {
+  const msg = apiDetail(err) || err?.message || fallback
+  const checks = err?.data?.detail?.checks
+  if (Array.isArray(checks)) {
+    const bad = checks.filter((c) => c && c.ok === false).map((c) => c.message).filter(Boolean)
+    if (bad.length) return `${msg}: ${bad.join(" · ")}`
+  }
+  return msg
+}
+
+/** ปีเดือนไทยแบบสั้น เช่น "ม.ค. 2570" จาก (2027, 1) */
+export function ymLabel(year, month) {
+  if (!year || !month) return "—"
+  return new Date(year, month - 1, 1).toLocaleDateString("th-TH", { month: "short", year: "numeric" })
+}
+
+export const todayIso = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+/** ปุ่มพิมพ์: path ของ PDF แต่ละแบบ */
+export const memberFormPdf = (id) => `/club/members/${id}/form-pdf`
+export const loanFormPdf = (id) => `/club/loans/${id}/form-pdf`
+export const ledgerPdf = (userId) => `/club/reports/ledger/${userId}/pdf`
+
+// ─── GET /club/me — ที่นั่ง + งานที่รอฉัน (ใช้ทั้งเมนูและหน้างานชมรม) ─────────────────
+
+const OPTS = { redirectOn401: false }
+const POLL_MS = 60_000
+let state = { token: null, me: undefined } // undefined = ยังไม่โหลด · null = โหลดไม่ได้
+let inFlight = null
+let lastAt = 0
+const listeners = new Set()
+const emit = () => listeners.forEach((l) => l())
+
+async function loadClubMe(force = false) {
+  const token = getToken()
+  if (!token) { state = { token: null, me: undefined }; emit(); return }
+  if (state.token !== token) state = { token, me: undefined }
+  if (inFlight) return inFlight
+  if (!force && state.me !== undefined && Date.now() - lastAt < POLL_MS / 2) return
+  inFlight = apiAuth("/club/me", OPTS)
+    .then((me) => { state = { token, me: me && typeof me === "object" ? me : null } })
+    .catch(() => { if (state.me === undefined) state = { token, me: null } })
+    .finally(() => { inFlight = null; lastAt = Date.now(); emit() })
+  return inFlight
+}
+
+const subscribe = (cb) => { listeners.add(cb); return () => listeners.delete(cb) }
+const getSnapshot = () => state
+
+/**
+ * ที่นั่ง/สิทธิ์ชมรมของฉัน — { me, loading, hasDesk, waiting }
+ *   hasDesk = มีที่นั่ง หรือ club.view (can_view_all) → แสดงเมนู "งานชมรม" / "รายงานชมรม"
+ */
+export function useClubMe({ poll = false } = {}) {
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  useEffect(() => {
+    loadClubMe()
+    const onRefresh = () => loadClubMe(true)
+    window.addEventListener(CLUB_REFRESH_EVENT, onRefresh)
+    const onVis = () => { if (document.visibilityState === "visible") loadClubMe() }
+    document.addEventListener("visibilitychange", onVis)
+    const t = poll ? setInterval(() => loadClubMe(true), POLL_MS) : null
+    return () => {
+      window.removeEventListener(CLUB_REFRESH_EVENT, onRefresh)
+      document.removeEventListener("visibilitychange", onVis)
+      if (t) clearInterval(t)
+    }
+  }, [poll])
+  const me = snap.me ?? null
+  const hasDesk = !!(me && (me.seat || me.is_committee || me.is_officer || me.can_view_all || me.can_manage))
+  const w = me?.waiting
+  const waiting = w ? Number(w.members || 0) + Number(w.loans || 0) : 0
+  return { me, loading: snap.me === undefined, hasDesk, waiting }
+}
+
+// ─── ลายเซ็นของฉัน ────────────────────────────────────────────────────────────
+
+/** ลายเซ็นอิเล็กทรอนิกส์ของฉัน — แสดงก่อนปุ่มที่ "เซ็น" · { ready, has, img } (เช็คไม่ได้ → ถือว่ามี ให้ backend ตัดสินด้วย 422) */
+export function useMySignature() {
+  const [sig, setSig] = useState({ ready: false, has: false, img: null })
+  useEffect(() => {
+    let alive = true
+    loadMySignatureStatus()
+      .then(async (s) => {
+        const has = !!s?.has_signature
+        const img = has ? await loadMySignatureImage().catch(() => null) : null
+        if (alive) setSig({ ready: true, has, img })
+      })
+      .catch(() => { if (alive) setSig({ ready: true, has: true, img: null }) })
+    return () => { alive = false }
+  }, [])
+  return sig
+}
+
+/** แบ่งยอดปิดบัญชี: เงินเดือน → เงินสะสม → บำเหน็จ (ตามสัญญา ข้อ 4) · ที่เหลือใส่ "อื่น ๆ" */
+export function suggestSplit(total, avail) {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const num = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? 0 : Number(v))
+  let left = num(total)
+  const take = (cap) => { const v = Math.max(0, Math.min(left, num(cap))); left = r2(left - v); return v }
+  const from_pay = take(avail?.pay)
+  const from_savings = take(avail?.savings)
+  const from_gratuity = take(avail?.gratuity)
+  return { from_pay, from_savings, from_gratuity, from_other: Math.max(0, r2(left)) }
+}

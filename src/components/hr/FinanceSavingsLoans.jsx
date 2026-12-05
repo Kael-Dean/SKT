@@ -282,6 +282,70 @@ export function LoansBlock({ fin, scheduleUrl }) {
   )
 }
 
+// ─── เงินกู้ชมรมเจ้าหน้าที่ (P0 + P7) ───────────────────────────────────────────
+// field: club_membership {status,reg_no,joined_on} | null · club_loans[] (เฉพาะสัญญา active) · club_deductions[] (เดือนที่อนุมัติ/ปิดแล้ว ≤12 เดือน)
+// เงินกู้ชมรมไม่รวมใน loans / loan_outstanding / loan_monthly (นั่นคือ 3K) และไม่ขึ้นสลิป — ไม่มีสักอย่างเลย (backend เดิม / ไม่เคยสมัคร) = ไม่แสดงการ์ด
+export function ClubLoansBlock({ fin }) {
+  const mem = fin?.club_membership ?? null
+  const loans = Array.isArray(fin?.club_loans) ? fin.club_loans : []
+  const months = Array.isArray(fin?.club_deductions) ? fin.club_deductions : []
+  if (!mem && loans.length === 0 && months.length === 0) return null
+  return (
+    <section aria-label="เงินกู้ชมรมเจ้าหน้าที่" className="rounded-xl bg-gray-50/70 p-3 ring-1 ring-inset ring-gray-200/70 dark:bg-white/[.03] dark:ring-line">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className={H3}>เงินกู้ชมรมเจ้าหน้าที่</h3>
+        {mem && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {mem.status === "active" ? "สมาชิกชมรม" : "ชมรม"}{mem.reg_no ? ` · เลขสมาชิก ${mem.reg_no}` : ""}{mem.joined_on ? ` · ตั้งแต่ ${thaiDate(mem.joined_on)}` : ""}
+          </p>
+        )}
+      </div>
+      {loans.length === 0 ? (
+        <p className="mt-1.5 py-1 text-sm text-gray-500 dark:text-gray-400">ไม่มีเงินกู้ชมรมที่ผ่อนอยู่</p>
+      ) : (
+        <div className="mt-1 divide-y divide-gray-200 dark:divide-line">
+          {loans.map((l) => (
+            <div key={l.loan_id} className="py-2.5">
+              <dl>
+                <Line label={`${l.label ?? "เงินกู้ชมรม"} · สัญญา ${l.loan_id}`} hint={`วงเงิน ${money(l.amount)}${l.transferred_on ? ` · โอน ${thaiDate(l.transferred_on)}` : ""}`} value={money(l.outstanding)} strong />
+                <Line label={`งวดที่ผ่อนแล้ว`} value={`${l.instalments_paid ?? 0}/${l.instalments_total ?? "—"}`} />
+                {l.next_instalment && (
+                  <Line
+                    label={`งวดถัดไป: งวดที่ ${l.next_instalment.no}`}
+                    hint={`${l.next_instalment.due_date ? `ครบ ${thaiDate(l.next_instalment.due_date)} · ` : ""}ต้น ${money(l.next_instalment.principal)} + ดอก ${money(l.next_instalment.interest)}`}
+                    value={money(l.next_instalment.installment)}
+                  />
+                )}
+              </dl>
+            </div>
+          ))}
+        </div>
+      )}
+      {months.length > 0 && (
+        <div className="mt-2 border-t border-gray-200 pt-2 dark:border-line">
+          <h4 className={H3}>ยอดที่หักแต่ละเดือน (ไม่ขึ้นในสลิป)</h4>
+          <ul className="mt-1 divide-y divide-gray-200 dark:divide-line">
+            {months.map((m) => (
+              <li key={`${m.year}-${m.month}`} className="py-2 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="font-medium text-gray-900 dark:text-gray-100">{new Date(m.year, m.month - 1, 1).toLocaleDateString("th-TH", { month: "long", year: "numeric" })}</span>
+                  <span className="tabular-nums font-semibold text-gray-900 dark:text-gray-100">{money(m.total)}</span>
+                </div>
+                {(m.lines ?? []).map((ln) => (
+                  <p key={ln.loan_type} className="mt-0.5 flex justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
+                    <span>{ln.label}</span>
+                    <span className="tabular-nums">ต้น {money(ln.principal)} + ดอก {money(ln.interest)}</span>
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
 // ─── เงินค้ำประกันการทำงาน ────────────────────────────────────────────────────
 /** ไม่มี field (backend เดิม) = ไม่แสดง */
 export function WorkGuaranteeBlock({ fin }) {
@@ -303,6 +367,7 @@ export default function FinanceSavingsLoans({ fin, className, scheduleUrl }) {
       <SavingsBlock fin={fin} />
       <WorkGuaranteeBlock fin={fin} />
       <LoansBlock fin={fin} scheduleUrl={scheduleUrl} />
+      <ClubLoansBlock fin={fin} />
     </div>
   )
 }

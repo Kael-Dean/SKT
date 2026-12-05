@@ -55,7 +55,8 @@ const mutedCls = "text-xs text-gray-500 dark:text-gray-400"
 /** ร่างที่ยังไม่บันทึกของแต่ละผู้ใช้+เดือน — อยู่ในหน่วยความจำเท่านั้น หายเมื่อรีเฟรช (ซึ่งมี beforeunload เตือนแล้ว) */
 const drafts = new Map()
 
-const CLUB_HINT = "เงินกู้ชมรมบันทึกไว้เรียกเก็บหลังจ่ายเงินเดือน ไม่หักในสลิป และไม่รวมในยอดรายการหัก"
+// เงินกู้ชมรมไม่คีย์ที่หน้านี้แล้ว (P0/P4) — ระบบเติมจากตารางงวด และ HR ตรวจที่แท็บ "เงินกู้ชมรม / โอนธนาคาร"
+const CLUB_HINT = "เงินกู้ชมรมดูและแก้ที่แท็บ “เงินกู้ชมรม / โอนธนาคาร” (ไม่หักในสลิป)"
 
 // รายการหักภายนอกแต่ละตัว — เลือกดู/แก้ทีละรายการได้ (ตารางเดียวต่อรายการ) หรือ "ทุกรายการ" ที่แสดงครบทุกคอลัมน์
 const ITEM_VIEWS = [
@@ -63,7 +64,6 @@ const ITEM_VIEWS = [
   { value: "coop", label: "สหกรณ์ออมทรัพย์" },
   { value: "work_guarantee", label: "ค้ำประกันการทำงาน" },
   { value: "other", label: "อื่นๆ (หัก)", hint: "ใส่ยอดแล้วต้องระบุรายละเอียดด้วย" },
-  { value: "club_loan", label: "เงินกู้ชมรม", hint: CLUB_HINT },
 ]
 
 /** แท็บ "รายการหักภายนอก": ทุกรายการ → รายการหักทีละตัว → งดจ่ายวันลา */
@@ -114,7 +114,7 @@ function layoutFor(view, caps) {
   if (monthly && ITEM_KEYS.has(view)) {
     // ตารางแก้ไขของรายการเดียว: ชื่อ + ช่องยอด (+ รายละเอียดของ "อื่นๆ")
     const item = ITEM_VIEWS.find((v) => v.value === view)
-    const col = amount(view, item.label, item.label, { w: 16, ...(view === "club_loan" ? { sub: "เรียกเก็บหลังจ่ายเงินเดือน" } : {}) })
+    const col = amount(view, item.label, item.label, { w: 16 })
     if (view !== "other") return [col]
     return [col, { id: "other_note", type: "note", key: "other_note", owner: "other", ownerLabel: "อื่นๆ", label: "รายละเอียดอื่นๆ", short: "รายละเอียด", w: 34 }]
   }
@@ -124,7 +124,6 @@ function layoutFor(view, caps) {
     return [
       amount("slf", "กยศ."),
       amount("coop", "เงินนำส่งสหกรณ์ออมทรัพย์", "สหกรณ์ออมทรัพย์", { w: 12 }),
-      amount("club_loan", "เงินกู้ชมรมเจ้าหน้าที่", "ชมรมเจ้าหน้าที่", { w: 12 }),
       amount("other", "อื่นๆ"),
       note,
       total,
@@ -137,8 +136,6 @@ function layoutFor(view, caps) {
     amount("other", "อื่นๆ (หัก)", "อื่นๆ", { w: 10 }),
     { ...note, w: 15 },
     total,
-    // อยู่หลังยอดรวม เพราะไม่ถูกหักและไม่นับรวม
-    amount("club_loan", "เงินกู้ชมรม (เรียกเก็บหลังจ่ายเงินเดือน)", "เงินกู้ชมรม", { sub: "เรียกเก็บหลังจ่ายเงินเดือน", w: 13 }),
   ]
 }
 
@@ -775,12 +772,10 @@ function ExternalMonth({ ym, guardRef, onOpenMonth, group }) {
       { label: "อื่นๆ (หัก)", value: grand.other },
       { label: "รวมรายการหัก", value: grand.deduct, strong: true },
       { label: "งดจ่ายวันลา", value: grand.leave },
-      { label: "เงินกู้ชมรม (เรียกเก็บหลังจ่าย)", value: grand.club_loan },
     ]
     : [
       { label: "กยศ.", value: grand.slf },
       { label: "สหกรณ์ออมทรัพย์", value: grand.coop },
-      { label: "ชมรมเจ้าหน้าที่", value: grand.club_loan },
       { label: "อื่นๆ", value: grand.other },
       { label: "รวมรายการหักภายนอก", value: grand.deduct, strong: true },
     ]

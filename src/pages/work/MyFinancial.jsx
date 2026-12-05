@@ -13,7 +13,7 @@ import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
 import { apiAuth } from "../../lib/api"
 import { useCan } from "../../lib/permissions"
-import { SavingsBlock, LoansBlock, WorkGuaranteeBlock } from "../../components/hr/FinanceSavingsLoans"
+import { SavingsBlock, LoansBlock, ClubLoansBlock, WorkGuaranteeBlock } from "../../components/hr/FinanceSavingsLoans"
 import { MyGratuitySection } from "../../components/hr/GratuityBlocks"
 import { fmtDate, fmtLevel, reasonLabel } from "../../components/hr/positionUtils"
 import { cardCls, cx, focusRingCls } from "../../lib/styles"
@@ -98,7 +98,16 @@ function OnFileCard() {
               <SavingsBlock fin={data} />
               <WorkGuaranteeBlock fin={data} />
             </div>
-            <LoansBlock fin={data} scheduleUrl={(id) => `/personnel/me/loans/${id}/schedule`} />
+            <div className="space-y-5">
+              <LoansBlock fin={data} scheduleUrl={(id) => `/personnel/me/loans/${id}/schedule`} />
+              <ClubLoansBlock fin={data} />
+              {can("self.club") && (
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  สมัครสมาชิก ขอกู้ หรือพิมพ์บัญชีเงินกู้ชมรมได้ที่{" "}
+                  <Link to="/my-club" state={backState("ข้อมูลการเงินของฉัน")} className={cx("font-medium text-indigo-700 hover:underline dark:text-indigo-300", focusRingCls)}>ชมรมเจ้าหน้าที่ของฉัน</Link>
+                </p>
+              )}
+            </div>
           </div>
         )}
       </div>

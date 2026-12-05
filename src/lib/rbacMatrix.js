@@ -137,6 +137,10 @@ export const PERMISSION_MATRIX = Object.freeze({
   "payroll.check.asst": { no: null, roles: [102, 103] },
   // PR 124 — 104 และ 130 เปิดงวดร่างได้เลย (ไม่ต้องรอหัวหน้าฝ่ายอำนวยการตรวจ)
   "payroll.view.accounting": { no: null, roles: [104, 130] },
+  // เงินกู้ชมรม (P0–P7, 2026-12-05) — ปิดงวดเฉพาะหัวหน้าฝ่ายบัญชี · club.view ดูได้ทั้งหมด (ผจก./ผช.ผจก./อำนวยการ/HR/บัญชี) · club.manage ตั้งค่าที่นั่งชมรม (HR)
+  "payroll.close": { no: null, roles: [104] },
+  "club.view": { no: null, roles: [101, 102, 103, 104, 106, 117, 130] },
+  "club.manage": { no: null, roles: [117, 130] },
   "position.view": { no: 68, roles: [101, 102, 103, 117] },
   "position.edit": { no: 69, roles: [101, 106, 117] },
   "position.change": { no: 70, roles: [101, 117] },

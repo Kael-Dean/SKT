@@ -8,6 +8,7 @@ import { PageLoader, ErrorState, EmptyState, Tabs, tabId, panelId, useSubTab } f
 import { tabPanelCls } from "../../lib/styles"
 import DecisionModal from "../../components/DecisionModal"
 import LeaveStageActions from "../../components/LeaveStageActions"
+import LeaveAssessment from "../../components/leave/LeaveAssessment"
 import { stageOf } from "../../lib/approval"
 import ApprovalHistory from "../../components/ApprovalHistory"
 import { StageBadge, JustificationBadge } from "../../components/ApprovalBadges"
@@ -54,6 +55,7 @@ export default function HRLeaveManagement() {
   const requests = tab === "pending" ? allRequests.filter(isPending) : allRequests
   const pendingCount = allRequests.filter(isPending).length
   const [historyId, setHistoryId] = useState(null)
+  const [assessId, setAssessId] = useState(null) // แถวที่เปิดดูข้อมูลประกอบการพิจารณา
   const [cancelTarget, setCancelTarget] = useState(null) // ใบลาที่กำลังยกเลิก
 
   const onCancelDone = (r, out) => {
@@ -237,6 +239,16 @@ export default function HRLeaveManagement() {
                   >
                     {historyId === r.id ? "ซ่อนประวัติ" : "ประวัติการอนุมัติ"}
                   </button>
+                  {stageOf(r) && (
+                    <button
+                      type="button"
+                      onClick={() => setAssessId((cur) => (cur === r.id ? null : r.id))}
+                      aria-expanded={assessId === r.id}
+                      className="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                    >
+                      {assessId === r.id ? "ซ่อนข้อมูลประกอบ" : "ข้อมูลประกอบ"}
+                    </button>
+                  )}
                   <LeaveStageActions req={r} kind={KIND.LEAVE} onDecide={openDecision} />
                   {canHrCancel(r, can) && (
                     <CancelLeaveButton onClick={() => { setBanner(null); setCancelTarget(r) }} />
@@ -248,6 +260,7 @@ export default function HRLeaveManagement() {
                   หมายเหตุผลตรวจ: {r.justification_note}
                 </p>
               )}
+              {assessId === r.id && <LeaveAssessment req={r} className="mt-3" />}
               {historyId === r.id && (
                 <ApprovalHistory kind={KIND.LEAVE} id={r.id} req={r} className="mt-3 rounded-xl bg-gray-50 p-3 dark:bg-gray-700/40" />
               )}

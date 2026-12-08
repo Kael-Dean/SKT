@@ -9,6 +9,7 @@ import Portal from "./Portal"
 import useModalDismiss from "../lib/useModalDismiss"
 import { STAGE_APPROVE_LABEL, displayStatusOf, stageOf } from "../lib/approval"
 import { approveRequest, rejectRequest, checkRequest, KIND } from "../lib/approvalActions"
+import LeaveAssessment from "./leave/LeaveAssessment"
 
 const CONFLICT = new Set([403, 404, 409])
 
@@ -27,7 +28,7 @@ export default function DecisionModal({ mode, kind, req, title, summary, onClose
   const showNote = isApprove ? kind === KIND.LEAVE : true
 
   useEffect(() => {
-    fieldRef.current?.focus()
+    fieldRef.current?.focus({ preventScroll: true }) // ไม่เลื่อนหนีกล่องข้อมูลด้านบน
   }, [])
 
   const { backdropProps } = useModalDismiss(onClose, { disabled: busy })
@@ -79,7 +80,7 @@ export default function DecisionModal({ mode, kind, req, title, summary, onClose
           role="dialog"
           aria-modal="true"
           aria-labelledby={`${uid}-title`}
-          className="relative w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-gray-700/70"
+          className="relative max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-gray-700/70"
         >
           <div>
             <h2 id={`${uid}-title`} className="text-lg font-bold text-gray-900 dark:text-gray-100">
@@ -95,6 +96,8 @@ export default function DecisionModal({ mode, kind, req, title, summary, onClose
             <p className="font-semibold text-gray-800 dark:text-gray-200">{title}</p>
             {summary && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{summary}</p>}
           </div>
+
+          {kind === KIND.LEAVE && <LeaveAssessment req={req} />}
 
           {showNote && (
             <div className="space-y-1.5">

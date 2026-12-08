@@ -13,6 +13,7 @@ import { useSearchParams } from "react-router-dom"
 import Portal from "../../components/Portal"
 import DecisionModal from "../../components/DecisionModal"
 import LeaveStageActions from "../../components/LeaveStageActions"
+import LeaveAssessment from "../../components/leave/LeaveAssessment"
 import ApprovalHistory from "../../components/ApprovalHistory"
 import AttachmentList from "../../components/AttachmentList"
 import { StageBadge, JustificationBadge } from "../../components/ApprovalBadges"
@@ -340,6 +341,7 @@ function DetailModal({ state, onClose, onDecide }) {
                   </div>
                 )}
               </dl>
+              {actionable && state.kind === KIND.LEAVE && <LeaveAssessment req={req} />}
               <ApprovalHistory kind={state.kind} id={req.id} req={req} className="rounded-xl bg-gray-50 p-4 dark:bg-gray-700/40" />
             </>
           )}

@@ -82,11 +82,11 @@ function ReportHead() {
         <th rowSpan={3} className="border border-slate-300 dark:border-slate-600 px-1 py-2 text-center text-[11px] font-bold sticky left-0 z-10 bg-slate-100 dark:bg-slate-700" style={{ width: 50, minWidth: 50 }}>ลำดับ</th>
         <th rowSpan={3} className="border border-slate-300 dark:border-slate-600 px-2 py-2 text-left text-[11px] font-bold sticky left-[50px] z-10 bg-slate-100 dark:bg-slate-700" style={{ width: 180, minWidth: 180 }}>โครงการ</th>
         <th rowSpan={3} className="border border-slate-300 dark:border-slate-600 px-1 py-2 text-center text-[11px] font-bold sticky left-[230px] z-10 bg-slate-100 dark:bg-slate-700" style={{ width: 90, minWidth: 90 }}>ปีการผลิต</th>
-        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">ยกมา</th>
-        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">เพิ่มในปี</th>
-        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">ชำระ</th>
-        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">คงเหลือ</th>
-        <th colSpan={3} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold bg-indigo-50 dark:bg-indigo-900/20">ชำระ</th>
+        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">ยกมา (บาท / ราย)</th>
+        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">เพิ่มในปี (บาท / ราย)</th>
+        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">ชำระ (บาท / ราย)</th>
+        <th colSpan={2} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold">คงเหลือ (บาท / ราย)</th>
+        <th colSpan={3} className="border border-slate-300 dark:border-slate-600 px-1 py-1.5 text-center text-[11px] font-bold bg-indigo-50 dark:bg-indigo-900/20">ชำระ (บาท)</th>
         <th rowSpan={3} className="border border-slate-300 dark:border-slate-600 px-1 py-2 text-center text-[11px] font-bold" style={{ width: 100, minWidth: 100 }}>หมายเหตุ</th>
       </tr>
       <tr className={cx(STRIPE.head, "text-slate-800 dark:text-slate-100")}>

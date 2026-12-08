@@ -6,6 +6,7 @@ import { apiAuth } from "../../../lib/api"
 import DecisionModal from "../../../components/DecisionModal"
 import LeaveFormDialog from "../../../components/hr/LeaveFormDialog"
 import LeaveStageActions from "../../../components/LeaveStageActions"
+import LeaveAssessment from "../../../components/leave/LeaveAssessment"
 import ApprovalHistory from "../../../components/ApprovalHistory"
 import { StageBadge, JustificationBadge } from "../../../components/ApprovalBadges"
 import { PageLoader, ErrorState, EmptyState, Tabs, tabId, panelId, useSubTab } from "../../../components/ui"
@@ -32,6 +33,7 @@ export default function HRLeaveTab() {
   const [decision, setDecision] = useState(null) // { req, mode: "approve"|"reject" }
   const [banner, setBanner] = useState(null) // { tone: "success"|"error", text }
   const [historyId, setHistoryId] = useState(null) // แถวที่เปิดดูประวัติการอนุมัติ
+  const [assessId, setAssessId] = useState(null) // แถวที่เปิดดูข้อมูลประกอบการพิจารณา
   const [formTarget, setFormTarget] = useState(null) // ใบลาที่เปิดพรีวิว/พิมพ์
   const [cancelTarget, setCancelTarget] = useState(null) // ใบลาที่กำลังยกเลิก
   const { can } = useCan()
@@ -215,6 +217,7 @@ export default function HRLeaveTab() {
                       ผลตรวจ ไม่อนุมัติ: {r.justification_note}
                     </p>
                   )}
+                  {assessId === r.id && <LeaveAssessment req={r} />}
                   {historyId === r.id && (
                     <ApprovalHistory kind={KIND.LEAVE} id={r.id} req={r} className="rounded-xl bg-gray-50 p-3 dark:bg-gray-700/40" />
                   )}
@@ -246,6 +249,16 @@ export default function HRLeaveTab() {
                   >
                     {historyId === r.id ? "ซ่อนประวัติ" : "ประวัติการอนุมัติ"}
                   </button>
+                  {stageOf(r) && (
+                    <button
+                      type="button"
+                      onClick={() => setAssessId((cur) => (cur === r.id ? null : r.id))}
+                      aria-expanded={assessId === r.id}
+                      className="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                    >
+                      {assessId === r.id ? "ซ่อนข้อมูลประกอบ" : "ข้อมูลประกอบ"}
+                    </button>
+                  )}
                   <LeaveStageActions req={r} kind={KIND.LEAVE} onDecide={openDecision} />
                   {canHrCancel(r, can) && (
                     <CancelLeaveButton onClick={() => { setBanner(null); setCancelTarget(r) }} />

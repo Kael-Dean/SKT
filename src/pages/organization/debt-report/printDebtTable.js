@@ -102,11 +102,11 @@ export function printDebtTable({ title, subtitle, tableRows, colTotals }) {
         <th rowspan="2" style="width:36px">ลำดับ</th>
         <th rowspan="2" style="min-width:150px;text-align:left">โครงการ</th>
         <th rowspan="2" style="width:72px">ปีการผลิต</th>
-        <th colspan="2">ยกมา</th>
-        <th colspan="2">เพิ่มในปี</th>
-        <th colspan="2">ชำระ</th>
-        <th colspan="2">คงเหลือ</th>
-        <th colspan="3" class="pay">ชำระ</th>
+        <th colspan="2">ยกมา (บาท / ราย)</th>
+        <th colspan="2">เพิ่มในปี (บาท / ราย)</th>
+        <th colspan="2">ชำระ (บาท / ราย)</th>
+        <th colspan="2">คงเหลือ (บาท / ราย)</th>
+        <th colspan="3" class="pay">ชำระ (บาท)</th>
         <th rowspan="2" style="width:80px">หมายเหตุ</th>
       </tr>
       <tr>
@@ -114,9 +114,9 @@ export function printDebtTable({ title, subtitle, tableRows, colTotals }) {
         <th>บาท</th><th>ราย</th>
         <th>บาท</th><th>ราย</th>
         <th>บาท</th><th>ราย</th>
-        <th class="pay" style="width:70px">เงินสด (บาท)</th>
-        <th class="pay" style="width:80px">โอน (บาท)</th>
-        <th class="pay" style="width:80px">ชำระด้วยผลผลิต (บาท)</th>
+        <th class="pay" style="width:70px">เงินสด</th>
+        <th class="pay" style="width:80px">โอน</th>
+        <th class="pay" style="width:80px">ชำระด้วยผลผลิต</th>
       </tr>
     </thead>
     <tbody>${bodyRows}</tbody>

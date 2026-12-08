@@ -3,7 +3,7 @@
 // สินเชื่อเงินกองทุนสงเคราะห์เจ้าหน้าที่ (3K, backend PR #30) — แท็บ "สินเชื่อ" ใน /hr/dashboard
 //
 //   รอพิจารณา   GET /hr/loans/queue    (hr.loans.queue — หัวหน้าแผนกการเงิน 112, ผู้จัดการ 101, ผช.ผจก. 102/103)
-//   ทั้งหมด     GET /hr/loans          (hr.loans.list — loan.view = 101, 112)
+//   ทั้งหมด     GET /hr/loans          (hr.loans.list — loan.view 101, 112 · loan.record.paper 105)
 //   ค้างชำระ    GET /hr/loans/overdue?as_of=  (hr.loans.overdue — 101, 105)
 //   แถบเครื่องมือ: ตั้งค่ากองทุน (hr.loans.settings) · ทะเบียนคุมเงินกองทุน PDF + Excel (hr.loans.fundLedger, ปี พ.ศ.)
 //               Excel = GET /hr/reports/loans/fund-ledger/xlsx?fiscal_year=
@@ -11,13 +11,14 @@
 // ปุ่มพิจารณามาจาก stageActions() ตามสถานะ (lib/loans.js) — แสดงเฉพาะสัญญาที่อยู่ในคิวของผู้ใช้
 // (เปิดจาก "สัญญาทั้งหมด" ก็ได้ถ้าสัญญานั้นอยู่ในคิว) · ข้อความสถานะ = status_label
 // ─────────────────────────────────────────────────────────────────────────────
-import { useCallback, useEffect, useId, useMemo, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { RotateCw, Settings2 } from "lucide-react"
 import { apiAuth } from "../../../lib/api"
 import { apiDetail } from "../../../lib/apiErrors"
 import { cx, baseField, cardCls, labelCls, neutralBtnCls, primaryBtnCls, iconBtnCls } from "../../../lib/styles"
-import { Badge, DataList, EmptyState, ErrorState, SkeletonTableRows, Tabs, panelId, tabId } from "../../../components/ui"
+import { Badge, DataList, EmptyState, ErrorState, SkeletonTableRows, Tabs, panelId, tabId, toast } from "../../../components/ui"
+import SelectDropdown from "../../../components/SelectDropdown"
 import ThaiDateField from "../../../components/ThaiDateField"
 import { useCan } from "../../../lib/permissions"
 import { useIsPhone } from "../../../hooks/useMediaQuery"
@@ -262,7 +263,7 @@ export default function HRLoansTab() {
   const [allLoaded, setAllLoaded] = useState(false)
   const [statusFilter, setStatusFilter] = useState("")
 
-  const [detail, setDetail] = useState(null)      // { loan, fromQueue }
+  const [detail, setDetail] = useState(null)      // { loan, view?, startChange? }
   const [decision, setDecision] = useState(null)  // { loan, mode }
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [committeeChair, setCommitteeChair] = useState("")
@@ -308,6 +309,41 @@ export default function HRLoansTab() {
   }, [canList])
 
   useEffect(() => { loadQueue() }, [loadQueue])
+
+  // ลิงก์ตรงเข้าสัญญา (เช่น จากหน้าบันทึกออกจากงาน "ยังเป็นผู้ค้ำประกัน"):
+  //   ?tab=loans&sub=all&loan=<id>&borrower=<user_id>&view=paper&change=1
+  // ไม่มี GET /hr/loans/{id} → ค้นจาก GET /hr/loans?user_id=<borrower> (ไม่มี borrower = ทั้งหมด)
+  const deepLoan = params.get("loan")
+  const deepBorrower = params.get("borrower")
+  const deepView = params.get("view")
+  const deepChange = params.get("change") === "1"
+  const deepDone = useRef("")
+  useEffect(() => {
+    if (!deepLoan || !canList || deepDone.current === deepLoan) return
+    deepDone.current = deepLoan
+    let alive = true
+    const qs = /^\d+$/.test(deepBorrower ?? "") ? `?user_id=${deepBorrower}` : ""
+    apiAuth(`/hr/loans${qs}`)
+      .then((d) => {
+        if (!alive) return
+        const loan = asList(d).find((l) => String(l.id) === String(deepLoan))
+        if (loan) setDetail({ loan, view: deepView === "paper" ? "paper" : "info", startChange: deepChange })
+        else toast.error(`ไม่พบสัญญาเงินกู้ #${deepLoan}`)
+      })
+      .catch((err) => { if (alive) toast.error("เปิดสัญญาเงินกู้ไม่สำเร็จ", { description: errText(err, "ลองใหม่อีกครั้ง") }) })
+    return () => { alive = false }
+  }, [deepLoan, deepBorrower, deepView, deepChange, canList])
+
+  const closeDetail = () => {
+    setDetail(null)
+    if (deepLoan) {
+      setParams((prev) => {
+        const p = new URLSearchParams(prev)
+        for (const k of ["loan", "borrower", "view", "change"]) p.delete(k)
+        return p
+      }, { replace: true, state: keepBackState() })
+    }
+  }
   useEffect(() => { if (sub === "all" && !allLoaded) loadAll() }, [sub, allLoaded, loadAll])
 
   // ชื่อประธานคณะทำงาน (ค่าเริ่มต้นของ finance-confirm) — โหลดเฉพาะผู้ที่บันทึกมติได้
@@ -378,9 +414,9 @@ export default function HRLoansTab() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${uid}-status`} className="sr-only">กรองตามสถานะ</label>
-            <select id={`${uid}-status`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={cx(fieldCls, "!w-auto")}>
-              {STATUS_FILTERS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
+            <div className="w-48 min-w-0">
+              <SelectDropdown id={`${uid}-status`} size="sm" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTERS} ariaLabel="กรองตามสถานะ" />
+            </div>
             {!allLoading && allLoaded && (
               <p className="text-sm text-gray-500 dark:text-gray-400 tabular-nums">{allShown ?? filteredAll.length} จาก {all.length} สัญญา</p>
             )}
@@ -426,7 +462,9 @@ export default function HRLoansTab() {
         <LoanDetailSheet
           loan={detail.loan}
           fromQueue={inQueue(detail.loan)}
-          onClose={() => setDetail(null)}
+          initialView={detail.view}
+          startChange={detail.startChange}
+          onClose={closeDetail}
           onAction={openAction}
           onChanged={refresh}
         />

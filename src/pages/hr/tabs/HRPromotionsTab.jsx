@@ -152,10 +152,10 @@ export default function HRPromotionsTab() {
                         <p className="font-medium text-gray-900 dark:text-gray-100 break-words">{emp.full_name}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
                           รหัส <span className="tabular-nums">{emp.user_id}</span>
-                          <span className="md:hidden"> · {emp.position_title ?? "ไม่มีตำแหน่ง"}</span>
+                          <span className="md:hidden"> · {emp.position_display ?? emp.position_title ?? "ไม่มีตำแหน่ง"}</span>
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300 hidden md:table-cell break-words">{emp.position_title ?? "—"}</td>
+                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300 hidden md:table-cell break-words">{emp.position_display ?? emp.position_title ?? "—"}</td>
                       <td className="px-4 py-3 text-gray-600 dark:text-gray-400 hidden lg:table-cell whitespace-nowrap">{fmtDate(emp.position_entered_date)}</td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">{emp.years_in_position ?? "—"} ปี</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">

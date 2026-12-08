@@ -12,7 +12,7 @@ import LeaveAssessment from "../../components/leave/LeaveAssessment"
 import { stageOf } from "../../lib/approval"
 import ApprovalHistory from "../../components/ApprovalHistory"
 import { StageBadge, JustificationBadge } from "../../components/ApprovalBadges"
-import { KIND, requestNotificationsRefresh, rejectionReason, requesterName } from "../../lib/approvalActions"
+import { KIND, requestNotificationsRefresh, rejectionReason, requesterName, forwardedLabel } from "../../lib/approvalActions"
 import { can } from "../../lib/permissions"
 import PageTitle from "../../components/PageTitle"
 import { fmtLeaveRowDuration } from "../../lib/leaveDays"
@@ -73,12 +73,15 @@ export default function HRLeaveManagement() {
     setDecision({ req, mode })
   }
 
-  const onDecisionDone = (mode) => {
+  const onDecisionDone = (mode, outcome) => {
     const r = decision.req
     setDecision(null)
+    const fwd = outcome?.forwardedTo // อนุมัติแล้วถูกส่งต่อ (PR 72) → "ส่งผู้จัดการแล้ว"
     setBanner({
       tone: "success",
-      text: `${{ approve: "บันทึกการอนุมัติ", reject: "บันทึกการไม่อนุมัติ", justified: "บันทึกผลตรวจ อนุมัติ ของ", unjust: "บันทึกผลตรวจ ไม่อนุมัติ ของ" }[mode]}ใบลาของ ${requesterName(r)} แล้ว`,
+      text: fwd
+        ? `${forwardedLabel(fwd)} — ใบลาของ ${requesterName(r)} รอขั้นถัดไปพิจารณา`
+        : `${{ approve: "บันทึกการอนุมัติ", reject: "บันทึกการไม่อนุมัติ", justified: "บันทึกผลตรวจ อนุมัติ ของ", unjust: "บันทึกผลตรวจ ไม่อนุมัติ ของ" }[mode]}ใบลาของ ${requesterName(r)} แล้ว`,
     })
     requestNotificationsRefresh()
     fetchRequests()

@@ -51,8 +51,9 @@ function StatusPill({ status }) {
  * @param {string}  endpoint   เช่น "/personnel/me/leaves" หรือ `/hr/employees/${id}/leaves` (null = ยังไม่เลือกคน)
  * @param {number}  [year]     ปีงบ พ.ศ. (null = ทุกปี) — ควบคุมจากภายนอกได้ผ่าน onYearChange
  * @param {node}    [toolbar]  ช่องเลือกเพิ่มเติม (เช่น เลือกพนักงานฝั่ง HR) วางหน้าช่องปีงบ
+ * @param {node}    [actions]  ปุ่มต่อท้ายแถวตัวกรอง (เช่น พิมพ์บัตรทะเบียนการลาของคนนี้)
  */
-export default function LeaveLog({ endpoint, year, onYearChange, toolbar, emptyHint }) {
+export default function LeaveLog({ endpoint, year, onYearChange, toolbar, actions, emptyHint }) {
   const isPhone = useIsPhone()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
@@ -117,6 +118,7 @@ export default function LeaveLog({ endpoint, year, onYearChange, toolbar, emptyH
             showSwatch={false}
           />
         </div>
+        {actions}
       </div>
 
       {!endpoint ? (

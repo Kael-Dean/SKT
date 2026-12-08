@@ -171,6 +171,18 @@ function StockTransferMill() {
   /** ---------- Picks in this lot ---------- */
   const [picks, setPicks] = useState([]) // [{ tempstock_id, stock_id, amount_available, stock_branch, stock_klang, pick_weight }]
   const totalPicked = useMemo(() => picks.reduce((acc, it) => acc + toInt(it.pick_weight), 0), [picks])
+  // C6: มูลค่าที่เลือก (กก. × ต้นทุน/กก. ของแต่ละคลัง) — costKnown=false เมื่อบางคลังไม่มีต้นทุน (ยอดเป็นยอดบางส่วน)
+  const pickedValue = useMemo(() => {
+    let total = 0
+    let costKnown = true
+    for (const it of picks) {
+      const c = Number(it.unit_cost)
+      if (it.unit_cost == null || it.unit_cost === "" || !Number.isFinite(c)) { costKnown = false; continue }
+      total += toInt(it.pick_weight) * c
+    }
+    return { total, costKnown, any: picks.length > 0 }
+  }, [picks])
+  const pickedValueText = !pickedValue.any ? null : pickedValue.costKnown ? `${baht(pickedValue.total)} บาท` : `≥ ${baht(pickedValue.total)} บาท (บางคลังไม่มีต้นทุน)`
   const requiredTotal = useMemo(() => toInt(form.total_weight), [form.total_weight])
   const diff = requiredTotal - totalPicked
 
@@ -447,6 +459,7 @@ function StockTransferMill() {
         amount_available: row.amount_available,
         stock_branch: row.stock_branch ?? null,
         stock_klang: row.stock_klang,
+        unit_cost: row.unit_cost ?? null,
         pick_weight: pickInt,
       }
       if (idx === -1) return [...prev, rec]
@@ -559,6 +572,7 @@ function StockTransferMill() {
     <div className="flex min-w-0 items-center gap-2">
       <p className="min-w-0 flex-1 truncate tabular-nums text-gray-900 dark:text-gray-100">
         รวมที่เลือก {nf(totalPicked)} / {nf(requiredTotal)} กก.
+        {pickedValueText && <span className="block truncate text-xs text-gray-500 dark:text-gray-400">มูลค่า {pickedValueText}</span>}
       </p>
       <span className="shrink-0">{progressBadge}</span>
     </div>
@@ -975,6 +989,7 @@ function StockTransferMill() {
                   <div className="flex items-center justify-between text-sm">
                     <div className="text-slate-600 dark:text-slate-300">
                       รวมที่เลือก: <b>{totalPicked.toLocaleString()}</b> / ต้องการ <b>{requiredTotal.toLocaleString()}</b> กก.
+                      {pickedValueText && <> · มูลค่า <b className="tabular-nums">{pickedValueText}</b></>}
                     </div>
                     <div
                       className={cx(

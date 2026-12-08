@@ -11,6 +11,8 @@ import { saveBlob } from "../../lib/files"
 import { apiDetail } from "../../lib/apiErrors"
 import { borrowerName, money, thaiDate, todayIso, warningList } from "../../lib/loans"
 import { cx, baseField } from "../../lib/styles"
+import { can } from "../../lib/permissions"
+import { useDrill } from "../../lib/drill"
 import { ConfirmDialog, ErrorState, Sheet } from "../ui"
 import SelectDropdown from "../SelectDropdown"
 import ThaiDateField from "../ThaiDateField"
@@ -114,6 +116,9 @@ function patchPayload(form, initial) {
 // แสดงตอนสร้างบันทึกการพ้นสภาพ (ช่องเงินกู้ที่เว้นว่าง backend เติมให้อัตโนมัติ). 403/404 = ซ่อนเงียบ
 function LoanExposurePanel({ employeeId, asOf }) {
   const [state, setState] = useState({ loading: true, data: null, error: "" })
+  const { drillTo } = useDrill()
+  // คำขอเปลี่ยนผู้ค้ำประกัน บันทึกโดยหัวหน้าฝ่ายตรวจสอบ (loan.record.paper) — คนอื่นเห็นแค่คำแนะนำ
+  const canChangeGuarantor = can("hr.loans.paper.record")
   useEffect(() => {
     let alive = true
     setState((s) => ({ ...s, loading: true, error: "" }))
@@ -155,9 +160,22 @@ function LoanExposurePanel({ employeeId, asOf }) {
                 สัญญา #{g.loan_id ?? g.id ?? "—"} · {borrowerName(g)}
                 {g.outstanding != null || g.loan_outstanding != null ? ` · คงเหลือ ${money(g.outstanding ?? g.loan_outstanding)} บาท` : ""}
                 {g.status_label ? ` · ${g.status_label}` : ""}
+                {canChangeGuarantor && (g.loan_id ?? g.id) != null && (
+                  <>
+                    {" · "}
+                    <button type="button"
+                      onClick={() => drillTo(`/hr/dashboard?tab=loans&sub=all&loan=${g.loan_id ?? g.id}${g.borrower_id != null ? `&borrower=${g.borrower_id}` : ""}&view=paper&change=1`, "บันทึกออกจากงาน")}
+                      className="inline-flex min-h-touch items-center font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 md:min-h-0 dark:text-indigo-300 dark:hover:text-indigo-200">
+                      บันทึกคำขอเปลี่ยนผู้ค้ำประกัน
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
+          {!canChangeGuarantor && (
+            <p className="mt-1 text-amber-800 dark:text-amber-200/80">ผู้กู้ต้องยื่นคำขอเปลี่ยนผู้ค้ำประกัน — หัวหน้าฝ่ายตรวจสอบเป็นผู้บันทึกในระบบ (สินเชื่อ › สัญญาทั้งหมด › ข้อมูลเอกสาร)</p>
+          )}
         </div>
       )}
     </section>

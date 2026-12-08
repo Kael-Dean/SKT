@@ -53,6 +53,7 @@ export const MODULE_LABEL = Object.freeze({
   "HR: Welfare": "HR · สวัสดิการ",
   "HR: Discipline": "HR · วินัยและการตักเตือน",
   "HR: Gratuity": "HR · บำเหน็จ",
+  "HR: Savings": "HR · เงินสะสม",
   "HR: System": "HR · ระบบ",
   "HR: Reports": "HR · รายงาน",
   "Debt accounting": "บัญชีหนี้",
@@ -71,7 +72,6 @@ export const MODULE_LABEL = Object.freeze({
 // ตำแหน่งที่เห็นคิวสินเชื่อ (3K finance-first, backend PR #50) — ใช้ตารางใน rbacMatrix.js แทน code loan.queue
 // เพราะ backend อาจยังให้ code นี้กับหัวหน้าสาขา/แผนก (เรียกได้แต่ได้ []) — ไม่ให้เมนูโผล่ให้คนที่ไม่มีงาน
 const LOAN_QUEUE_POSITIONS = new Set(PERMISSION_MATRIX["loan.queue"]?.roles ?? [])
-const LOAN_FINANCE_CHECK_POSITIONS = new Set(PERMISSION_MATRIX["loan.finance_check"]?.roles ?? [])
 
 export const PERMISSIONS = Object.freeze({
 
@@ -107,6 +107,7 @@ export const PERMISSIONS = Object.freeze({
   "self.welfare.view": { code: "login", no: null, module: "Employee self-service", label: "ดูสวัสดิการของฉัน (คำขอเบิก / สิทธิ์คงเหลือ / ครอบครัวที่ได้รับสิทธิ์)", en: "View own welfare", roles: "any", note: "GET /personnel/me/welfare" },
   "self.discipline.report": { code: "login", no: null, module: "Employee self-service", label: "แจ้งเรื่องการกระทำผิดระเบียบของเพื่อนร่วมงาน / ดูสถานะเรื่องที่แจ้ง", en: "Report misconduct / view own reports' status", roles: "any", note: "POST/GET /personnel/me/discipline-reports" },
   "self.gratuity.view": { code: "login", no: null, module: "Employee self-service", label: "ดูบำเหน็จของฉัน (ประมาณการหากออกวันนี้ + ประวัติรายปีบัญชี)", en: "View own gratuity", roles: "any", note: "GET /personnel/me/gratuity (ต้องกรอกข้อมูลเริ่มต้นแล้ว)" },
+  "self.savings.view": { code: "login", no: null, module: "Employee self-service", label: "ดูบัญชีเงินสะสมของฉัน + รายการเดินบัญชีทั้งหมด", en: "View own savings statement", roles: "any", note: "GET /personnel/me/savings (ต้องกรอกข้อมูลเริ่มต้นแล้ว)" },
   "self.discipline.history": { code: "login", no: null, module: "Employee self-service", label: "ดูประวัติการตักเตือนของฉัน + หนังสือ (PDF)", en: "View own discipline history", roles: "any", note: "GET /personnel/me/discipline" },
 
   // ── HR: Employee records ──
@@ -247,9 +248,9 @@ export const PERMISSIONS = Object.freeze({
   // 3K finance-first (backend PR #50): ยื่น → หัวหน้าแผนกการเงินตรวจสอบ (112) → ผู้จัดการเสนอคณะทำงานฯ (101)
   // → ผู้จัดการบันทึกมติ + วันที่จ่ายเงิน. ปุ่มพิจารณาแสดงตาม "อยู่ใน /hr/loans/queue ของผู้ใช้" + สถานะ (lib/loans.js)
   // — backend เลือกผู้พิจารณาเอง (ผู้จัดการกู้ → ผช.ผจก. · หัวหน้าการเงินกู้ → เริ่มที่ finance_checked · ไม่มีหัวหน้าการเงิน → ผู้จัดการ)
-  "hr.loans.list": { no: 91, module: "HR: Staff loans", label: "ดูรายการสินเชื่อทั้งหมด", en: "View all loans", roles: [1, 2], note: "GET /hr/loans — loan.view (ผู้จัดการ 101 + หัวหน้าแผนกการเงิน 112)" },
-  "hr.loans.queue": { code: (me) => me.superAdmin || LOAN_QUEUE_POSITIONS.has(me.roleId) || me.has("loan.finance_check"), no: null, module: "HR: Staff loans", label: "ดูสินเชื่อที่รอตนพิจารณา (หัวหน้าแผนกการเงิน → ผู้จัดการ)", en: "Loan approval queue (finance head → manager)", roles: [1, 2, 7], note: "GET /hr/loans/queue — 112, 101, ผช.ผจก. 102/103 (เมื่อผู้จัดการเป็นผู้กู้); หัวหน้าสาขา/แผนกอื่นได้ [] จึงไม่แสดงเมนู" },
-  "hr.loans.financeCheck": { code: (me) => me.has("loan.finance_check") || LOAN_FINANCE_CHECK_POSITIONS.has(me.roleId), no: null, module: "HR: Staff loans", label: "ตรวจสอบคำขอกู้ (ตรวจสอบแล้ว ส่งผู้จัดการ / ไม่ผ่านการตรวจสอบ) — หัวหน้าแผนกการเงิน", en: "Finance check / reject loan request", roles: [1], variant: true, note: "POST /hr/loans/{id}/finance-check {note?} · finance-check-reject {reason} — ปุ่มแสดงเมื่ออยู่ในคิวของผู้ใช้ (ไม่มีหัวหน้าการเงิน → ผู้จัดการ)" },
+  "hr.loans.list": { code: ["loan.view", "loan.record.paper"], no: 91, module: "HR: Staff loans", label: "ดูรายการสินเชื่อทั้งหมด", en: "View all loans", roles: [1, 2], note: "GET /hr/loans — require_perm(loan.view, loan.record.paper): ผู้จัดการ 101 + หัวหน้าแผนกการเงิน 112 + หัวหน้าฝ่ายตรวจสอบ 105 (เลือกสัญญาที่จะบันทึกเอกสาร)" },
+  "hr.loans.queue": { code: (me) => me.superAdmin || LOAN_QUEUE_POSITIONS.has(me.roleId) || me.has("loan.check.finance"), no: null, module: "HR: Staff loans", label: "ดูสินเชื่อที่รอตนพิจารณา (หัวหน้าแผนกการเงิน → ผู้จัดการ)", en: "Loan approval queue (finance head → manager)", roles: [1, 2, 7], note: "GET /hr/loans/queue — 112, 101, ผช.ผจก. 102/103 (เมื่อผู้จัดการเป็นผู้กู้); หัวหน้าสาขา/แผนกอื่นได้ [] จึงไม่แสดงเมนู" },
+  "hr.loans.financeCheck": { code: "loan.check.finance", no: null, module: "HR: Staff loans", label: "ตรวจสอบคำขอกู้ (ตรวจสอบแล้ว ส่งผู้จัดการ / ไม่ผ่านการตรวจสอบ) — หัวหน้าแผนกการเงิน", en: "Finance check / reject loan request", roles: [1], variant: true, note: "POST /hr/loans/{id}/finance-check {note?} · finance-check-reject {reason} — ปุ่มแสดงเมื่ออยู่ในคิวของผู้ใช้ (ไม่มีหัวหน้าการเงิน → ผู้จัดการ)" },
   "hr.loans.approve.hr": { no: 92, module: "HR: Staff loans", label: "เสนอคณะทำงานกองทุนฯ / ไม่อนุมัติ — ผู้จัดการ", en: "Manager forward to committee / reject loan", roles: [1, 2], note: "PATCH /hr/loans/{id}/hr-approve {} · hr-reject {reason} — ผช.ผจก. เมื่อผู้จัดการเป็นผู้กู้ (ตามคิว)" },
   "hr.loans.approve.finance": { code: "loan.approve.hr", no: 93, module: "HR: Staff loans", label: "บันทึกมติคณะทำงานกองทุนฯ (อนุมัติจ่าย / ไม่อนุมัติ) — ผู้จัดการ", en: "Record committee decision (disburse / reject)", roles: [1, 2], note: "PATCH /hr/loans/{id}/finance-confirm · finance-reject — ผู้จัดการ (ผช.ผจก. เมื่อผู้จัดการเป็นผู้กู้, ตามคิว); 105 ไม่ได้แล้ว" },
   "hr.loans.detail": { code: ["loan.view", "loan.approve.hr", "loan.confirm.finance", "loan.queue", "report.hr.loan_schedule"], no: 93, module: "HR: Staff loans", label: "ดูตารางผ่อน / หนังสือกู้และค้ำประกัน (PDF) รายสัญญา", en: "Loan schedule / contract PDF", roles: [1, 2], variant: true, note: "GET /hr/loans/{id}/schedule · contract-pdf (active/closed เท่านั้น) · schedule-pdf — รวม 112 (loan.view)" },
@@ -258,6 +259,11 @@ export const PERMISSIONS = Object.freeze({
   "hr.loans.settings": { code: "loan.confirm.finance", no: 93, module: "HR: Staff loans", label: "ตั้งค่ากองทุน (คณะทำงานกองทุนฯ / อายุเกษียณ)", en: "Loan fund settings", roles: [1, 2], variant: true, note: "GET/PATCH /hr/loans/settings — 101, 105" },
   "hr.loans.overdue": { code: "loan.confirm.finance", no: 93, module: "HR: Staff loans", label: "ดูงวดค้างชำระ + เบี้ยปรับ", en: "Overdue instalments", roles: [1, 2], variant: true, note: "GET /hr/loans/overdue — 101, 105 (112 ไม่ได้)" },
   "hr.loans.fundLedger": { code: "report.hr.loans_active", no: 115, module: "HR: Staff loans", label: "ทะเบียนคุมเงินกองทุนฯ (PDF / Excel)", en: "Loan fund ledger PDF / Excel", roles: [1, 2, 7], variant: true, note: "GET /hr/reports/loans/fund-ledger?fiscal_year=พ.ศ. · /fund-ledger/xlsx?fiscal_year= — 101, 102" },
+  // 3K เอกสารกู้ (กระดาษ) — backend loan_paper_router.py: เขียน = loan.record.paper (หัวหน้าฝ่ายตรวจสอบ 105)
+  // อ่าน = loan.record.paper / loan.view / loan.check.finance · PDF คำขอกู้ / คำขอเปลี่ยนผู้ค้ำ = _LOAN_PAPER_READ (reports_router.py)
+  "hr.loans.paper.view": { code: ["loan.record.paper", "loan.view", "loan.check.finance"], no: null, module: "HR: Staff loans", label: "ดูข้อมูลเอกสารกู้ (กระดาษ) + ประวัติเปลี่ยนผู้ค้ำประกัน", en: "View loan paper records", roles: [1, 2], variant: true, note: "GET /hr/loans/{id}/paper" },
+  "hr.loans.paper.record": { code: "loan.record.paper", no: null, module: "HR: Staff loans", label: "บันทึกข้อมูลเอกสารกู้ (คำขอกู้ หนังสือกู้ คำยินยอมคู่สมรส หนังสือค้ำประกัน) + คำขอเปลี่ยนผู้ค้ำประกัน — หัวหน้าฝ่ายตรวจสอบ", en: "Record loan paper forms / guarantor change", roles: [1], note: "PUT /hr/loans/{id}/paper · POST /hr/loans/{id}/guarantor-changes · PUT …/guarantor-changes/{change_id} — 105 (Super Admin ผ่านเสมอ)" },
+  "hr.loans.paper.pdf": { code: ["loan.view", "loan.record.paper", "loan.check.finance", "loan.confirm.finance", "report.hr.loan_schedule"], no: null, module: "HR: Staff loans", label: "พิมพ์คำขอกู้ / คำขอเปลี่ยนผู้ค้ำประกัน (PDF)", en: "Loan application / guarantor-change PDF", roles: [1, 2], variant: true, note: "GET /hr/loans/{id}/application-pdf (ทุกสถานะ) · /hr/loans/{id}/guarantor-changes/{change_id}/pdf" },
 
   // ── HR: Salary certificates ──
   "hr.salaryCert.list": { code: "salary_cert.view", no: 94, module: "HR: Salary certificates", label: "ดูคำขอหนังสือรับรองเงินเดือน", en: "View salary-cert requests", roles: [1, 2, 3], note: "PR 44 — ผู้จัดการ (101) พิจารณา · legacy fallback รวม MANAGER" },
@@ -275,6 +281,9 @@ export const PERMISSIONS = Object.freeze({
   // ── HR: Gratuity — บำเหน็จเจ้าหน้าที่ (ปีบัญชี 1 เม.ย.–31 มี.ค.) — code ใหม่ยังไม่มีเลขฟังก์ชันใน matrix ──
   "hr.gratuity.view": { code: "gratuity.view", no: null, module: "HR: Gratuity", label: "ดูทะเบียนบำเหน็จเจ้าหน้าที่รายปีบัญชี / ประวัติและประมาณการบำเหน็จรายบุคคล", en: "View gratuity reserve / employee gratuity", roles: [1, 2, 3, 4, 7], note: "GET /hr/gratuity · GET /hr/employees/{id}/gratuity" },
   "hr.gratuity.record": { code: "gratuity.record", no: null, module: "HR: Gratuity", label: "คำนวณบำเหน็จประจำปีบัญชี / แก้ไขรายการบำเหน็จ", en: "Calculate / edit gratuity", roles: [1, 3], note: "POST /hr/gratuity/{fy}/calculate · PATCH /hr/gratuity/{id}" },
+  // เงินสะสมเจ้าหน้าที่ (section34A1) — savings_router.py · legacy roles เทียบ code → ตำแหน่ง (112 หัวหน้าแผนกการเงิน = role 4)
+  "hr.savings.view": { code: "savings.view", no: null, module: "HR: Savings", label: "ดูทะเบียนบัญชีเงินสะสม / รายการเดินบัญชี / ยอดถอนปิดบัญชี", en: "View savings accounts / statements / payoff", roles: [1, 2, 3, 4, 7], note: "GET /hr/savings/accounts[/{id}] · GET /hr/savings/accounts/{id}/payoff · GET /hr/employees/{id}/savings" },
+  "hr.savings.record": { code: "savings.record", no: null, module: "HR: Savings", label: "เปิด/แก้ไขบัญชีเงินสะสม · ฝาก · ปรับปรุงยอด · ถอนปิดบัญชี · ลงดอกเบี้ยประจำปี", en: "Open/edit savings accounts, deposit, adjust, withdraw, post yearly interest", roles: [1, 3, 4], note: "POST/PATCH /hr/savings/accounts · /deposits · /adjustments · /withdraw · POST /hr/savings/interest/{fy}" },
 
   // ── HR: Discipline (3Q, งวด 4) — code ใหม่ยังไม่มีเลขฟังก์ชันใน matrix ──
   "hr.discipline.topics": { code: "discipline.topics", no: null, module: "HR: Discipline", label: "จัดการหัวข้อระเบียบ + การตั้งค่าวินัย", en: "Manage discipline topics & settings", roles: [1, 3], note: "POST/PATCH/DELETE /hr/discipline/topics · PATCH /hr/discipline/settings" },
@@ -616,7 +625,7 @@ export const HR_HUB_PERMS = Object.freeze([
   "hr.dashboard.view",
   ...new Set(["hr.employees.list", "hr.positions.view", "hr.promotions.eligible", "hr.promotions.exams", "hr.employees.terminate", "hr.reports.resignedRetired", "hr.leave.list", "hr.reports.leaveAnnual", "hr.reports.leaveRegister", "hr.ooo.list", "hr.holidayWork.view", "hr.relocation.list", "hr.reports.relocations", "hr.salaryLadder.view", "hr.salaryRoster.view", "hr.salary.history", "hr.salary.stepAward", "hr.payroll.list", "hr.payroll.month.view", "hr.payroll.settings.view", "hr.payroll.period.approve", "hr.loans.list", "hr.loans.queue", "hr.loans.approve.finance", "hr.loans.fundLedger","hr.salaryCert.list", "hr.leaveTypes.manage", "hr.holidays.manage", "hr.issues.list", "hr.audit.view", "hr.signatures.manage", "hr.signatures.approve", "hr.onboarding.list", "hr.dependants.list", ...HR_KPI_PERMS,
     // WP0 scaffold: 3H ปฏิทินการลา · 3P สวัสดิการ · 3Q วินัย · 3F สถิติคำร้อง
-    "hr.leave.calendar", "hr.welfare.view", "hr.welfare.submit", "hr.welfare.settings", "hr.gratuity.view", "hr.discipline.cases", "hr.discipline.topics", "hr.issues.stats"]),
+    "hr.leave.calendar", "hr.welfare.view", "hr.welfare.submit", "hr.welfare.settings", "hr.gratuity.view", "hr.savings.view", "hr.discipline.cases", "hr.discipline.topics", "hr.issues.stats"]),
 ])
 
 /** คีย์ Phase 1 report ทั้ง 19 ตัว (P01–P19) */
@@ -634,6 +643,8 @@ export const DOCUMENTS_PERMS = Object.freeze([
   ...Object.keys(PERMISSIONS).filter((k) => k.startsWith("hr.reports.")),
   // R12 — รายงานออกนอกพื้นที่ / ประวัติการตักเตือน ในหน้าเดียวกัน (ผู้ถือ ooo.view / discipline.view อย่างเดียวก็เข้าได้)
   "hr.ooo.list", "hr.discipline.view",
+  // HR18 ส่วนขาดติดลบ · HR21 ทะเบียนคุมกองทุน · HR31–HR34 รายงานชมรม (ก่อนหน้านี้พิมพ์ได้เฉพาะในแท็บของตัวเอง)
+  "hr.payroll.list", "hr.loans.fundLedger", "club.view",
 ])
 
 // ─── กฎพิเศษที่ผูกกับ "ผู้ใช้" ไม่ใช่ role (คงไว้โดยเจตนา) ─────────────────────

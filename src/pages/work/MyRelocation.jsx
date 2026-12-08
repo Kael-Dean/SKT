@@ -1,5 +1,6 @@
 // src/pages/work/MyRelocation.jsx
-import { cx, baseField } from "../../lib/styles"
+import { cx, baseField, neutralBtnCls } from "../../lib/styles"
+import ReportPdfButton from "../../components/ReportPdfButton"
 // คำขอย้ายสาขา — PUT /personnel/me/relocation (extended 13F) + GET /personnel/me/relocations
 // AMC meeting fixes #29: สาขาที่ต้องการ ≤ 2, ตำแหน่งที่ต้องการ ≤ 2 (ไม่บังคับ) +
 // accept_without_position_change (ถาม/ส่งเฉพาะเมื่อเลือกตำแหน่ง — ไม่เลือกต้องไม่ส่ง ไม่งั้น 422)
@@ -547,6 +548,15 @@ export default function MyRelocation() {
                 {r.manager_reason && (
                   <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-1.5 break-words">ความเห็นผู้จัดการ: {r.manager_reason}</p>
                 )}
+                {/* แบบแจ้งขอย้ายสับเปลี่ยน (กระดาษ AMC) — GET /personnel/me/relocations/{id}/form-pdf */}
+                <div className="flex justify-end pt-1">
+                  <ReportPdfButton
+                    label="พิมพ์แบบขอย้าย"
+                    getPath={() => `/personnel/me/relocations/${encodeURIComponent(r.id)}/form-pdf`}
+                    fallbackName={`relocation_form_${r.id}.pdf`}
+                    className={cx(neutralBtnCls, "md:pointer-fine:!h-9 !px-3 md:!text-sm")}
+                  />
+                </div>
               </div>
             ))
           )}

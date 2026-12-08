@@ -3,28 +3,26 @@ import ReactDOM from "react-dom"
 import { apiAuth } from "../../lib/api"
 import { emitMasterDataChanged } from "../../lib/useProductsByGroup"
 import { invalidateBusinessListCache } from "../../lib/useBusinessList"
-import { SkeletonTableRows, EmptyState } from "../../components/ui"
+import { SkeletonTableRows, EmptyState, ConfirmDialog, toast } from "../../components/ui"
 import useModalDismiss from "../../lib/useModalDismiss"
 import { can } from "../../lib/permissions"
 import ComboBox from "../../components/ComboBox"
 import { cx, baseField } from "../../lib/styles"
 import PageTitle from "../../components/PageTitle"
 
-/** ---------- Mapping ---------- */
-const BUSINESS_GROUP_MAP = {
-  1: "ธุรกิจจัดหา",
-  2: "ธุรกิจจัดหา-ปั้มน้ำมัน",
-  3: "ธุรกิจรวบรวม",
-  4: "ธุรกิจแปรรูป",
-  5: "ธุรกิจเมล็ดพันธุ์",
-  6: "ฝึกอบรมณ์",
-  7: "อื่นๆ",
-}
-
-const BUSINESS_GROUP_OPTIONS = Object.entries(BUSINESS_GROUP_MAP).map(([val, label]) => ({
-  value: Number(val),
-  label,
-}))
+/** ---------- กลุ่มธุรกิจ ---------- */
+// C13: โหลดจาก GET /lists/businessgroups — ชุดนี้เป็นค่าสำรองเมื่อโหลดไม่ได้เท่านั้น
+const FALLBACK_BUSINESS_GROUPS = [
+  { value: 1, label: "ธุรกิจจัดหา" },
+  { value: 2, label: "ธุรกิจจัดหา-ปั้มน้ำมัน" },
+  { value: 3, label: "ธุรกิจรวบรวม" },
+  { value: 4, label: "ธุรกิจแปรรูป" },
+  { value: 5, label: "ธุรกิจเมล็ดพันธุ์" },
+  { value: 6, label: "ฝึกอบรมณ์" },
+  { value: 7, label: "อื่นๆ" },
+]
+// marker ใน TABS: options ของช่องนี้ = กลุ่มธุรกิจที่โหลดมา (state)
+const BUSINESS_GROUP_OPTIONS = "business-groups"
 
 /** ---------- Configuration สำหรับแต่ละ Entity ---------- */
 const TABS = [
@@ -90,6 +88,14 @@ const TABS = [
     ],
   },
 ]
+
+// เพิ่มต้นทุนใหม่: เลือกได้หลายกลุ่มในครั้งเดียว → POST /aux-costs-with-assignment (สร้าง 1 แถวต่อกลุ่ม)
+// แก้ไขยังเป็นทีละแถว/กลุ่มเดียวเหมือนเดิม (PUT /aux-costs/{id})
+const AUX_CREATE_FIELDS = TABS.find((t) => t.key === "aux-costs").fields.map((f) =>
+  f.name === "business_group"
+    ? { ...f, name: "business_groups", type: "multi-select", required: true, hint: "เลือกหลายกลุ่มได้ — ระบบสร้างรายการแยกให้กลุ่มละ 1 รายการ" }
+    : f,
+)
 
 /** ---------- Styles ---------- */
 const baseInput = cx(baseField, "!rounded-xl !p-2.5 md:!text-sm")
@@ -250,6 +256,31 @@ const BusinessEdit = () => {
   const currentConfig = useMemo(() => TABS.find((t) => t.key === activeTab), [activeTab])
   // ไม่มีสิทธิ์จัดการแท็บนี้ → ดูได้อย่างเดียว (ซ่อนปุ่มเพิ่ม/แก้ไข/ลบ)
   const canManage = can(currentConfig?.managePerm)
+  // แสดงรายการที่ปิดใช้งาน (ลบแล้ว) ด้วย — ทุก list endpoint รับ include_inactive
+  const [showInactive, setShowInactive] = useState(false)
+  // ลบรายการ — ยืนยันผ่าน ConfirmDialog
+  const [removing, setRemoving] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  // กลุ่มธุรกิจจาก server (C13) — โหลดไม่ได้ใช้ชุดสำรอง
+  const [groupOptions, setGroupOptions] = useState(FALLBACK_BUSINESS_GROUPS)
+  useEffect(() => {
+    let alive = true
+    apiAuth("/lists/businessgroups")
+      .then((rows) => {
+        if (!alive || !Array.isArray(rows) || rows.length === 0) return
+        setGroupOptions(rows.map((g) => ({ value: Number(g.id), label: g.name || `กลุ่ม ${g.id}` })))
+      })
+      .catch(() => { /* ใช้ชุดสำรอง */ })
+    return () => { alive = false }
+  }, [])
+  const groupName = useMemo(() => {
+    const m = new Map(groupOptions.map((o) => [String(o.value), o.label]))
+    return (id) => m.get(String(id)) ?? String(id)
+  }, [groupOptions])
+  const optionsOf = (f) => (f.options === BUSINESS_GROUP_OPTIONS ? groupOptions : f.options)
+  // ช่องในฟอร์ม: เพิ่มต้นทุนใหม่ = เลือกหลายกลุ่ม
+  const formFields = activeTab === "aux-costs" && !editingId ? AUX_CREATE_FIELDS : currentConfig.fields
 
   const filteredData = useMemo(() => {
     if (!searchText.trim()) return data
@@ -258,9 +289,9 @@ const BusinessEdit = () => {
       currentConfig.fields.some((f) => {
         let val
         if (f.name === "business_group" && row[f.name] != null) {
-          val = BUSINESS_GROUP_MAP[row[f.name]] || String(row[f.name])
+          val = groupName(row[f.name])
         } else if (f.type === "multi-select" && Array.isArray(row[f.name])) {
-          val = row[f.name].map((id) => BUSINESS_GROUP_MAP[id] || id).join(", ")
+          val = row[f.name].map(groupName).join(", ")
         } else if (f.type === "boolean") {
           val = row[f.name] ? (f.trueLabel || "หัก") : (f.falseLabel || "ปกติ")
         } else {
@@ -269,18 +300,21 @@ const BusinessEdit = () => {
         return val.toLowerCase().includes(q)
       }) || String(row.id).includes(q)
     )
-  }, [data, searchText, currentConfig])
+  }, [data, searchText, currentConfig, groupName])
 
   useEffect(() => {
     setSearchText("")
+  }, [activeTab])
+
+  useEffect(() => {
     fetchData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab])
+  }, [activeTab, showInactive])
 
   const fetchData = async () => {
     setLoading(true)
     try {
-      const res = await apiAuth(`${currentConfig.endpoint}`, { method: "GET" })
+      const res = await apiAuth(`${currentConfig.endpoint}${showInactive ? "?include_inactive=true" : ""}`, { method: "GET" })
       const rows = Array.isArray(res) ? res : []
 
       // สำหรับ cost-types / earning-types: merge business_groups จากตาราง assignment
@@ -309,7 +343,7 @@ const BusinessEdit = () => {
       }
     } catch (err) {
       console.error(err)
-      alert("เกิดข้อผิดพลาดในการโหลดข้อมูล")
+      toast.error("โหลดข้อมูลไม่สำเร็จ", { description: err?.message || undefined })
     } finally {
       setLoading(false)
     }
@@ -317,7 +351,8 @@ const BusinessEdit = () => {
 
   const handleAdd = () => {
     const initialData = {}
-    currentConfig.fields.forEach(f => {
+    const fields = activeTab === "aux-costs" ? AUX_CREATE_FIELDS : currentConfig.fields
+    fields.forEach(f => {
       initialData[f.name] = f.type === "multi-select" ? [] : f.type === "boolean" ? false : ""
     })
     setFormData(initialData)
@@ -341,24 +376,29 @@ const BusinessEdit = () => {
     setIsModalOpen(true)
   }
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("คุณแน่ใจหรือไม่ที่จะลบรายการนี้? (ระบบจะเปลี่ยนสถานะเป็น Inactive)")) return
-
+  const handleDelete = async () => {
+    const id = removing?.id
+    if (id == null) return
+    setDeleting(true)
     try {
       await apiAuth(`${currentConfig.endpoint}/${id}`, { method: "DELETE" })
+      setRemoving(null)
+      toast.success("ปิดใช้งานรายการแล้ว")
       fetchData() // โหลดข้อมูลใหม่หลังจากลบ
       // กระจายให้ทุกตารางที่ฟังอยู่ refetch
       invalidateBusinessListCache()
       emitMasterDataChanged({ tab: activeTab, action: "delete", id })
     } catch (err) {
       console.error(err)
-      alert("เกิดข้อผิดพลาดในการลบข้อมูล หรือคุณไม่มีสิทธิ์ (Admin Only)")
+      toast.error("ลบไม่สำเร็จ", { description: err?.message || "อาจไม่มีสิทธิ์ลบรายการนี้" })
+    } finally {
+      setDeleting(false)
     }
   }
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    const fieldConfig = currentConfig.fields.find(f => f.name === name)
+    const fieldConfig = formFields.find(f => f.name === name)
     let parsedValue = value
     if (fieldConfig?.type === "number" || fieldConfig?.type === "select") {
       parsedValue = value === "" ? "" : Number(value)
@@ -376,20 +416,20 @@ const BusinessEdit = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     const payload = { ...formData }
-    currentConfig.fields.forEach(f => {
+    formFields.forEach(f => {
       if ((f.type === "number" || f.type === "select") && payload[f.name] === "") {
         payload[f.name] = null
       }
     })
 
     // Validate required fields since ComboBox is not a native input
-    for (const f of currentConfig.fields) {
+    for (const f of formFields) {
       const v = payload[f.name]
       const isEmpty = f.type === "multi-select"
         ? !Array.isArray(v) || v.length === 0
         : v === "" || v === null || v === undefined
       if (f.required && isEmpty) {
-        alert(`กรุณาระบุ ${f.label}`)
+        toast.error(`กรุณาระบุ${f.label}`)
         return
       }
     }
@@ -398,7 +438,20 @@ const BusinessEdit = () => {
     try {
       // cost-types / earning-types ใช้ endpoint แบบ with-assignment เพื่อรองรับ multi business_group
       const isAssignmentEntity = activeTab === "cost-types" || activeTab === "earning-types"
-      if (isAssignmentEntity) {
+      if (activeTab === "aux-costs" && !editingId) {
+        // C13: สร้างต้นทุนหลายกลุ่มในครั้งเดียว
+        const res = await apiAuth("/aux-costs-with-assignment", {
+          method: "POST",
+          body: {
+            name: payload.name,
+            comment: payload.comment || null,
+            is_deduction: Boolean(payload.is_deduction),
+            business_groups: payload.business_groups,
+          },
+        })
+        const n = Array.isArray(res?.created) ? res.created.length : payload.business_groups.length
+        toast.success(`เพิ่มต้นทุน ${n} รายการแล้ว`, { description: `${payload.name} · ${payload.business_groups.map(groupName).join(", ")}` })
+      } else if (isAssignmentEntity) {
         const url = activeTab === "cost-types"
           ? "/cost-types-with-assignment"
           : "/earning-types-with-assignment"
@@ -430,7 +483,7 @@ const BusinessEdit = () => {
       emitMasterDataChanged({ tab: activeTab, action: editingId ? "update" : "create", id: editingId ?? null })
     } catch (err) {
       console.error(err)
-      alert(err.message || "เกิดข้อผิดพลาด กรุณาตรวจสอบสิทธิ์ (Admin Only) หรือความถูกต้องของข้อมูล")
+      toast.error("บันทึกไม่สำเร็จ", { description: err.message || "ตรวจสอบสิทธิ์หรือความถูกต้องของข้อมูล" })
     } finally {
       setIsSaving(false)
     }
@@ -500,6 +553,10 @@ const BusinessEdit = () => {
                     </button>
                   )}
                 </div>
+                <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300 md:min-h-0">
+                  <input type="checkbox" className="size-4 accent-emerald-600" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+                  รวมที่ปิดใช้งาน
+                </label>
                 {canManage && (
                 <button
                   onClick={handleAdd}
@@ -541,12 +598,17 @@ const BusinessEdit = () => {
                     </tr>
                   ) : (
                     filteredData.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
-                        <td className="border border-slate-300 p-3 text-center dark:border-slate-600">{row.id}</td>
+                      <tr key={row.id} className={cx("hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors", row.is_active === false && "text-slate-400 dark:text-slate-500")}>
+                        <td className="border border-slate-300 p-3 text-center dark:border-slate-600">
+                          {row.id}
+                          {row.is_active === false && (
+                            <span className="mt-1 block whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">ปิดใช้งาน</span>
+                          )}
+                        </td>
                         {currentConfig.fields.map((f) => (
                           <td key={f.name} className="border border-slate-300 p-3 dark:border-slate-600">
                             {f.name === "business_group" && row[f.name] != null ? (
-                              BUSINESS_GROUP_MAP[row[f.name]] || row[f.name]
+                              groupName(row[f.name])
                             ) : f.type === "boolean" ? (
                               row[f.name] ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
@@ -567,7 +629,7 @@ const BusinessEdit = () => {
                                       key={id}
                                       className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
                                     >
-                                      {BUSINESS_GROUP_MAP[id] || id}
+                                      {groupName(id)}
                                     </span>
                                   ))}
                                 </div>
@@ -576,7 +638,9 @@ const BusinessEdit = () => {
                           </td>
                         ))}
                         <td className="border border-slate-300 p-3 text-center dark:border-slate-600">
-                          {canManage ? (
+                          {canManage && row.is_active === false ? (
+                            <span className="text-xs text-slate-500 dark:text-slate-400">ปิดใช้งานแล้ว</span>
+                          ) : canManage ? (
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleEdit(row)}
@@ -590,7 +654,7 @@ const BusinessEdit = () => {
                               </svg>
                             </button>
                             <button
-                              onClick={() => handleDelete(row.id)}
+                              onClick={() => setRemoving(row)}
                               className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 p-1.5 bg-red-50 dark:bg-red-900/20 rounded-md transition-all cursor-pointer transform hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                               title="ลบ"
                               aria-label="ลบ"
@@ -639,25 +703,28 @@ const BusinessEdit = () => {
               </h2>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                {currentConfig.fields.map((f) => (
+                {formFields.map((f) => (
                   <div key={f.name}>
                     <label className={labelCls}>
                       {f.label} {f.required && <span className="text-red-500">*</span>}
                     </label>
                     {f.type === "select" ? (
                       <ComboBox
-                        options={[{ value: "", label: `— ไม่ระบุ —` }, ...f.options]}
+                        options={[{ value: "", label: `— ไม่ระบุ —` }, ...optionsOf(f)]}
                         value={formData[f.name]}
                         onChange={(val) => handleChange({ target: { name: f.name, value: val, type: "select" } })}
                         placeholder={`— เลือก${f.label} —`}
                       />
                     ) : f.type === "multi-select" ? (
-                      <MultiSelectComboBox
-                        options={f.options}
-                        values={Array.isArray(formData[f.name]) ? formData[f.name] : []}
-                        onChange={(vals) => handleChange({ target: { name: f.name, value: vals, type: "multi-select" } })}
-                        placeholder={`— เลือก${f.label} (เลือกได้หลายรายการ) —`}
-                      />
+                      <>
+                        <MultiSelectComboBox
+                          options={optionsOf(f)}
+                          values={Array.isArray(formData[f.name]) ? formData[f.name] : []}
+                          onChange={(vals) => handleChange({ target: { name: f.name, value: vals, type: "multi-select" } })}
+                          placeholder={`— เลือก${f.label} (เลือกได้หลายรายการ) —`}
+                        />
+                        {f.hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{f.hint}</p>}
+                      </>
                     ) : f.type === "boolean" ? (
                       <div>
                         <div className="grid grid-cols-2 gap-2">
@@ -736,6 +803,18 @@ const BusinessEdit = () => {
           </div>,
           document.body
         )}
+
+        <ConfirmDialog
+          open={!!removing}
+          title="ปิดใช้งานรายการนี้?"
+          description={removing ? `#${removing.id} ${removing.name ?? removing.product_type ?? removing.branch_name ?? ""} จะไม่แสดงในรายการปกติ — ดูย้อนหลังได้ด้วย "รวมที่ปิดใช้งาน"` : ""}
+          confirmLabel="ปิดใช้งาน"
+          tone="danger"
+          loading={deleting}
+          loadingLabel="กำลังลบ…"
+          onConfirm={handleDelete}
+          onCancel={() => setRemoving(null)}
+        />
 
       </div>
     </>

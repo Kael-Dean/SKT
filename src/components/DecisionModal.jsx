@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import Portal from "./Portal"
 import useModalDismiss from "../lib/useModalDismiss"
 import { STAGE_APPROVE_LABEL, displayStatusOf, stageOf } from "../lib/approval"
-import { approveRequest, rejectRequest, checkRequest, KIND } from "../lib/approvalActions"
+import { approveRequest, rejectRequest, checkRequest, forwardedStageOf, KIND } from "../lib/approvalActions"
 import LeaveAssessment from "./leave/LeaveAssessment"
 
 const CONFLICT = new Set([403, 404, 409])
@@ -51,10 +51,12 @@ export default function DecisionModal({ mode, kind, req, title, summary, onClose
     setBusy(true)
     setError("")
     try {
-      if (isCheck) await checkRequest(kind, req, mode === "justified", text)
-      else if (isApprove) await approveRequest(kind, req, text)
-      else await rejectRequest(kind, req, text)
-      onDone?.(mode)
+      let res = null
+      if (isCheck) res = await checkRequest(kind, req, mode === "justified", text)
+      else if (isApprove) res = await approveRequest(kind, req, text)
+      else res = await rejectRequest(kind, req, text)
+      // อนุมัติแล้วถูกส่งต่อ (เช่น pending_manager) → ผู้เรียกแสดง "ส่งผู้จัดการแล้ว" แทน "อนุมัติแล้ว"
+      onDone?.(mode, { forwardedTo: isApprove ? forwardedStageOf(res) : null, response: res })
     } catch (err) {
       if (CONFLICT.has(err?.status) && onConflict) {
         onConflict(err)

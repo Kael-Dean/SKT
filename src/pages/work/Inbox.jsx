@@ -31,6 +31,7 @@ import {
   oooTimeText,
   isApproverRole,
   stageOf,
+  statusLabel,
 } from "../../lib/approval"
 import {
   KIND,
@@ -44,6 +45,7 @@ import {
   rejectionReason,
   requesterName,
   requestNotificationsRefresh,
+  forwardedLabel,
 } from "../../lib/approvalActions"
 import useModalDismiss from "../../lib/useModalDismiss"
 import PageTitle from "../../components/PageTitle"
@@ -586,12 +588,16 @@ export default function Inbox() {
     exitTimers.current.push(t)
   }
 
-  const onDecisionDone = (mode) => {
+  const onDecisionDone = (mode, outcome) => {
     const { item } = decision
     setDecision(null)
     startExit(item, mode)
+    const fwd = outcome?.forwardedTo
     const text = {
-      approve: `${STAGE_APPROVE_LABEL[stageOf(item.req)] || "อนุมัติ"}คำขอของ ${item.name} แล้ว`,
+      // หัวหน้าอนุมัติแล้วแต่ backend ส่งต่อ (เช่น pending_manager) → "ส่งผู้จัดการแล้ว" ไม่ใช่ "อนุมัติแล้ว"
+      approve: fwd
+        ? `${forwardedLabel(fwd)} — คำขอของ ${item.name} ${statusLabel(fwd)}`
+        : `${STAGE_APPROVE_LABEL[stageOf(item.req)] || "อนุมัติ"}คำขอของ ${item.name} แล้ว`,
       reject: `ไม่อนุมัติคำขอของ ${item.name} แล้ว`,
       justified: `บันทึกผลตรวจ "อนุมัติ" ของ ${item.name} แล้ว`,
       unjust: `บันทึกผลตรวจ "ไม่อนุมัติ" ของ ${item.name} แล้ว · แจ้งผู้ยื่นและฝ่าย HR แล้ว`,

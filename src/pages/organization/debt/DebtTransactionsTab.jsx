@@ -33,6 +33,10 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
   const [reloadKey, setReloadKey] = useState(0)
 
   const [typeFilter, setTypeFilter] = useState("")
+  // C11: กรองที่ server (GET /debt/entries รับ branch_id / program_id / fiscal_year_id)
+  const [branchFilter, setBranchFilter]   = useState("")
+  const [programFilter, setProgramFilter] = useState("")
+  const [fyFilter, setFyFilter]           = useState("")
   const [dateFrom, setDateFrom]     = useState("")
   const [dateTo, setDateTo]         = useState("")
 
@@ -49,6 +53,9 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
       try {
         const params = new URLSearchParams()
         if (typeFilter) params.set("entry_type", typeFilter)
+        if (branchFilter)  params.set("branch_id", branchFilter)
+        if (programFilter) params.set("program_id", programFilter)
+        if (fyFilter)      params.set("fiscal_year_id", fyFilter)
         if (dateFrom)   params.set("date_from", dateFrom)
         if (dateTo)     params.set("date_to", dateTo)
         const data = await apiAuth(`/debt/entries${params.toString() ? "?" + params.toString() : ""}`)
@@ -60,7 +67,7 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
       }
     })()
     return () => { alive = false }
-  }, [typeFilter, dateFrom, dateTo, reloadKey])
+  }, [typeFilter, branchFilter, programFilter, fyFilter, dateFrom, dateTo, reloadKey])
 
   function refetch() { setReloadKey((k) => k + 1) }
 
@@ -93,7 +100,12 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
     ...ENTRY_TYPES.map((t) => ({ value: t, label: entryLabel(t) })),
   ]
 
-  const hasFilters = typeFilter || dateFrom || dateTo
+  const branchFilterOpts = [{ value: "", label: "ทุกสาขา" }, ...branches.map((b) => ({ value: String(b.id), label: b.name || `สาขา ${b.id}` }))]
+  const programFilterOpts = [{ value: "", label: "ทุกโครงการ" }, ...programs.map((p) => ({ value: String(p.id), label: p.prog_name || `โครงการ ${p.id}` }))]
+  const fyFilterOpts = [{ value: "", label: "ทุกปีการผลิต" }, ...fiscalYears.map((y) => ({ value: String(y.id), label: y.year_name || String(y.id) }))]
+
+  const hasFilters = typeFilter || branchFilter || programFilter || fyFilter || dateFrom || dateTo
+  const clearFilters = () => { setTypeFilter(""); setBranchFilter(""); setProgramFilter(""); setFyFilter(""); setDateFrom(""); setDateTo("") }
   const addBranchLock = isGeneralStaff && homeBranch != null
     ? { id: homeBranch, name: branchName(homeBranch) }
     : null
@@ -106,6 +118,18 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">ประเภท</label>
             <SelectDropdown options={typeFilterOpts} value={typeFilter} onChange={setTypeFilter} />
+          </div>
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">สาขา</label>
+            <SelectDropdown options={branchFilterOpts} value={branchFilter} onChange={setBranchFilter} searchable title="สาขา" />
+          </div>
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">โครงการ</label>
+            <SelectDropdown options={programFilterOpts} value={programFilter} onChange={setProgramFilter} searchable title="โครงการ" />
+          </div>
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">ปีการผลิต</label>
+            <SelectDropdown options={fyFilterOpts} value={fyFilter} onChange={setFyFilter} />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">วันที่เริ่ม</label>
@@ -124,7 +148,7 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
           />
           {hasFilters && (
             <button
-              onClick={() => { setTypeFilter(""); setDateFrom(""); setDateTo("") }}
+              onClick={clearFilters}
               className="rounded-xl px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"
             >
               ล้างตัวกรอง
@@ -161,7 +185,7 @@ export default function DebtTransactionsTab({ roleId, branches, programs, fiscal
               hasFilters ? (
                 <button
                   type="button"
-                  onClick={() => { setTypeFilter(""); setDateFrom(""); setDateTo("") }}
+                  onClick={clearFilters}
                   className={cx(secondaryBtnCls, "!py-2 !px-4 !text-sm cursor-pointer")}
                 >
                   ล้างตัวกรอง

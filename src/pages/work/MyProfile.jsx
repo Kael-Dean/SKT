@@ -21,6 +21,7 @@ import { roleLabel as getRoleLabel } from "../../lib/roles"
 import { can, myRoleLabel } from "../../lib/permissions"
 import EmployeeHistoryCard from "../../components/hr/EmployeeHistoryCard"
 import PageTitle from "../../components/PageTitle"
+import ReportPdfButton from "../../components/ReportPdfButton"
 import BannerCard from "../../components/home/BannerCard"
 import { backState } from "../../lib/drill"
 import { getTenure, tenureText } from "../../lib/tenure"
@@ -45,6 +46,12 @@ const ISSUE_STATUS = {
   rejected: { label: "ไม่อนุมัติ", cls: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300" },
 }
 const FINANCIAL_OTHER = "financial_other"
+// ใบสมัคร 3–5 (เจ้าหน้าที่/ลูกจ้างภายใน) — ใบ 1–2 สำหรับผู้สมัครภายนอก พิมพ์ได้ที่ HR
+const MY_APPLICATION_FORMS = [
+  [3, "เลื่อนระดับเจ้าหน้าที่สหกรณ์"],
+  [4, "บรรจุแต่งตั้งเป็นเจ้าหน้าที่สหกรณ์"],
+  [5, "แต่งตั้งเป็นหัวหน้าสาขา / ผู้ช่วยหัวหน้า / หัวหน้าแผนก"],
+]
 
 function SectionTitle({ children }) {
   return (
@@ -483,6 +490,23 @@ export default function MyProfile() {
 
           {/* ประวัติกิจกรรม — ประชุม / สัมมนา / ฝึกอบรม / สอบ (3G) */}
           {can("self.history.view") && <MyActivitiesSection />}
+
+          {/* ใบสมัคร 3–5 เติมประวัติของฉันให้ — GET /personnel/me/application-forms/{3|4|5} */}
+          <div className="rounded-2xl bg-white dark:bg-gray-800 shadow-sm ring-1 ring-gray-200/70 dark:ring-gray-700/70 p-5">
+            <SectionTitle>ใบสมัคร (เติมประวัติให้แล้ว)</SectionTitle>
+            <div className="flex flex-col gap-2">
+              {MY_APPLICATION_FORMS.map(([n, label]) => (
+                <ReportPdfButton
+                  key={n}
+                  label={`ใบสมัคร ${n} — ${label}`}
+                  getPath={() => `/personnel/me/application-forms/${n}`}
+                  fallbackName={`application_form_${n}.pdf`}
+                  className={cx(neutralBtnCls, "!h-auto min-h-11 !justify-start !py-2 text-left md:pointer-fine:!h-auto md:pointer-fine:min-h-10")}
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">ตรวจข้อมูลแล้วเขียนตำแหน่งที่สมัครเพิ่มบนกระดาษก่อนยื่นฝ่ายบุคคล</p>
+          </div>
 
           {/* ข้อมูลการเงิน */}
           {financial && (

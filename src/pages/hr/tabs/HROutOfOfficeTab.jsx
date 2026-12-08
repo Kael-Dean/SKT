@@ -14,7 +14,7 @@ import {
   oooDateText,
   oooTimeText,
 } from "../../../lib/approval"
-import { KIND, requestNotificationsRefresh } from "../../../lib/approvalActions"
+import { KIND, requestNotificationsRefresh, forwardedLabel } from "../../../lib/approvalActions"
 import DecisionModal from "../../../components/DecisionModal"
 import AllTimeToggle from "../../../components/AllTimeToggle"
 import { firstOfMonthIso, todayIso } from "../../../lib/allTime"
@@ -127,11 +127,14 @@ function RequestsPanel({ branchOptions, branchName }) {
   const dateRangeInvalid = filters.from_date && filters.to_date && filters.to_date < filters.from_date
   const hasFilters = Object.entries(filters).some(([k, v]) => Boolean(v) && !(k === "branch_id" && branchLock.locked))
 
-  const onDecisionDone = (mode) => {
+  const onDecisionDone = (mode, outcome) => {
     const req = decision.req
     setDecision(null)
+    const fwd = outcome?.forwardedTo // หัวหน้าอนุมัติแล้วส่งต่อ pending_manager → "ส่งผู้จัดการแล้ว"
     const text = {
-      approve: `อนุมัติคำขอของ ${requesterName(req)} แล้ว`,
+      approve: fwd
+        ? `${forwardedLabel(fwd)} — คำขอของ ${requesterName(req)} รอขั้นถัดไปพิจารณา`
+        : `อนุมัติคำขอของ ${requesterName(req)} แล้ว`,
       reject: `ไม่อนุมัติคำขอของ ${requesterName(req)} แล้ว`,
       justified: `บันทึกผลตรวจ "อนุมัติ" ของ ${requesterName(req)} แล้ว`,
       unjust: `บันทึกผลตรวจ "ไม่อนุมัติ" ของ ${requesterName(req)} แล้ว`,

@@ -28,7 +28,7 @@ const s = (v) => (v == null ? "" : String(v).trim())
 function fromFormDefaults(d = {}) {
   return {
     name: s(d.display_name ?? d.full_name_th ?? d.full_name ?? d.name),
-    position: s(d.position_title ?? d.position),
+    position: s(d.position ?? d.position_title),
     branch: s(d.branch_name ?? d.branch),
     department: s(d.department_name ?? d.department ?? d.division),
   }

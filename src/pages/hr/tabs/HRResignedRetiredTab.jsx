@@ -234,7 +234,7 @@ export default function HRResignedRetiredTab() {
                     <td className="px-3 py-2 text-gray-500 dark:text-gray-400 font-mono text-xs tabular-nums">{row.cid_masked}</td>
                     <td className="px-3 py-2 text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">{fmtBE(row.birthday)}</td>
                     <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{row.education_level ?? "—"}</td>
-                    <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{row.position_title ?? "—"}</td>
+                    <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{row.position_display ?? row.position_title ?? "—"}</td>
                     <td className="px-3 py-2 text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.branch_name}</td>
                     <td className="px-3 py-2 text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">{fmtBE(row.hired_date)}</td>
                     <td className="px-3 py-2 text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">{fmtBE(row.exit_date)}</td>

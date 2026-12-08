@@ -26,7 +26,7 @@ import { saveBlob } from "../../../lib/files"
 import { useCan } from "../../../lib/permissions"
 import { useIsPhone } from "../../../hooks/useMediaQuery"
 import {
-  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, fmtDateTime, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
+  PERIOD_STEP_ACTIONS, PERIOD_TONE, daysWorkedText, exitInfo, fmtDateTime, fmtPayMonth, money, netOf, periodActionOf, periodLabel, periodList, periodPerms,
   periodWaitingOn, skippedFrom, toNum, totalDeductions,
 } from "../../../lib/payroll"
 import { cx, baseField, neutralBtnCls, primaryBtnCls, focusRingCls } from "../../../lib/styles"
@@ -632,6 +632,13 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
 
   // แก้จำนวนวันของลูกจ้างรายวันคนเดียวในตารางเลย (PUT days-worked) — งวดร่างเท่านั้น
   const canEditDays = isDraft && perms.daysWorked
+  // ลูกจ้างรายวันที่ลาออกในงวด (exit_date จาก days-worked) → ชิป "ลาออก <วันที่>" + กันกรอกวันเกินวันที่ออก
+  const exitById = useMemo(() => {
+    const list = dailyList.ym === filterMonth ? dailyList.list : []
+    const { year, month } = splitMonth(filterMonth)
+    return new Map(list.filter((r) => r?.exit_date).map((r) => [String(r.employee_id), exitInfo(r.exit_date, year, month)]))
+  }, [dailyList, filterMonth])
+  const exitOf = (p) => exitById.get(String(p.user_id ?? p.employee_id)) ?? null
   const saveDays = async (p, days) => {
     const res = await apiAuth(`/hr/payroll/days-worked/${ym.year}/${ym.month}`, {
       method: "PUT", body: { entries: [{ employee_id: p.user_id, days }] },
@@ -860,7 +867,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
             {
               label: "วันทำงาน", align: "right",
               value: (p) => (isDailyRow(p)
-                ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
+                ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} exit={exitOf(p)} onSave={(d) => saveDays(p, d)} />
                 : "—"),
             },
             { label: "รายได้รวม", value: (p) => grossCell(p), align: "right" },
@@ -936,7 +943,7 @@ function PayrollMonthPanel({ filterMonth, setFilterMonth, onOpenExternal, onOpen
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
                       {isDailyRow(p)
-                        ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} onSave={(d) => saveDays(p, d)} />
+                        ? <InlineDaysCell value={p.days_worked} name={p.employee_name || `รหัส ${p.user_id}`} editable={canEditDays} exit={exitOf(p)} onSave={(d) => saveDays(p, d)} />
                         : <span className="text-gray-400 dark:text-gray-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{grossCell(p)}</td>

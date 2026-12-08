@@ -21,8 +21,9 @@ function currentFiscalYear() {
   return m >= 4 ? y : y - 1
 }
 
-// GET /hr/leave/annual-summary ส่งยอดเป็น field ตายตัว ไม่มีชื่อประเภท → ชื่อคอลัมน์มาจาก GET /hr/leave-types
-// แผนผังนี้ต้องตรงกับ LEAVE_QUOTA_MAP + leave_cols ของ backend (reports_router.py)
+// GET /hr/leave/annual-summary ส่ง `leaves[]` ต่อแถว ({ leave_id, name, quota, used, remaining }) ครบทุกประเภท
+// รวมประเภทที่ HR เพิ่มเอง (PR 99) → คอลัมน์อ่านจาก leaves[] จับคู่ด้วย leave_id ชื่อคอลัมน์มาจาก GET /hr/leave-types.
+// แผนผังด้านล่างเป็น fallback สำหรับ response รุ่นเก่าที่มีแต่ field ตายตัว `*_days` (ประเภทที่เพิ่มเองจะไม่มีคอลัมน์)
 const SUMMARY_FIELD_BY_TYPE = {
   "ลาป่วย":          "sick_leave_days",
   "ลากิจ":           "business_leave_days",
@@ -37,7 +38,11 @@ const SUMMARY_FIELD_BY_TYPE = {
   "ลาฟื้นฟู":         "rehab_leave_days",
   "ขาดงาน":          "absent_days",
 }
-const TOTAL_COL = { key: "total_days", label: "รวม" }
+const TOTAL_COL = { key: "total_days", label: "รวม", get: (r) => r.total_days }
+const usedOf = (row, leaveId) => {
+  const cell = Array.isArray(row.leaves) ? row.leaves.find((c) => String(c.leave_id) === String(leaveId)) : null
+  return cell ? Number(cell.used) || 0 : 0
+}
 
 export default function HRLeaveRegisterTab() {
   const [fiscalYear, setFiscalYear] = useState(currentFiscalYear())
@@ -58,11 +63,29 @@ export default function HRLeaveRegisterTab() {
 
   // ประเภทที่ปิดใช้งานยังแสดงถ้ามีวันลาที่อนุมัติแล้วในปีนี้ ไม่งั้นยอดรวมจะไม่ตรงกับคอลัมน์
   const leaveCols = useMemo(() => {
-    const cols = (leaveTypes ?? []).flatMap((lt) => {
+    const types = leaveTypes ?? []
+    if (rows.some((r) => Array.isArray(r.leaves))) {
+      const used = (id) => rows.some((r) => usedOf(r, id) > 0)
+      const cols = types.flatMap((lt) =>
+        lt.is_active !== false || used(lt.id)
+          ? [{ key: `lt-${lt.id}`, label: leaveTypeLabel(lt), get: (r) => usedOf(r, lt.id) }]
+          : [])
+      // ประเภทที่อยู่ใน leaves[] แต่ไม่อยู่ใน /hr/leave-types (เช่น โหลดรายการประเภทไม่สำเร็จ) — ยังต้องแสดงยอด
+      const known = new Set(types.map((lt) => String(lt.id)))
+      const extra = new Map()
+      rows.forEach((r) => (r.leaves || []).forEach((c) => {
+        const id = String(c.leave_id)
+        if (!known.has(id) && !extra.has(id) && used(c.leave_id)) {
+          extra.set(id, { key: `lt-${id}`, label: c.name || `ประเภท ${id}`, get: (row) => usedOf(row, c.leave_id) })
+        }
+      }))
+      return [...cols, ...extra.values(), TOTAL_COL]
+    }
+    const cols = types.flatMap((lt) => {
       const key = SUMMARY_FIELD_BY_TYPE[leaveTypeName(lt)]
       if (!key) return []
       const label = leaveTypeLabel(lt)
-      return lt.is_active !== false || rows.some((r) => r[key] > 0) ? [{ key, label }] : []
+      return lt.is_active !== false || rows.some((r) => r[key] > 0) ? [{ key, label, get: (r) => r[key] }] : []
     })
     return [...cols, TOTAL_COL]
   }, [leaveTypes, rows])
@@ -235,13 +258,16 @@ export default function HRLeaveRegisterTab() {
                   <tr key={row.user_id} className={i % 2 === 1 ? "bg-gray-50 dark:bg-gray-700/30" : ""}>
                     <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap sticky left-0 bg-inherit">{row.full_name}</td>
                     <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs tabular-nums">{row.legacy_user_id ?? "—"}</td>
-                    <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{row.position_title ?? "—"}</td>
+                    <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{row.position_display ?? row.position_title ?? "—"}</td>
                     <td className="px-3 py-2 text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.branch_name}</td>
-                    {leaveCols.map((c) => (
-                      <td key={c.key} className={`px-2 py-2 text-center tabular-nums ${c.key === "total_days" ? "font-bold text-indigo-700 dark:text-indigo-300" : "text-gray-700 dark:text-gray-300"} ${row[c.key] > 0 && c.key !== "total_days" ? "text-amber-600 dark:text-amber-400 font-medium" : ""}`}>
-                        {row[c.key] > 0 ? row[c.key] : ""}
-                      </td>
-                    ))}
+                    {leaveCols.map((c) => {
+                      const v = c.get(row)
+                      return (
+                        <td key={c.key} className={`px-2 py-2 text-center tabular-nums ${c.key === "total_days" ? "font-bold text-indigo-700 dark:text-indigo-300" : "text-gray-700 dark:text-gray-300"} ${v > 0 && c.key !== "total_days" ? "text-amber-600 dark:text-amber-400 font-medium" : ""}`}>
+                          {v > 0 ? v : ""}
+                        </td>
+                      )
+                    })}
                   </tr>
                 ))
               )}

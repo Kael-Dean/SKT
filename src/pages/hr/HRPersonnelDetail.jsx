@@ -19,6 +19,7 @@ import useModalDismiss from "../../lib/useModalDismiss"
 import { roleLabel } from "../../lib/roles"
 import FinancialEditSheet from "../../components/hr/FinancialEditSheet"
 import FinanceSavingsLoans from "../../components/hr/FinanceSavingsLoans"
+import { EmployeeSavingsBlock } from "../../components/hr/SavingsStatement"
 import { EmployeeGratuityPanel } from "../../components/hr/GratuityBlocks"
 import GuaranteeBankEditSheet from "../../components/hr/GuaranteeBankEditSheet"
 import BusinessEditSheet from "../../components/hr/BusinessEditSheet"
@@ -468,7 +469,7 @@ export default function HRPersonnelDetail() {
           {fin.reserve_amount !== undefined && (
             <InfoRow label="เงินสะสม ต่อเดือน" value={fin.reserve_amount == null ? "ตามสลิปล่าสุด" : fmt(fin.reserve_amount)} />
           )}
-          <FinanceSavingsLoans fin={fin} scheduleUrl={(id) => `/hr/loans/${id}/schedule`} className="mt-5 border-t border-gray-100 pt-5 dark:border-line" />
+          <FinanceSavingsLoans fin={fin} savings={<EmployeeSavingsBlock employeeId={id} fin={fin} />} scheduleUrl={(id) => `/hr/loans/${id}/schedule`} className="mt-5 border-t border-gray-100 pt-5 dark:border-line" />
         </div>
       )}
 

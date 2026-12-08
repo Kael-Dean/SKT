@@ -47,10 +47,12 @@ export const NOTIFICATION_REF_LABEL = {
   kpi_evaluation: "ผลประเมิน KPI",
   salary_cert: "หนังสือรับรองเงินเดือน",
   deduction_request: "คำขอเปลี่ยนภาษี/เงินสะสม",
+  signature_request: "คำขอเปลี่ยนลายเซ็น",
 }
 
 /** kind ของการแจ้งเตือนที่ต้องดำเนินการ (แถบสีส้มในกระดิ่ง) — นอกจาก "action" ทั่วไป */
-export const isActionNotification = (n) => n?.kind === "action" || n?.kind === "deduction_request_pending"
+export const isActionNotification = (n) =>
+  n?.kind === "action" || n?.kind === "deduction_request_pending" || n?.kind === "signature_request_pending"
 
 /** Deep link used by notifications → Inbox detail. */
 export function inboxLink(refType, refId) {
@@ -73,6 +75,8 @@ const hrTab = (tab, refId) =>
  *                      · action อื่น (หัวหน้าให้ความเห็น) → /inbox
  *   deduction_request  kind deduction_request_pending → HR แท็บ deduction-requests
  *                      · deduction_request_decided → /my-financial?section=deductions (การ์ดภาษี / เงินสะสม)
+ *   signature_request  kind signature_request_pending + can(hr.signatures.approve) → HR แท็บ signatures › คำขอ
+ *                      · signature_request_decided (ผลถึงผู้ยื่น) → /my-signature
  */
 export function notificationLink(n) {
   const refType = n?.ref_type
@@ -108,6 +112,10 @@ export function notificationLink(n) {
       // kind เฉพาะของ PR 116: deduction_request_pending (ถึงผู้พิจารณา) · deduction_request_decided (ถึงผู้ยื่น)
       if (n?.kind === "deduction_request_pending" && can("hr.deductionRequests.decide")) return hrTab("deduction-requests", refId)
       return MY_DEDUCTIONS_PATH
+    case "signature_request":
+      // signatures.py: signature_request_pending → ผู้ถือ signature.approve · signature_request_decided → ผู้ยื่น
+      if (n?.kind === "signature_request_pending" && can("hr.signatures.approve")) return "/hr/dashboard?tab=signatures&sub=requests"
+      return "/my-signature"
     default:
       return "/inbox"
   }
@@ -214,6 +222,25 @@ export function approveRequest(kind, req, note) {
     body: { hr_comment: comment },
   })
 }
+
+/**
+ * ขั้นถัดไปหลังกดอนุมัติ — หัวหน้าอนุมัติคำขอของ หัวหน้าแผนก / ผช.หัวหน้าสาขา แล้ว backend ส่งต่อให้ผู้จัดการ
+ * (PR 72) → ต้องแจ้ง "ส่งผู้จัดการแล้ว" ไม่ใช่ "อนุมัติแล้ว".
+ * ใบลาตอบ `{ leave_status }` (`status` = "ok"), 3O ตอบแถว OOOOut (`status` / `stage`).
+ * คืน pending status ถัดไป หรือ null เมื่ออนุมัติจบแล้ว
+ */
+export function forwardedStageOf(res) {
+  const st = res?.leave_status ?? res?.stage ?? res?.status
+  return isPendingStatus(st) ? st : null
+}
+
+const FORWARDED_LABEL = {
+  [STAGE.PENDING_BRANCH_HEAD]: "ส่งหัวหน้าแล้ว",
+  [STAGE.PENDING_ASSISTANT_MANAGER]: "ส่งผู้ช่วยผู้จัดการแล้ว",
+  [STAGE.PENDING_MANAGER]: "ส่งผู้จัดการแล้ว",
+}
+/** ป้ายผลการกดอนุมัติที่ถูกส่งต่อ เช่น "ส่งผู้จัดการแล้ว" */
+export const forwardedLabel = (stage) => FORWARDED_LABEL[stage] || "ส่งขั้นถัดไปแล้ว"
 
 /**
  * Reject with a required reason.

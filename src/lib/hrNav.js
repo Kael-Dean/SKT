@@ -36,6 +36,7 @@ import {
   ListOrdered,
   Signature,
   ReceiptText,
+  PiggyBank,
 } from "lucide-react"
 import { HR_KPI_PERMS } from "./permissions"
 
@@ -130,6 +131,9 @@ export const HR_NAV = [
       { key: "gratuity", perm: "hr.gratuity.view", label: "บำเหน็จเจ้าหน้าที่", icon: Landmark,
         description: "ยอดสำรองบำเหน็จรายปีบัญชี คำนวณประจำปี และแก้ไขรายบุคคล",
         keywords: ["บำเหน็จ", "เงินบำเหน็จ", "สำรองบำเหน็จ", "ปีบัญชี", "gratuity", "ออกจากงาน", "เกษียณ"] },
+      { key: "savings", perm: "hr.savings.view", label: "เงินสะสมเจ้าหน้าที่", icon: PiggyBank,
+        description: "บัญชีเงินสะสม รายการเดินบัญชี ฝาก ปรับปรุงยอด ถอนปิดบัญชี และลงดอกเบี้ยประจำปี",
+        keywords: ["เงินสะสม", "สะสม", "ออม", "ดอกเบี้ย", "ถอน", "ปิดบัญชี", "เลขที่บัญชี", "savings", "ปีบัญชี"] },
       { key: "salary-cert", perm: "hr.salaryCert.list", label: "หนังสือรับรองเงินเดือน", icon: ScrollText, badgeKey: "salaryCert",
         description: "คำขอและการออกหนังสือรับรองเงินเดือน",
         keywords: ["หนังสือรับรอง", "รับรองเงินเดือน", "certificate"] },

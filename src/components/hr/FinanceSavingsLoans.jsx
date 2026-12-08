@@ -360,11 +360,28 @@ export function WorkGuaranteeBlock({ fin }) {
   )
 }
 
-/** ทุกบล็อกต่อกัน — ใช้ใน HRPersonnelDetail */
-export default function FinanceSavingsLoans({ fin, className, scheduleUrl }) {
+// ─── ค่าตำแหน่ง ───────────────────────────────────────────────────────────────
+/** financial.position_allowance (บาท/เดือน, จ่ายพร้อมเงินเดือน) — ไม่มี field / 0 = ไม่แสดง */
+export function PositionAllowanceBlock({ fin }) {
+  const v = Number(fin?.position_allowance)
+  if (fin?.position_allowance == null || !Number.isFinite(v) || v <= 0) return null
+  return (
+    <section aria-label="ค่าตำแหน่ง">
+      <h3 className={H3}>ค่าตำแหน่ง</h3>
+      <dl className="mt-1.5">
+        <Line label="ต่อเดือน" hint="จ่ายพร้อมเงินเดือน ดูยอดจริงแต่ละเดือนในสลิป" value={money(v)} strong />
+      </dl>
+    </section>
+  )
+}
+
+/** ทุกบล็อกต่อกัน — ใช้ใน HRPersonnelDetail
+ *  savings: ใส่บล็อกเงินสะสมแทน (เช่น SavingsLedgerBlock ที่โหลดประวัติเต็ม) — ไม่ส่ง = SavingsBlock จาก fin */
+export default function FinanceSavingsLoans({ fin, className, scheduleUrl, savings }) {
   return (
     <div className={cx("space-y-5", className)}>
-      <SavingsBlock fin={fin} />
+      <PositionAllowanceBlock fin={fin} />
+      {savings ?? <SavingsBlock fin={fin} />}
       <WorkGuaranteeBlock fin={fin} />
       <LoansBlock fin={fin} scheduleUrl={scheduleUrl} />
       <ClubLoansBlock fin={fin} />

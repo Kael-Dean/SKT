@@ -142,8 +142,8 @@ const personLabel = (r) => {
 /** Selected record shown in the trigger: not one of the search results. */
 const CURRENT_MEMBER = "__current__"
 
-const memberOption = (r) => {
-  const ok = r && r.asso_id !== null && r.asso_id !== undefined && String(r.asso_id).trim() !== ""
+const memberOption = (r, pickKey = "asso_id") => {
+  const ok = r && r[pickKey] !== null && r[pickKey] !== undefined && String(r[pickKey]).trim() !== ""
   const sub = (r?.type === "company"
     ? ["บริษัท", r?.tax_id ? `เลขภาษี ${r.tax_id}` : ""]
     : [
@@ -155,7 +155,7 @@ const memberOption = (r) => {
   return {
     value: `${r?.type ?? "person"}:${r?.asso_id ?? r?.member_id ?? r?.citizen_id ?? personLabel(r)}`,
     label: personLabel(r),
-    subLabel: ok ? sub : `${sub} · เลือกไม่ได้ ข้อมูลรายนี้ไม่ครบ`,
+    subLabel: ok ? sub : `${sub} · เลือกไม่ได้ ${pickKey === "member_id" ? "ไม่มีเลขสมาชิก" : "ข้อมูลรายนี้ไม่ครบ"}`,
     disabled: !ok,
     rec: r,
   }
@@ -177,6 +177,7 @@ function MemberSearchBox({
   placeholder = "เลือกสมาชิก",
   searchPlaceholder = "พิมพ์ชื่อ / รหัสสมาชิก / เลขบัตร",
   emptyText = "ไม่พบสมาชิกที่ตรงกับคำค้น",
+  pickKey = "asso_id", // ค่าที่ต้องมีจึงเลือกได้ (P10 ใช้ member_id)
 }) {
   const [q, setQ] = useState("")
   const [results, setResults] = useState([])
@@ -213,9 +214,9 @@ function MemberSearchBox({
   }, [q, includeCompanies])
 
   const options = useMemo(() => {
-    const list = results.map(memberOption)
+    const list = results.map((r) => memberOption(r, pickKey))
     return valueLabel && !q.trim() ? [{ value: CURRENT_MEMBER, label: valueLabel }, ...list] : list
-  }, [results, valueLabel, q])
+  }, [results, valueLabel, q, pickKey])
 
   const needsMoreChars = !includeCompanies && q.trim().length < 2
 
@@ -402,7 +403,8 @@ const PHASE1_REPORTS = [
     optional: ["branchId"],
     memberLabel: "เลขสมาชิก",
     memberPlaceholder: "เช่น 12345",
-    memberHelp: "รายงานนี้ออกทีละคน ระบุเลขสมาชิก",
+    memberHelp: "รายงานนี้ออกทีละคน — ค้นจากชื่อด้านบน หรือพิมพ์เลขสมาชิกเอง",
+    memberNameSearch: true, // C12: ค้นชื่อ → เติมเลขสมาชิก (แบบ P05)
   },
   {
     key: "phase1-p11",
@@ -555,7 +557,7 @@ const OOO_STATUS_OPTIONS = [
   ...[STATUS.PENDING_BRANCH_HEAD, STATUS.PENDING_ASSISTANT_MANAGER, STATUS.PENDING_MANAGER, STATUS.REJECTED, STATUS.CANCELLED]
     .map((s) => ({ value: s, label: STATUS_LABEL[s] })),
 ]
-// code = รหัสรายงาน HR01–HR30 (handoff PR 117) — ขึ้นหน้าชื่อแบบ "P02 — …" ของ Phase 1 (title ประกอบให้ใน .map ด้านล่าง)
+// code = รหัสรายงาน HR01–HR34 (handoff PR 117 · HR31–34 = ชมรม P7) — ขึ้นหน้าชื่อแบบ "P02 — …" ของ Phase 1 (title ประกอบให้ใน .map ด้านล่าง)
 //        ฟอร์มรายคน/หนังสือ/ใบรับรองไม่มีรหัส · ชื่อใน lib/functionCatalogue.js ต้องตรงกับชื่อที่ประกอบแล้ว
 // businessFilter = ส่ง business_id / split=business ได้ (PDF + Excel twin) — ซ่อนเองถ้าโหลด /hr/businesses ไม่ได้
 const HR_REPORTS = [
@@ -579,6 +581,31 @@ const HR_REPORTS = [
   // HR22 / HR23 (PR 117 §4) — สิทธิ์ report.hr.loans_active เดียวกับ HR20 · branch_id = สาขาปัจจุบันของผู้กู้ ไม่ส่ง = ทุกสาขา
   { key: "hr-loans-debtor-register", code: "HR22", title: "ทะเบียนลูกหนี้เงินกู้", endpoint: "/hr/reports/loans/debtor-register", require: [], optional: ["asOf", "branchId"], perm: "hr.reports.activeLoans", xlsx: true, allBranchesOption: true },
   { key: "hr-loans-contract-register", code: "HR23", title: "ทะเบียนคุมหนังสือสัญญาเงินกู้", endpoint: "/hr/reports/loans/contract-register", require: ["fiscalYear"], optional: ["branchId"], perm: "hr.reports.activeLoans", xlsx: true, allBranchesOption: true },
+  // HR18 ส่วนขาดติดลบ (ปกติพิมพ์จากการ์ดงวดเงินเดือน) — year = ค.ศ. · ไม่มี Excel
+  { key: "hr-payroll-shortfall", code: "HR18", title: "รายชื่อผู้มีเงินเดือนสุทธิติดลบ (ส่งการเงิน)", endpoint: "/hr/payroll/shortfalls/pdf", require: ["month", "yearBE"], yearCE: true, perm: "hr.payroll.list", businessFilter: true },
+  // HR21 ทะเบียนคุมเงินกองทุนสงเคราะห์ (ปกติพิมพ์จากแท็บเงินกู้)
+  { key: "hr-loan-fund-ledger", code: "HR21", title: "ทะเบียนคุมเงินกองทุนสงเคราะห์", endpoint: "/hr/reports/loans/fund-ledger", require: ["fiscalYear"], perm: "hr.loans.fundLedger", xlsx: true, businessFilter: true },
+  // ชมรมเจ้าหน้าที่ (P7) — HR31–HR34 · สิทธิ์ club.view (ผู้ถือที่นั่งชมรมพิมพ์ได้จากหน้า "งานชมรม" เหมือนเดิม)
+  { key: "hr-club-members", code: "HR31", title: "ทะเบียนสมาชิกชมรมเจ้าหน้าที่", endpoint: "/club/reports/members/pdf", require: [], perm: "club.view", xlsx: true },
+  { key: "hr-club-ledger", code: "HR32", title: "บัญชีเงินกู้ชมรมรายตัว", endpoint: (f) => `/club/reports/ledger/${encodeURIComponent(f.employeeId)}/pdf`, require: ["employeeId"], perm: "club.view", xlsx: true },
+  // ปี-เดือนอยู่ใน path (ค.ศ.) — ไม่ต้องส่ง query ซ้ำ
+  { key: "hr-club-collection", code: "HR33", title: "การหักเงินกู้ชมรมประจำเดือน (ส่งเหรัญญิก)", endpoint: (f) => `/club/reports/collection/${Number(f.yearBE) - 543}/${Number(f.month)}/pdf`, require: ["month", "yearBE"], perm: "club.view", xlsx: true, mapParams: (p) => { p.delete("year"); p.delete("month") } },
+  { key: "hr-club-fund-statement", code: "HR34", title: "ฐานะการเงินกองทุนชมรม", endpoint: "/club/reports/fund-statement/pdf", require: ["startDate", "endDate"], perm: "club.view", xlsx: true,
+    mapParams: (p) => {
+      for (const [from, to] of [["from_date", "date_from"], ["to_date", "date_to"]]) { if (p.has(from)) { p.set(to, p.get(from)); p.delete(from) } }
+    } },
+  // แบบฟอร์มใบสมัคร F1–F5 (ไม่มีรหัสรายงาน) — 1–2 ใบเปล่าสำหรับผู้สมัครภายนอก · 3–5 ใส่รหัสพนักงานเพื่อเติมข้อมูลให้
+  ...[
+    [1, "ลูกจ้างชั่วคราว (ใบเปล่า)"],
+    [2, "ลูกจ้างชั่วคราวสัญญาจ้างรายปี (ใบเปล่า)"],
+    [3, "เลื่อนระดับเจ้าหน้าที่สหกรณ์"],
+    [4, "บรรจุแต่งตั้งเป็นเจ้าหน้าที่สหกรณ์"],
+    [5, "แต่งตั้งเป็นหัวหน้าสาขา / ผู้ช่วยหัวหน้าสาขา/ฝ่าย / หัวหน้าแผนก"],
+  ].map(([n, label]) => ({
+    key: `hr-application-form-${n}`, title: `ใบสมัคร ${n} — ${label}`, endpoint: `/hr/application-forms/${n}`, require: [],
+    optional: n >= 3 ? ["employeeId", "applyPosition"] : ["applyPosition"], employeeQuery: true,
+    employeeHelp: "เว้นว่าง = พิมพ์ใบเปล่า · ใส่รหัสพนักงานเพื่อเติมประวัติให้", perm: "hr.reports.profilePdf",
+  })),
   { key: "hr-kpi-branch", code: "HR29", title: "รายงาน KPI สาขา", endpoint: "/hr/kpi/report/branch", require: ["fiscalYear"], optional: ["branchId"], perm: "hr.reports.kpiBranch", xlsx: true, allBranchesOption: true },
   { key: "hr-kpi-org", code: "HR30", title: "รายงาน KPI รวมองค์กร", endpoint: "/hr/kpi/report/organisation", require: ["fiscalYear"], perm: "hr.reports.kpiOrganisation", xlsx: true, businessFilter: true },
   { key: "hr-resigned", code: "HR12", title: "รายชื่อผู้พ้นสภาพ", endpoint: "/hr/reports/resigned-retired-pdf", require: [], optional: ["exitType", "branchId", "startDate", "endDate"], perm: "hr.reports.resignedRetired", xlsx: true, allBranchesOption: true, businessFilter: true },
@@ -720,6 +747,8 @@ function Documents() {
     memberId: "",
     assoId: "",
     assoName: "", // ป้ายชื่อสมาชิกที่เลือก (สำหรับ P05 member search)
+    memberName: "", // ป้ายสมาชิกที่เลือกจากชื่อ (P10 → member_id)
+    applyPosition: "", // ใบสมัคร — ตำแหน่งที่สมัคร
     klangIds: "",
     customReportCode: "", 
     // search fields
@@ -1016,7 +1045,8 @@ function Documents() {
       if (wanted && String(filters[f] || "").trim() && !/^25\d{2}$/.test(String(filters[f]).trim())) e[f] = "ปี พ.ศ. 4 หลัก เช่น 2569"
     }
     for (const f of ["employeeId", "loanId"]) {
-      if (report.require.includes(f) && String(filters[f] || "").trim() && !/^\d+$/.test(String(filters[f]).trim())) e[f] = "ตัวเลขเท่านั้น"
+      const wanted = report.require.includes(f) || (report.optional || []).includes(f)
+      if (wanted && String(filters[f] || "").trim() && !/^\d+$/.test(String(filters[f]).trim())) e[f] = "ตัวเลขเท่านั้น"
     }
 
     setErrors(e)
@@ -1090,6 +1120,9 @@ function Documents() {
     }
 
     if (wants("asOf") && filters.asOf) p.set("as_of", filters.asOf)
+    // ใบสมัคร 3–5: employee_id เป็น query (ไม่ใช่ path) · ตำแหน่งที่สมัคร
+    if (report?.employeeQuery && wants("employeeId") && String(filters.employeeId || "").trim()) p.set("employee_id", String(filters.employeeId).trim())
+    if (wants("applyPosition") && String(filters.applyPosition || "").trim()) p.set("position", String(filters.applyPosition).trim())
 
     // ธุรกิจ (PR 117) — ส่งเฉพาะเมื่อตัวควบคุมแสดงอยู่; id ต้องยังอยู่ในรายการ (ปิดใช้งานแล้ว = ไม่ส่ง กัน 422)
     if (report?.businessFilter && businessReady) {
@@ -1097,6 +1130,8 @@ function Documents() {
       if (filters.splitBusiness) p.set("split", "business")
     }
 
+    // รายงานที่ชื่อ query ต่างจากแบบ HR ทั่วไป (เช่น ชมรม: date_from/date_to, ปี-เดือนอยู่ใน path)
+    report?.mapParams?.(p)
     return p
   }
 
@@ -1188,6 +1223,8 @@ function Documents() {
       memberId: "",
       assoId: "",
       assoName: "",
+      memberName: "",
+      applyPosition: "",
       klangIds: "",
       customReportCode: "",
       speciesLike: "",
@@ -1411,6 +1448,22 @@ function Documents() {
 
     return (
       <>
+        {showMember && report?.memberNameSearch ? (
+          <div className="md:col-span-2">
+            <label htmlFor="report-member-name" className={labelCls}>ค้นหาสมาชิกจากชื่อ</label>
+            <MemberSearchBox
+              inputId="report-member-name"
+              ariaLabel="ค้นหาสมาชิกจากชื่อ"
+              pickKey="member_id"
+              valueLabel={filters.memberName || ""}
+              onPick={(r) => {
+                setFilters((p) => ({ ...p, memberId: String(r.member_id), memberName: `${personLabel(r)} · สมาชิก ${r.member_id}` }))
+                setErrors((e) => ({ ...e, memberId: undefined }))
+              }}
+              onClear={() => setFilters((p) => ({ ...p, memberId: "", memberName: "" }))}
+            />
+          </div>
+        ) : null}
         {showMember ? (
           <div>
             <label className={labelCls}>
@@ -1420,7 +1473,7 @@ function Documents() {
               className={cx(baseField, errors.memberId && "border-red-400 ring-2 ring-red-300/70")}
               placeholder={memberPlaceholder}
               value={filters.memberId}
-              onChange={(e) => setFilter("memberId", e.target.value)}
+              onChange={(e) => setFilters((p) => ({ ...p, memberId: e.target.value, memberName: "" }))}
             />
             <FieldError name="memberId" />
             <p className={helpTextCls}>{memberHelp}</p>
@@ -1731,6 +1784,13 @@ function Documents() {
                 <label className={labelCls}>รหัสพนักงาน{star("employeeId")}</label>
                 <input inputMode="numeric" className={cx(baseField, "tabular-nums", errors.employeeId && "border-red-400 ring-2 ring-red-300/70")} value={filters.employeeId} onChange={(e) => setFilter("employeeId", e.target.value.trim())} placeholder="เช่น 610400001" />
                 <FieldError name="employeeId" />
+                {!req.includes("employeeId") && report.employeeHelp && <p className={helpTextCls}>{report.employeeHelp}</p>}
+              </div>
+            )}
+            {has("applyPosition") && (
+              <div>
+                <label htmlFor="doc-apply-position" className={labelCls}>ตำแหน่งที่สมัคร</label>
+                <input id="doc-apply-position" className={baseField} value={filters.applyPosition || ""} onChange={(e) => setFilter("applyPosition", e.target.value)} placeholder="เว้นว่างได้ — เขียนเองบนกระดาษ" />
               </div>
             )}
             {has("loanId") && (

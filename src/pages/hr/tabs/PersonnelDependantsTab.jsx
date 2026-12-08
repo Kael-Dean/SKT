@@ -19,6 +19,7 @@ import { ConfirmDialog, EmptyState, ErrorState, SkeletonText, toast } from "../.
 import DependantsList from "../../../components/hr/welfare/DependantsList"
 import DependantSheet from "../../../components/hr/welfare/DependantSheet"
 import WelfareBalanceCard from "../../../components/hr/welfare/WelfareBalanceCard"
+import ReportPdfButton from "../../../components/ReportPdfButton"
 
 export default function PersonnelDependantsTab({ employeeId, employeeName }) {
   const { can } = useCan()
@@ -119,12 +120,23 @@ export default function PersonnelDependantsTab({ employeeId, employeeName }) {
             </p>
           )}
         </div>
-        {canEdit && (
-          <button type="button" onClick={() => setSheet({ dependant: null })} className={cx(neutralBtnCls, "md:pointer-fine:!h-9")}>
-            <Plus aria-hidden="true" className="size-4" />
-            เพิ่มผู้มีสิทธิ์
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* แบบทะเบียนครอบครัว (กระดาษ AMC) — GET /hr/welfare/employees/{uid}/registration-pdf · welfare.view | welfare.approve */}
+          {canBalance && employeeId != null && (
+            <ReportPdfButton
+              label="พิมพ์แบบทะเบียนครอบครัว"
+              getPath={() => `/hr/welfare/employees/${encodeURIComponent(employeeId)}/registration-pdf`}
+              fallbackName={`welfare_registration_${employeeId}.pdf`}
+              className={cx(neutralBtnCls, "md:pointer-fine:!h-9")}
+            />
+          )}
+          {canEdit && (
+            <button type="button" onClick={() => setSheet({ dependant: null })} className={cx(neutralBtnCls, "md:pointer-fine:!h-9")}>
+              <Plus aria-hidden="true" className="size-4" />
+              เพิ่มผู้มีสิทธิ์
+            </button>
+          )}
+        </div>
       </div>
 
       {error ? (

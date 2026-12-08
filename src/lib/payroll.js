@@ -306,6 +306,27 @@ export function validWorkDays(v) {
 }
 
 /**
+ * ลูกจ้างรายวันที่ลาออก (GET days-worked → `exit_date`, backend v1.16.3) →
+ *   { label: "ลาออก 15 ธ.ค. 69", max: 15 | null }  — max = วันที่ลาออกถ้าอยู่ในงวดนี้ (กรอกวันเกินวันที่ออกไม่ได้)
+ *   null เมื่อไม่มีวันลาออก
+ */
+export function exitInfo(exitDate, year, month) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(exitDate ?? ""))
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const label = `ลาออก ${d} ${TH_MONTHS_SHORT[mo - 1]} ${String(y + 543).slice(-2)}`
+  const sameMonth = y === Number(year) && mo === Number(month)
+  const before = y < Number(year) || (y === Number(year) && mo < Number(month))
+  return { label, max: sameMonth ? d : before ? 0 : null }
+}
+
+/** ข้อความ error เมื่อกรอกวันเกินวันที่ลาออก — null = ผ่าน */
+export function exitDaysError(days, info) {
+  if (info?.max == null || days === "" || days == null) return null
+  return Number(days) > info.max ? `${info.label} — กรอกได้ไม่เกิน ${info.max} วัน` : null
+}
+
+/**
  * รายการที่ถูกข้ามจาก generate-bulk / recalculate (`errors`) → [{ key, name, text }]
  * รูปแบบที่รองรับ: string · { employee_id, employee_name, detail|error|message|reason }
  */

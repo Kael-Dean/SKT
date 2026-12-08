@@ -156,12 +156,13 @@ export default function LeaveAssessment({ req, className }) {
             <Section title={`สิทธิ์${req.leave_type_name || "การลา"} ปีบัญชี ${data.fy}`}>
               {bal ? (
                 <>
-                  <dl className="grid grid-cols-4 gap-2">
+                  <dl className={cx("grid gap-2", counted ? "grid-cols-3" : "grid-cols-4")}>
                     {[
                       ["สิทธิ์", bal.quota],
-                      ["ใช้แล้ว", bal.used],
+                      [counted ? "ใช้แล้ว (รวมใบนี้)" : "ใช้แล้ว", bal.used],
                       ["คงเหลือ", remaining],
-                      [counted ? "หลังใบนี้" : "ถ้าอนุมัติ", after],
+                      // อนุมัติแล้ว = ยอดคงเหลือหักใบนี้ไปแล้ว ไม่ต้องมีคอลัมน์ซ้ำ
+                      ...(counted ? [] : [["ถ้าอนุมัติ", after]]),
                     ].map(([k, v]) => (
                       <div key={k} className="min-w-0">
                         <dt className={mutedCls}>{k}</dt>

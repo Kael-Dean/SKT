@@ -1,8 +1,8 @@
 // src/pages/work/LeaveRequest.jsx
-import { cx, baseField, readonlyFieldCls } from "../../lib/styles"
+import { cx, baseField, readonlyFieldCls, neutralBtnCls, submitBtnCls } from "../../lib/styles"
 // ยื่นใบลา + ประวัติใบลา — PUT /personnel/me/leaves · ใบลาวาดฝั่งหน้าเว็บ (LeaveFormDialog)
 import { useEffect, useState, useCallback, useId, Children, cloneElement, isValidElement } from "react"
-import { Printer } from "lucide-react"
+import { Paperclip, Printer } from "lucide-react"
 import { apiAuth } from "../../lib/api"
 import LeaveFormDialog from "../../components/hr/LeaveFormDialog"
 import { countLeaveDays, countsCalendarDays, fmtDays, fmtLeaveDuration, fmtLeaveRowDuration, currentFiscalYearBE, leaveTypeLabel } from "../../lib/leaveDays"
@@ -11,7 +11,11 @@ import { getUser } from "../../lib/auth"
 import useFormDefaults from "../../hooks/useFormDefaults"
 import { STATUS_LABEL as APPROVAL_STATUS_LABEL } from "../../lib/approval"
 import { StageBadge, JustificationBadge } from "../../components/ApprovalBadges"
-import { Skeleton, ErrorState, EmptyState, toast } from "../../components/ui"
+import { Skeleton, ErrorState, EmptyState, Sheet, toast } from "../../components/ui"
+import FileUploader from "../../components/FileUploader"
+import AttachmentList from "../../components/AttachmentList"
+import useFileUploads from "../../hooks/useFileUploads"
+import { FILE_MAX_COUNT } from "../../lib/files"
 import PageTitle from "../../components/PageTitle"
 import ThaiDateField from "../../components/ThaiDateField"
 import { CancelLeaveButton, CancelLeaveDialog, CancelledNote } from "../../components/LeaveCancel"
@@ -72,6 +76,10 @@ const DAY_PARTS = {
   afternoon: { label: "ครึ่งบ่าย",  hint: "13:00–16:30", from: "13:00", to: "16:30" },
 }
 const DAY_PART_KEYS = ["full", "morning", "afternoon"]
+
+// แนบไฟล์เพิ่มได้เฉพาะใบลาที่รออนุมัติหรืออนุมัติแล้ว (backend leave_files.ATTACHABLE) และยังไม่ครบ 5 ไฟล์
+const ATTACHABLE = new Set(["pending_branch_head", "pending_assistant_manager", "pending_manager", "approved"])
+const canAttachMore = (r) => ATTACHABLE.has(r.status) && (r.attachments?.length || 0) < FILE_MAX_COUNT
 
 function fmtTime(t) {
   if (!t) return null
@@ -194,6 +202,16 @@ export default function LeaveRequest() {
   const [formTarget, setFormTarget] = useState(null) // ใบลาที่เปิดพรีวิว/พิมพ์
   const [createdId, setCreatedId] = useState(null)
 
+  // ไฟล์แนบตอนยื่น (ใบรับรองแพทย์ ฯลฯ) → attachment_ids
+  const uploads = useFileUploads()
+  // แนบไฟล์เพิ่มภายหลัง — POST /personnel/me/leaves/{id}/attachments (uploader แยกจากฟอร์ม)
+  const [attachTarget, setAttachTarget] = useState(null)
+  const [attaching, setAttaching] = useState(false)
+  const [attachError, setAttachError] = useState("")
+  const laterUploads = useFileUploads({
+    maxFiles: Math.max(1, FILE_MAX_COUNT - (attachTarget?.attachments?.length || 0)),
+  })
+
   useEffect(() => {
     apiAuth(`/hr/holidays?fiscal_year=${currentFiscalYearBE()}`)
       .then((d) => setHolidays(Array.isArray(d) ? d : []))
@@ -220,6 +238,46 @@ export default function LeaveRequest() {
       description: out?.description ?? (r.status === "approved" ? "คืนวันลาเข้าสิทธิ์แล้ว" : "ใบลายังเก็บไว้ในประวัติ"),
     })
     fetchHistory()
+  }
+
+  const openAttach = (r) => {
+    laterUploads.discard()
+    setAttachTarget(r)
+    setAttachError("")
+  }
+  const closeAttach = () => {
+    if (attaching) return
+    laterUploads.discard()
+    setAttachTarget(null)
+  }
+  const handleAttach = async () => {
+    if (!attachTarget || !laterUploads.ids.length || laterUploads.busy) return
+    setAttaching(true)
+    setAttachError("")
+    const id = attachTarget.id
+    try {
+      const res = await apiAuth(`/personnel/me/leaves/${id}/attachments`, {
+        method: "POST",
+        body: { attachment_ids: laterUploads.ids },
+      })
+      laterUploads.reset()
+      setAttachTarget(null)
+      if (Array.isArray(res?.attachments)) {
+        setHistory((list) => list.map((x) => (x.id === id ? { ...x, attachments: res.attachments } : x)))
+      } else fetchHistory()
+      toast.success("แนบไฟล์แล้ว")
+    } catch (err) {
+      if (err.status === 404 || err.status === 409) {
+        laterUploads.discard()
+        setAttachTarget(null)
+        toast.error("แนบไฟล์ไม่ได้", { description: err.message })
+        fetchHistory()
+      } else {
+        setAttachError(err.message || "แนบไฟล์ไม่สำเร็จ")
+      }
+    } finally {
+      setAttaching(false)
+    }
   }
 
   // ── derived values ──────────────────────────────────────────────────────
@@ -273,6 +331,7 @@ export default function LeaveRequest() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (uploads.busy) return
     if (!validate()) return
     setSubmitting(true)
     setSubmitError("")
@@ -289,8 +348,10 @@ export default function LeaveRequest() {
           address_during_leave: form.addressDuringLeave || null,
           contact_during_leave: form.contactDuringLeave || null,
           is_half_day: halfDayActive,
+          attachment_ids:       uploads.ids,
         },
       })
+      uploads.reset()
       setCreatedId(created?.id ?? null)
       setSubmitted(true)
     } catch (err) {
@@ -645,7 +706,18 @@ export default function LeaveRequest() {
               </Field>
             </div>
 
-            {/* ─ Section 6: Signature ─ */}
+            {/* ─ Section 6: Attachments ─ */}
+            <div className={cardCls}>
+              <SectionTitle>เอกสารประกอบ</SectionTitle>
+              <FileUploader
+                uploads={uploads}
+                disabled={submitting}
+                label="ไฟล์แนบ"
+                hint="เช่น ใบรับรองแพทย์ หรือหนังสือเชิญอบรม · แนบเพิ่มภายหลังได้จากแท็บประวัติใบลา"
+              />
+            </div>
+
+            {/* ─ Section 7: Signature ─ */}
             <div className={cardCls}>
               <SectionTitle>ลงชื่อผู้ขออนุญาตลา</SectionTitle>
               <Field label="ลงชื่อ (ชื่อ-นามสกุล)">
@@ -664,7 +736,7 @@ export default function LeaveRequest() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploads.busy}
               className="w-full h-12 rounded-xl bg-indigo-600 text-white font-semibold text-base hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
             >
               {submitting ? (
@@ -672,6 +744,8 @@ export default function LeaveRequest() {
                   <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
                   กำลังส่ง...
                 </>
+              ) : uploads.busy ? (
+                "รออัปโหลดไฟล์..."
               ) : (
                 "ยื่นใบลา"
               )}
@@ -724,7 +798,18 @@ export default function LeaveRequest() {
                       )}
                       <JustificationBadge req={r} />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canAttachMore(r) && (
+                        <button
+                          type="button"
+                          onClick={() => openAttach(r)}
+                          aria-label={`แนบไฟล์เพิ่มให้${r.leave_type_name || "ใบลา"} วันที่ ${fmtDateShort(r.from_date)}`}
+                          className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-line-field text-gray-700 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-700/50 transition cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Paperclip aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2} />
+                          แนบไฟล์เพิ่ม
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setFormTarget({ self: true, leaveId: r.id, leave: r })}
@@ -754,6 +839,13 @@ export default function LeaveRequest() {
                     )}
                   </p>
                   <CancelledNote leave={r} />
+                  {r.attachments?.length > 0 && (
+                    <div className="flex min-w-0 items-start gap-1.5 pt-0.5">
+                      <Paperclip aria-hidden="true" className="mt-1 w-3.5 h-3.5 shrink-0 text-gray-500 dark:text-gray-400" strokeWidth={2} />
+                      <span className="sr-only">ไฟล์แนบ {r.attachments.length} ไฟล์</span>
+                      <AttachmentList attachments={r.attachments} variant="compact" className="min-w-0" />
+                    </div>
+                  )}
                   {r.comment && (
                     <p className="break-words text-xs text-gray-600 dark:text-gray-300">เหตุผล: {r.comment}</p>
                   )}
@@ -788,6 +880,50 @@ export default function LeaveRequest() {
           </div>
         )}
       </div>
+      {/* แนบไฟล์เพิ่มภายหลัง (รออนุมัติ / อนุมัติแล้ว) เช่น ใบรับรองแพทย์ที่ได้หลังกลับมาทำงาน */}
+      <Sheet
+        open={!!attachTarget}
+        onClose={closeAttach}
+        busy={attaching}
+        size="sm"
+        title="แนบไฟล์เพิ่ม"
+        subtitle={attachTarget ? `${attachTarget.leave_type_name || "ใบลา"} · ${fmtDateShort(attachTarget.from_date)}${attachTarget.to_date !== attachTarget.from_date ? ` – ${fmtDateShort(attachTarget.to_date)}` : ""}` : undefined}
+        footer={
+          <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-2">
+            <button type="button" onClick={closeAttach} disabled={attaching} className={neutralBtnCls}>ยกเลิก</button>
+            <button
+              type="button"
+              onClick={handleAttach}
+              disabled={attaching || laterUploads.busy || !laterUploads.ids.length}
+              className={submitBtnCls}
+            >
+              {attaching ? "กำลังแนบ..." : "แนบไฟล์"}
+            </button>
+          </div>
+        }
+      >
+        {attachTarget && (
+          <div className="space-y-4">
+            {attachTarget.attachments?.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-gray-600 dark:text-gray-400">ไฟล์ที่แนบแล้ว</p>
+                <AttachmentList attachments={attachTarget.attachments} variant="compact" />
+              </div>
+            )}
+            <FileUploader
+              uploads={laterUploads}
+              disabled={attaching}
+              optional={false}
+              label="ไฟล์ใหม่"
+              hint={`แนบได้อีก ${FILE_MAX_COUNT - (attachTarget.attachments?.length || 0)} ไฟล์ เช่น ใบรับรองแพทย์`}
+            />
+            {attachError && (
+              <p role="alert" className="rounded-lg bg-red-50 dark:bg-red-900/20 px-3 py-2 text-sm text-red-700 dark:text-red-300">{attachError}</p>
+            )}
+          </div>
+        )}
+      </Sheet>
+
       <CancelLeaveDialog
         leave={cancellingId == null ? null : history.find((h) => h.id === cancellingId) ?? null}
         onSubmit={(reason) => cancelOwnLeave(cancellingId, reason)}

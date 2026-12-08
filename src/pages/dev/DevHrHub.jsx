@@ -41,6 +41,7 @@ const DASHBOARD_TABS = [
   ["payroll", "จ่ายเงินเดือน", "HRPayrollTab"],
   ["loans", "สินเชื่อ", "HRLoansTab"],
   ["gratuity", "บำเหน็จเจ้าหน้าที่", "HRGratuityTab"],
+  ["savings", "เงินสะสมเจ้าหน้าที่", "HRSavingsTab"],
   ["kpi", "KPI", "HRKpiTab"],
   ["positions", "ตำแหน่งงาน", "HRPositionsTab"],
   ["leave-types", "ประเภทการลา", "HRLeaveTypesTab"],

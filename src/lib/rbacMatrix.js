@@ -173,8 +173,13 @@ export const PERMISSION_MATRIX = Object.freeze({
   // (finance_checked / manager_forwarded; ได้ pending ด้วยเมื่อไม่มีหัวหน้าแผนกการเงิน), ผช.ผจก. 102/103 (เมื่อผู้จัดการเป็นผู้กู้)
   // หัวหน้าสาขา/แผนกอื่นได้ [] แล้ว (ไม่มีขั้นผู้บังคับบัญชา) — คัดลอกไฟล์จาก backend ทับได้เลย
   "loan.queue": { no: null, roles: [101, 102, 103, 112] },
-  // POST /hr/loans/{id}/finance-check · finance-check-reject — ชื่อ code ยังไม่ยืนยันจาก backend (ปุ่มจริงตามคิว)
-  "loan.finance_check": { no: null, roles: [101, 112] },
+  // POST /hr/loans/{id}/finance-check · finance-check-reject — code ตาม backend rbac_matrix.py (ปุ่มจริงตามคิว)
+  "loan.check.finance": { no: null, roles: [112] },
+  // 3K เอกสารกู้ (กระดาษ) — หัวหน้าฝ่ายตรวจสอบ (loan_paper_router.py)
+  "loan.record.paper": { no: null, roles: [105] },
+  // เงินสะสมเจ้าหน้าที่ (savings_router.py) — ตาม backend rbac_matrix.py (EXTRA_CODES)
+  "savings.view": { no: null, roles: [101, 102, 103, 104, 105, 106, 112, 117, 130] },
+  "savings.record": { no: null, roles: [112, 117, 130] },
   // งวด 3 (3P สวัสดิการ) + งวด 4 (3Q วินัย) — เพิ่มตาม api-handoff ระหว่างรอ rbac_matrix.py ฉบับใหม่ (ยังไม่มีเลขฟังก์ชัน)
   // คัดลอกไฟล์จาก backend ทับได้เลย
   "welfare.view": { no: null, roles: [101, 102, 103, 106, 117, 130] },

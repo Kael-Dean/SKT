@@ -6,15 +6,17 @@
 //     days 0–31 ทีละครึ่งวัน (อื่น ๆ 422) · 422 ถ้าไม่ใช่ลูกจ้างรายวันที่ยังทำงาน · 409 ถ้างวดไม่ใช่ร่าง
 //   ปี ค.ศ. · ค่าจ้าง = ค่าจ้างรายวัน (settings.daily_wage) × จำนวนวัน
 //   เปลี่ยนจำนวนวันหลังสร้างเงินเดือนแล้ว → ต้องกด "คำนวณใหม่" ในงวดร่าง
+//   exit_date (v1.16.3) = ลูกจ้างที่ลาออกระหว่าง/หลังเดือน → ชิป "ลาออก <วันที่>" + กรอกเกินวันที่ออกไม่ได้
 //   backend ที่ยังไม่ migrate (section21C2_payroll_daily) ตอบ 404 → แจ้งว่ายังไม่เปิดใช้
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Info } from "lucide-react"
 import { apiAuth } from "../../lib/api"
-import { fmtPayMonth, fmtWorkDays, money, validWorkDays } from "../../lib/payroll"
+import { exitDaysError, exitInfo, fmtPayMonth, fmtWorkDays, money, validWorkDays } from "../../lib/payroll"
 import { cx, baseField, neutralBtnCls } from "../../lib/styles"
 import { EmptyState, ErrorState, SaveButton, Sheet, SkeletonTableRows, revealFirstInvalid, toast, useSaveStatus } from "../ui"
 import StatusMsg from "./StatusMsg"
+import { ExitChip } from "./InlineDaysCell"
 import { NameHeaderCell, NameNoMatch } from "./nameFilter"
 import { useNameFilter } from "./useNameFilter"
 
@@ -90,12 +92,19 @@ export default function DaysWorkedSheet({ open, ym, canEdit, isDraft, dailyWage 
     if (errors[id]) setErrors((e) => ({ ...e, [id]: undefined }))
   }
 
+  const exitOf = (r) => exitInfo(r.exit_date, ym.year, ym.month)
+
   const fillEmpty = () => {
     const v = fillValue.trim()
     if (!validWorkDays(v) || v === "") { setMsg({ tone: "warning", text: "จำนวนวันต้องอยู่ระหว่าง 0–31 และลงท้ายด้วย .0 หรือ .5" }); return }
     setForm((p) => {
       const next = { ...p }
-      for (const r of rows) if ((next[r.employee_id] ?? "").trim() === "") next[r.employee_id] = fmtWorkDays(v)
+      // คนที่ลาออกกลางเดือน: เติมไม่เกินวันที่ออก
+      for (const r of rows) {
+        if ((next[r.employee_id] ?? "").trim() !== "") continue
+        const max = exitOf(r)?.max
+        next[r.employee_id] = fmtWorkDays(max != null ? Math.min(Number(v), max) : v)
+      }
       return next
     })
     setMsg(null)
@@ -117,6 +126,7 @@ export default function DaysWorkedSheet({ open, ym, canEdit, isDraft, dailyWage 
       const v = (form[r.employee_id] ?? "").trim()
       if (v === "") errs[r.employee_id] = "ล้างค่าไม่ได้ — ใส่ 0 ถ้าไม่ได้ทำงาน"
       else if (!validWorkDays(v)) errs[r.employee_id] = "0–31 วัน ทีละครึ่งวัน"
+      else if (exitDaysError(v, exitOf(r))) errs[r.employee_id] = exitDaysError(v, exitOf(r))
       else entries.push({ employee_id: r.employee_id, days: Number(v) })
     }
     setErrors(errs)
@@ -246,6 +256,7 @@ export default function DaysWorkedSheet({ open, ym, canEdit, isDraft, dailyWage 
                 const v = form[r.employee_id] ?? ""
                 const err = errors[r.employee_id]
                 const isChanged = v.trim() !== savedOf(r)
+                const exit = exitOf(r)
                 const estimate = dailyWage != null && v.trim() !== "" && validWorkDays(v) ? Number(v) * dailyWage : null
                 return (
                   <tr key={r.employee_id} className={cx(isChanged && "bg-indigo-50/50 dark:bg-indigo-500/[.06]")}>
@@ -255,6 +266,7 @@ export default function DaysWorkedSheet({ open, ym, canEdit, isDraft, dailyWage 
                         {r.branch_name || `รหัส ${r.employee_id}`}
                         {r.days == null && !isChanged && <span className="text-amber-700 dark:text-amber-300"> · ยังไม่บันทึก</span>}
                       </span>
+                      {exit && <ExitChip exit={exit} className="mt-1" />}
                       {err && <span id={`${id}-err`} className="mt-1 block text-xs font-medium text-red-600 dark:text-red-400">{err}</span>}
                     </td>
                     <td className="px-3 py-2 text-right align-top">
@@ -265,7 +277,7 @@ export default function DaysWorkedSheet({ open, ym, canEdit, isDraft, dailyWage 
                           type="number"
                           inputMode="decimal"
                           min="0"
-                          max="31"
+                          max={exit?.max != null ? String(exit.max) : "31"}
                           step="0.5"
                           value={v}
                           onChange={(e) => setDays(r.employee_id, e.target.value)}

@@ -23,7 +23,9 @@ import { fmtDateTimeTh } from "../../../lib/approvalActions"
 import {
   cx, baseField, labelCls, helpTextCls, errorTextCls, primaryBtnCls, dangerBtnCls, neutralBtnCls,
 } from "../../../lib/styles"
-import { Badge, ConfirmDialog, ErrorState, Sheet, Skeleton, toast } from "../../../components/ui"
+import { Badge, ConfirmDialog, ErrorState, Sheet, Skeleton, Tabs, panelId, tabId, toast } from "../../../components/ui"
+import SelectDropdown from "../../../components/SelectDropdown"
+import { LoanPaperPanel } from "./HRLoanPaper"
 import ThaiDateField from "../../../components/ThaiDateField"
 import { can } from "../../../lib/permissions"
 import {
@@ -500,9 +502,7 @@ function PayoffPanel({ loan, onRecorded }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor={`${uid}-reason`} className={labelCls}>เหตุที่ปิดบัญชี</label>
-              <select id={`${uid}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} className={fieldCls}>
-                {PAYOFF_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
+              <SelectDropdown id={`${uid}-reason`} size="sm" value={reason} onChange={setReason} options={PAYOFF_REASONS} />
             </div>
             <div>
               <label htmlFor={`${uid}-note`} className={labelCls}>หมายเหตุ</label>
@@ -537,7 +537,13 @@ function PayoffPanel({ loan, onRecorded }) {
 }
 
 /** รายละเอียดสัญญา — loan = แถวจากรายการ (ข้อมูลตารางผ่อนโหลดเพิ่ม) */
-export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged }) {
+const DETAIL_TABS_ID = "loan-detail-view"
+
+export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged, initialView = "info", startChange = false }) {
+  // แท็บ "ข้อมูลเอกสาร (กระดาษ)" — GET /hr/loans/{id}/paper (loan.record.paper / loan.view / loan.check.finance)
+  const canPaper = can("hr.loans.paper.view")
+  const canAppPdf = can("hr.loans.paper.pdf")
+  const [view, setView] = useState(canPaper && initialView === "paper" ? "paper" : "info")
   // หนังสือกู้ PDF = hr.loans.detail · ตารางผ่อน (GET /schedule, schedule-pdf) ต้อง loan.view (hr.loans.schedule)
   // — code อื่นใน hr.loans.detail (loan.queue, report.hr.loan_schedule ฯลฯ) ได้ 403 จึงไม่ดึง/ไม่แสดงเลย
   const canDocs = can("hr.loans.detail")
@@ -579,7 +585,7 @@ export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged 
       title={`สัญญาเงินกู้ #${loan.id}`}
       subtitle={borrowerName(loan)}
       size="lg"
-      footer={actions.length > 0 ? (
+      footer={view === "info" && actions.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 md:flex md:justify-end md:gap-2">
           {[...actions].reverse().map((a) => (
             <button key={a.mode} type="button" onClick={() => onAction(loan, a.mode)} className={a.danger ? neutralBtnCls : primaryBtnCls}>
@@ -589,7 +595,16 @@ export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged 
         </div>
       ) : undefined}
     >
-      <div className="space-y-5">
+      {canPaper && (
+        <Tabs size="sm" className="mb-4" ariaLabel="มุมมองสัญญา" idBase={DETAIL_TABS_ID} value={view} onChange={setView}
+          items={[{ value: "info", label: "รายละเอียด" }, { value: "paper", label: "ข้อมูลเอกสาร (กระดาษ)" }]} />
+      )}
+      {view === "paper" ? (
+        <div role="tabpanel" id={panelId(DETAIL_TABS_ID, "paper")} aria-labelledby={tabId(DETAIL_TABS_ID, "paper")}>
+          <LoanPaperPanel loanId={loan.id} startChange={startChange} onChanged={onChanged} />
+        </div>
+      ) : (
+      <div className="space-y-5" {...(canPaper ? { role: "tabpanel", id: panelId(DETAIL_TABS_ID, "info"), "aria-labelledby": tabId(DETAIL_TABS_ID, "info") } : {})}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={loanStatusTone(loan)}>{loanStatusLabel(info)}</Badge>
           {info.purpose_code && <span className="text-sm text-gray-600 dark:text-gray-300">{LOAN_PURPOSE_LABEL[info.purpose_code] ?? info.purpose_code}</span>}
@@ -634,8 +649,11 @@ export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged 
 
         {loan.status === "pending" && fromQueue && <LoanEligibilityPanel userId={borrowerId(loan)} />}
 
-        {((canDocs && hasContract(loan)) || (canSchedule && !schedForbidden && rows.length > 0)) && (
+        {(canAppPdf || (canDocs && hasContract(loan)) || (canSchedule && !schedForbidden && rows.length > 0)) && (
           <div className="flex flex-wrap gap-2">
+            {canAppPdf && (
+              <LoanPdfButton path={`/hr/loans/${loan.id}/application-pdf`} label="คำขอกู้ PDF" fallbackName={`loan_application_${loan.id}.pdf`} />
+            )}
             {canDocs && hasContract(loan) && (
               <LoanPdfButton path={`/hr/loans/${loan.id}/contract-pdf`} label="หนังสือกู้ + ค้ำประกัน" fallbackName={`loan_contract_${loan.id}.pdf`} />
             )}
@@ -662,6 +680,7 @@ export function LoanDetailSheet({ loan, fromQueue, onClose, onAction, onChanged 
           <PayoffPanel loan={loan} onRecorded={() => { onChanged?.(); onClose() }} />
         )}
       </div>
+      )}
     </Sheet>
   )
 }

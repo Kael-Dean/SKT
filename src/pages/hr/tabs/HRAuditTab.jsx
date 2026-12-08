@@ -13,6 +13,18 @@ const ACTION_LABELS = {
   ONBOARDING_EXEMPT: "ยกเว้นการกรอกข้อมูลเริ่มต้น",
   ONBOARDING_UNEXEMPT: "ยกเลิกการยกเว้นข้อมูลเริ่มต้น",
   VERIFY_DEPENDANT: "ตรวจสอบข้อมูลครอบครัว",
+  // ออกนอกพื้นที่ (ชื่อตาม _HISTORY_ACTIONS ใน out_of_office_router)
+  OOO_SUBMIT: "ออกนอกพื้นที่: ยื่นคำขอ",
+  OOO_ATTACH: "ออกนอกพื้นที่: แนบไฟล์",
+  OOO_HEAD_APPROVE: "ออกนอกพื้นที่: หัวหน้าอนุมัติ",
+  OOO_HEAD_FORWARD: "ออกนอกพื้นที่: หัวหน้าอนุมัติ ส่งผู้จัดการ",
+  OOO_ASST_MGR_APPROVE: "ออกนอกพื้นที่: ผู้ช่วยผู้จัดการอนุมัติ",
+  OOO_MANAGER_CONFIRM: "ออกนอกพื้นที่: ผู้จัดการอนุมัติ",
+  OOO_APPROVE: "ออกนอกพื้นที่: อนุมัติ",
+  OOO_REJECT: "ออกนอกพื้นที่: ไม่อนุมัติ",
+  OOO_CHECK: "ออกนอกพื้นที่: ตรวจสอบความเหมาะสม",
+  OOO_CANCEL: "ออกนอกพื้นที่: ผู้ยื่นยกเลิก",
+  OOO_SETTINGS_UPDATE: "ออกนอกพื้นที่: แก้การตั้งค่า",
 }
 
 const actionLabel = (a) => (a ? ACTION_LABELS[a] ?? a : "—")

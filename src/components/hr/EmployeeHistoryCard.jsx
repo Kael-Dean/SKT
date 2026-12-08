@@ -6,15 +6,19 @@
 //   การลา        GET {base}/leave-history        (รายปีงบ ใหม่ → เก่า · กดขยายดู items)
 //   ขั้นเงินเดือน GET {base}/salary-steps          (รายปีงบ ใหม่ → เก่า)
 // base = "/personnel/me" (ตัวเอง) | `/hr/employees/${id}` (HR — แต่ละส่วนเช็คสิทธิ์แยกด้วย `allow`)
-// source: "register" = ทะเบียนกระดาษเดิมของ AMC → ป้ายเล็ก "จากทะเบียนเดิม"
+// source: "register" = ทะเบียนกระดาษเดิมของ AMC → ป้ายเล็ก "จากทะเบียนเดิม" (ส่วนการลา = "จากทะเบียนคุมการลา")
+// แถวการลาที่มาจากระบบ (source "system") มีลิงก์ไปดูใบลารายครั้งของปีงบนั้น (drill + ปุ่มย้อนกลับ)
 // รายการว่าง = empty state (พนักงานใหม่ / staging) ไม่ใช่ error
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { Link } from "react-router-dom"
 import { ArrowRight, ChevronDown } from "lucide-react"
 import { apiAuth } from "../../lib/api"
 import { apiDetail } from "../../lib/apiErrors"
 import { reasonLabel } from "./positionUtils"
 import { cx } from "../../lib/styles"
+import { can } from "../../lib/permissions"
+import { backState } from "../../lib/drill"
 import { Badge, ErrorState, Skeleton, Tabs, panelId, tabId } from "../ui"
 
 const CARD = "rounded-2xl bg-white dark:bg-surface ring-1 ring-gray-200/70 dark:ring-line shadow-sm p-4 md:p-5"
@@ -38,12 +42,21 @@ function fmtNum(v) {
 
 const fmtMoney = (v) => (v == null || v === "" ? "—" : `${fmtNum(v)} บาท`)
 
-function RegisterTag() {
+function RegisterTag({ children = "จากทะเบียนเดิม" }) {
   return (
     <span className="inline-flex shrink-0 items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-field dark:text-gray-400">
-      จากทะเบียนเดิม
+      {children}
     </span>
   )
+}
+
+/** ลิงก์ใบลารายครั้งของปีงบ — ตัวเอง → /my-leave-log · HR → แท็บ "การลารายคน" (null = ไม่มีที่ปลายทาง/ไม่มีสิทธิ์) */
+function leaveYearHref(base, fiscalYear) {
+  if (fiscalYear == null) return null
+  if (base === "/personnel/me") return can("self.leave.view") ? `/my-leave-log?fy=${fiscalYear}` : null
+  const m = /^\/hr\/employees\/([^/]+)$/.exec(base || "")
+  if (m && can("hr.leave.quota.view")) return `/hr/dashboard?tab=leave-log&emp=${encodeURIComponent(m[1])}&fy=${fiscalYear}`
+  return null
 }
 
 /** โหลดรายการ 1 endpoint — เฉพาะ request ล่าสุดเขียน state ได้ */
@@ -153,27 +166,39 @@ function RelocationSection({ base }) {
 }
 
 // ─── การลา (รายปีงบ · กดขยาย) ───────────────────────────────────────────────
-function LeaveYearRow({ y }) {
+function LeaveYearRow({ y, href }) {
   const [open, setOpen] = useState(false)
   const items = Array.isArray(y.items) ? y.items : []
   const panel = `leave-year-${y.fiscal_year}-${y.source}`
   return (
     <li>
+      <div className="flex min-w-0 items-center gap-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panel}
-        className="flex min-h-touch w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-1 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-white/[.04] md:min-h-0"
+        className="flex min-h-touch w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-1 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-white/[.04] md:min-h-0"
       >
         <span className="w-16 shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-100">{y.fiscal_year}</span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="tabular-nums text-gray-700 dark:text-gray-300">{fmtNum(y.total_days)} วัน</span>
           {y.position && <span className={cx("min-w-0 truncate text-xs", MUTED)}>{y.position}</span>}
-          {y.source === "register" && <RegisterTag />}
+          {y.source === "register" && <RegisterTag>จากทะเบียนคุมการลา</RegisterTag>}
         </span>
         <ChevronDown aria-hidden="true" className={cx("size-4 shrink-0 text-gray-400 transition-transform duration-200", open && "rotate-180")} strokeWidth={1.75} />
       </button>
+      {href && (
+        <Link
+          to={href}
+          state={backState()}
+          aria-label={`ดูใบลารายครั้งของปีงบ ${y.fiscal_year}`}
+          className="inline-flex min-h-touch shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300 md:min-h-0 md:py-1.5"
+        >
+          ดูใบลา ›
+        </Link>
+      )}
+      </div>
       {open && (
         <div id={panel} className="pb-3 pl-[4.75rem] pr-1">
           {items.length === 0 ? (
@@ -200,7 +225,13 @@ function LeaveSection({ base }) {
   return (
     <Frame list={list} emptyText="ยังไม่มีประวัติการลา">
       <ul className="divide-y divide-gray-100 dark:divide-line">
-        {rows.map((y) => <LeaveYearRow key={`${y.fiscal_year}-${y.source}`} y={y} />)}
+        {rows.map((y) => (
+          <LeaveYearRow
+            key={`${y.fiscal_year}-${y.source}`}
+            y={y}
+            href={y.source !== "register" ? leaveYearHref(base, y.fiscal_year) : null}
+          />
+        ))}
       </ul>
     </Frame>
   )

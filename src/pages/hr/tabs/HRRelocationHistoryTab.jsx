@@ -4,7 +4,8 @@
 import { useEffect, useState, useCallback } from "react"
 import { apiAuth, apiDownload } from "../../../lib/api"
 import { saveBlob } from "../../../lib/files"
-import { cardCls, cx, tabPanelCls } from "../../../lib/styles"
+import { cardCls, cx, neutralBtnCls, tabPanelCls } from "../../../lib/styles"
+import ReportPdfButton from "../../../components/ReportPdfButton"
 import AllTimeToggle from "../../../components/AllTimeToggle"
 import { firstOfMonthIso, todayIso } from "../../../lib/allTime"
 import { PageLoader, ErrorState, EmptyState, SkeletonTableRows, Tabs, tabId, panelId, useSubTab } from "../../../components/ui"
@@ -225,13 +226,14 @@ export default function HRRelocationHistoryTab() {
                     {["รหัสประจำตัว", "วันที่บรรจุ", "วันที่ย้าย", "ตำแหน่ง", "สาขา", "คำสั่ง", "เหตุผล"].map((h) => (
                       <th key={h} className="text-left text-xs font-semibold text-gray-500 dark:text-gray-400 px-3 py-3 whitespace-nowrap">{h}</th>
                     ))}
+                    <th scope="col" className="px-3 py-3"><span className="sr-only">พิมพ์ประวัติรายคน</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {histLoading ? (
-                    <SkeletonTableRows rows={8} cols={8} />
+                    <SkeletonTableRows rows={8} cols={9} />
                   ) : histNf.rows.length === 0 ? (
-                    <tr><td colSpan={8} className="p-0"><NameNoMatch nf={histNf} /></td></tr>
+                    <tr><td colSpan={9} className="p-0"><NameNoMatch nf={histNf} /></td></tr>
                   ) : histNf.rows.map((row, i) => (
                     <tr key={row.id} className={i % 2 === 1 ? "bg-gray-50 dark:bg-gray-700/30" : ""}>
                       <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.full_name}</td>
@@ -242,6 +244,17 @@ export default function HRRelocationHistoryTab() {
                       <td className="px-3 py-2 text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.branch_name}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{row.order_reference ?? "—"}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-gray-400 max-w-xs truncate">{row.reason ?? "—"}</td>
+                      {/* ประวัติการโยกย้ายของคนนี้ทั้งหมด (UAT DOC-10) — relocation-history-pdf?user_id= */}
+                      <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                        {row.user_id != null && (
+                          <ReportPdfButton
+                            label="ประวัติรายคน"
+                            getPath={() => `/hr/reports/relocation-history-pdf?user_id=${encodeURIComponent(row.user_id)}`}
+                            fallbackName={`relocation_history_${row.user_id}.pdf`}
+                            className={cx(neutralBtnCls, "!h-11 !px-3 md:pointer-fine:!h-8 md:!text-xs")}
+                          />
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

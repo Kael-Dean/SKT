@@ -12,6 +12,7 @@ import { requesterName } from "../../lib/approvalActions"
 import { currentFiscalYearBE, fmtDaysUnit, fmtLeaveRowDuration, parseDays } from "../../lib/leaveDays"
 import { fetchLeaveCalendar, fmtDayShortTH, parseISO } from "../../lib/leaveCalendar"
 import { cx } from "../../lib/styles"
+import { bangkokDay } from "../../lib/serverTime"
 
 const asList = (d) => (Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [])
 const isPending = (r) => String(r.status || "").startsWith("pending")
@@ -19,13 +20,13 @@ const rangeText = (r) =>
   r.from_date === r.to_date ? fmtDayShortTH(r.from_date) : `${fmtDayShortTH(r.from_date)} – ${fmtDayShortTH(r.to_date)}`
 const sumDays = (rows) => rows.reduce((s, r) => s + (parseDays(r.total_days) || 0), 0)
 
-/** จำนวนวันปฏิทินจากวันที่ยื่นถึงวันเริ่มลา (ติดลบ = ยื่นย้อนหลัง) */
+/** จำนวนวันปฏิทินจากวันที่ยื่นถึงวันเริ่มลา (ติดลบ = ยื่นย้อนหลัง)
+ *  created_at มาเป็น UTC ไม่มี offset → ตัดเป็น "วันในไทย" ด้วย bangkokDay (new Date ตรง ๆ คลาดหนึ่งวันช่วง 00:00–07:00) */
 function noticeDays(req) {
   if (!req.created_at || !req.from_date) return null
-  const created = new Date(req.created_at)
+  const day = parseISO(bangkokDay(req.created_at))
   const from = parseISO(req.from_date)
-  if (!from || Number.isNaN(created.getTime())) return null
-  const day = new Date(created.getFullYear(), created.getMonth(), created.getDate())
+  if (!from || !day) return null
   return Math.round((from - day) / 86400000)
 }
 

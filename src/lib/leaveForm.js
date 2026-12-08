@@ -253,6 +253,14 @@ async function buildLeaveForm(src) {
     docNo: leave.id,
     createdAt: leave.created_at,
     status: leave.status,
+    // ใบลาที่ยกเลิก — ใคร / เมื่อไร / เพราะอะไร (MyLeaveOut + /hr/leave-requests ส่ง cancelled_* มาให้แล้ว)
+    cancel: leave.status === "cancelled"
+      ? {
+          by: leave.cancelled_by_name || (leave.cancelled_by != null ? nameOf(leave.cancelled_by) : "") || "",
+          at: leave.cancelled_at ?? null,
+          reason: leave.cancel_reason ?? "",
+        }
+      : null,
     name: person?.signedName
       || fullName(info.th_first_name ?? leave.user_th_first_name ?? leave.user_first_name ?? person?.first_name,
         info.th_last_name ?? leave.user_th_last_name ?? leave.user_last_name ?? person?.last_name)

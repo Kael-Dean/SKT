@@ -169,6 +169,19 @@ const DOCUMENT_REPORTS = [
   { key: "hr-salary-history-pdf", title: "HR14 — ประวัติการปรับขั้นเงินเดือน (รายคน)", perm: "hr.reports.salaryHistoryPdf", keywords: ["ประวัติเงินเดือน", "เลื่อนขั้น", "pdf"] },
   { key: "hr-kpi-individual", title: "ผลการประเมิน KPI รายบุคคล", perm: "hr.reports.kpiIndividual", keywords: ["ผลประเมินรายคน", "pdf"] },
   { key: "hr-loan-schedule", title: "ตารางผ่อนชำระเงินกู้ (รายสัญญา)", perm: "hr.reports.loanSchedule", keywords: ["ตารางผ่อน", "กู้", "สินเชื่อ", "กองทุนสงเคราะห์"] },
+  { key: "hr-payroll-shortfall", title: "HR18 — รายชื่อผู้มีเงินเดือนสุทธิติดลบ (ส่งการเงิน)", perm: "hr.payroll.list", keywords: ["ส่วนขาด", "ติดลบ", "shortfall", "เงินเดือน"] },
+  { key: "hr-loan-fund-ledger", title: "HR21 — ทะเบียนคุมเงินกองทุนสงเคราะห์", perm: "hr.loans.fundLedger", keywords: ["กองทุนสงเคราะห์", "กู้", "ทะเบียนคุม"] },
+  { key: "hr-club-members", title: "HR31 — ทะเบียนสมาชิกชมรมเจ้าหน้าที่", perm: "club.view", keywords: ["ชมรม", "สมาชิกชมรม"] },
+  { key: "hr-club-ledger", title: "HR32 — บัญชีเงินกู้ชมรมรายตัว", perm: "club.view", keywords: ["ชมรม", "กู้ชมรม", "บัญชีรายตัว"] },
+  { key: "hr-club-collection", title: "HR33 — การหักเงินกู้ชมรมประจำเดือน (ส่งเหรัญญิก)", perm: "club.view", keywords: ["ชมรม", "หักเงินกู้", "เหรัญญิก"] },
+  { key: "hr-club-fund-statement", title: "HR34 — ฐานะการเงินกองทุนชมรม", perm: "club.view", keywords: ["ชมรม", "งบการเงิน", "กองทุนชมรม"] },
+  ...[
+    [1, "ลูกจ้างชั่วคราว (ใบเปล่า)"],
+    [2, "ลูกจ้างชั่วคราวสัญญาจ้างรายปี (ใบเปล่า)"],
+    [3, "เลื่อนระดับเจ้าหน้าที่สหกรณ์"],
+    [4, "บรรจุแต่งตั้งเป็นเจ้าหน้าที่สหกรณ์"],
+    [5, "แต่งตั้งเป็นหัวหน้าสาขา / ผู้ช่วยหัวหน้าสาขา/ฝ่าย / หัวหน้าแผนก"],
+  ].map(([n, label]) => ({ key: `hr-application-form-${n}`, title: `ใบสมัคร ${n} — ${label}`, perm: "hr.reports.profilePdf", keywords: ["ใบสมัคร", "แบบฟอร์ม", "สมัครงาน"] })),
 ]
 
 const reportGroup = (key) => {

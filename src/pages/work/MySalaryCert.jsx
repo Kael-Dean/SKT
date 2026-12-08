@@ -20,6 +20,7 @@ import {
 } from "../../lib/styles"
 import { Badge, EmptyState, ErrorState, Skeleton, toast } from "../../components/ui"
 import PageTitle from "../../components/PageTitle"
+import ReportPdfButton from "../../components/ReportPdfButton"
 import useFormDefaults from "../../hooks/useFormDefaults"
 import { getUser } from "../../lib/auth"
 import { useDrill } from "../../lib/drill"
@@ -188,6 +189,15 @@ function HistoryItem({ r, onDownload, highlight }) {
       {denied && (
         <p className="text-xs text-gray-500 dark:text-gray-400">แก้ตามเหตุผลแล้วยื่นคำขอใหม่ได้</p>
       )}
+      {/* แบบคำขอ (กระดาษ AMC) พิมพ์ได้ทุกสถานะ — GET /personnel/me/salary-cert-requests/{id}/request-form-pdf */}
+      <div className="flex justify-end">
+        <ReportPdfButton
+          label="พิมพ์แบบคำขอ"
+          getPath={() => `/personnel/me/salary-cert-requests/${encodeURIComponent(r.id)}/request-form-pdf`}
+          fallbackName={`salary_cert_request_${r.id}.pdf`}
+          className={cx(neutralBtnCls, "md:pointer-fine:!h-9 !px-3 md:!text-sm")}
+        />
+      </div>
     </li>
   )
 }

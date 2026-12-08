@@ -124,12 +124,21 @@ function ContractNoStat({ loading, error, ids }) {
   return <Stat label={label}>{ids.map((id) => `#${id}`).join(", ")}</Stat>
 }
 
+// ระเบียบ 15 ข้อ 10(1) — ต้องปฏิบัติงานมาแล้วอย่างน้อย 13 เดือน (backend hr_constants.LOAN_MIN_SERVICE_MONTHS;
+// POST /personnel/me/loans ตอบ 422 "ต้องปฏิบัติงานมาแล้วอย่างน้อย 13 เดือน (ปัจจุบัน N เดือน)")
+const LOAN_MIN_SERVICE_MONTHS = 13
+const TENURE_MSG = `อายุงานไม่ถึง ${LOAN_MIN_SERVICE_MONTHS} เดือน`
+const isTenureError = (detail) => /ต้องปฏิบัติงานมาแล้วอย่างน้อย/.test(detail || "")
+const isTenureWarning = (w) => isTenureError(typeof w === "string" ? w : w?.message ?? w?.text ?? "")
+
 function EligibilityCard({ data, loading, error, onRetry, outstanding }) {
   if (loading) return <Skeleton className="h-36" rounded="rounded-2xl" />
   if (error) return <ErrorState message={`ตรวจสิทธิ์กู้ไม่สำเร็จ: ${error}`} onRetry={onRetry} />
   if (!data) return null
   const max = Number(data.max_amount)
   const blocked = Number.isFinite(max) && max <= 0
+  const months = data.service_months != null ? Number(data.service_months) : null
+  const tooNew = months != null && Number.isFinite(months) && months < LOAN_MIN_SERVICE_MONTHS
   return (
     <section aria-labelledby="loan-elig-h" className={cx(cardCls, "space-y-4 p-5")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -147,8 +156,14 @@ function EligibilityCard({ data, loading, error, onRetry, outstanding }) {
         <ContractNoStat {...outstanding} />
         <OutstandingStat {...outstanding} />
       </dl>
-      <Warnings items={warningList(data)} />
-      {blocked && !warningList(data).length && (
+      {tooNew && (
+        <p role="status" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">
+          <strong className="font-semibold">{TENURE_MSG} — ยังยื่นคำขอกู้ไม่ได้</strong>
+          <span className="block">ระเบียบกำหนดให้ปฏิบัติงานมาแล้วอย่างน้อย {LOAN_MIN_SERVICE_MONTHS} เดือน (ปัจจุบัน <span className="tabular-nums">{months}</span> เดือน) — ยื่นได้เมื่อครบ {LOAN_MIN_SERVICE_MONTHS} เดือน</span>
+        </p>
+      )}
+      <Warnings items={warningList(data).filter((w) => !(tooNew && isTenureWarning(w)))} />
+      {blocked && !tooNew && !warningList(data).length && (
         <p className="text-sm text-gray-600 dark:text-gray-300">ตอนนี้ยังไม่มีวงเงินให้กู้ ติดต่อฝ่ายบุคคลหากข้อมูลไม่ถูกต้อง</p>
       )}
     </section>
@@ -408,6 +423,11 @@ export default function LoanRequest() {
       setResult(res || {})
     } catch (err) {
       const detail = apiDetail(err)
+      if (isTenureError(detail)) {
+        setFormError(`${TENURE_MSG} — ยังยื่นคำขอกู้ไม่ได้: ${detail}`)
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
       setFormError(detail || (err.status === 409 ? "คุณมีคำขอกู้ที่ยังรอพิจารณาอยู่แล้ว" : "ยื่นคำขอไม่สำเร็จ ลองใหม่อีกครั้ง"))
       window.scrollTo({ top: 0, behavior: "smooth" })
     } finally {
@@ -507,9 +527,14 @@ export default function LoanRequest() {
                     placeholder="เลือกวัตถุประสงค์"
                     options={LOAN_PURPOSE_OPTIONS}
                     error={!!errors.purpose_code}
-                    ariaDescribedby={errors.purpose_code ? `${uid}-purpose_code-err` : undefined}
+                    ariaDescribedby={[errors.purpose_code && `${uid}-purpose_code-err`, form.purpose_code === "other" && `${uid}-purpose_code-hint`].filter(Boolean).join(" ") || undefined}
                   />
                   {errMsg("purpose_code")}
+                  {form.purpose_code === "other" && (
+                    <p id={`${uid}-purpose_code-hint`} className="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                      วัตถุประสงค์ “อื่น ๆ” ต้องได้รับอนุมัติจากคณะกรรมการดำเนินการ — ระบุเหตุผลการกู้ในช่องรายละเอียดให้ชัดเจน การพิจารณาอาจใช้เวลานานกว่าปกติ
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor={`${uid}-purpose`} className={labelCls}>รายละเอียดเพิ่มเติม</label>

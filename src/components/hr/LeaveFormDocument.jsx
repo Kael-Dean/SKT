@@ -12,6 +12,7 @@ import { ORG_LETTERHEAD, thaiLongDate } from "../../lib/salaryCert"
 import { FORM_LEAVE_KINDS } from "../../lib/leaveForm"
 import { fmtDays, fmtLeaveDuration } from "../../lib/leaveDays"
 import SignatureMark from "../SignatureMark"
+import { fmtServerDateTime } from "../../lib/serverTime"
 
 const INK = "#1d2420"
 const MUTED = "#5b6660"
@@ -163,9 +164,20 @@ export function LeaveFormSheet({ data, printedAt = new Date() }) {
     { text: `${a.label}${a.name ? ` — ${a.name}` : ""}${a.position ? ` (${a.position})` : ""}${a.at ? ` · ${shortDate(a.at)}` : ""}` },
     ...(a.comment ? [{ text: `“${a.comment}”`, muted: true }] : []),
   ])
-  const rightLines = data.review.note
-    ? [{ text: data.review.note }, ...(data.review.at ? [{ text: `บันทึกเมื่อ ${shortDate(data.review.at)}`, muted: true }] : [])]
+  // ใบลาที่ยกเลิก: บันทึกว่าใครยกเลิก เมื่อไร เพราะอะไร ไว้บรรทัดแรกของกล่องบันทึก (สูงคงที่ ไม่ดันหน้ากระดาษ)
+  const cancel = data.cancel
+  const cancelLines = cancel
+    ? [
+        { text: `ยกเลิกใบลา${cancel.at ? `เมื่อ ${fmtServerDateTime(cancel.at, undefined, "")} น.` : ""}${cancel.by ? ` โดย ${cancel.by}` : ""}` },
+        ...(cancel.reason ? [{ text: `เหตุผล: ${cancel.reason}`, muted: true }] : []),
+      ]
     : []
+  const rightLines = [
+    ...cancelLines,
+    ...(data.review.note
+      ? [{ text: data.review.note }, ...(data.review.at ? [{ text: `บันทึกเมื่อ ${shortDate(data.review.at)}`, muted: true }] : [])]
+      : []),
+  ]
 
   const th = { padding: "1.1mm 2.5mm", fontWeight: 600, fontSize: "11.5pt", borderBottom: `1.2px solid ${BRAND}`, textAlign: "right", whiteSpace: "nowrap" }
   const td = { padding: "0.8mm 2.5mm", textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: `0.6px solid #d8ddd9` }
@@ -215,7 +227,7 @@ export function LeaveFormSheet({ data, printedAt = new Date() }) {
             <p style={{ margin: 0 }}>ใบลาเลขที่</p>
             <p style={{ margin: 0, fontSize: "15pt", fontWeight: 700, color: INK, fontVariantNumeric: "tabular-nums" }}>{data.docNo}</p>
             {status && (
-              <p style={{ margin: "0.8mm 0 0", display: "inline-block", padding: "0 2.5mm", borderRadius: "1mm", background: TINT, color: BRAND, fontWeight: 600 }}>
+              <p style={{ margin: "0.8mm 0 0", display: "inline-block", padding: "0 2.5mm", borderRadius: "1mm", background: cancel ? "#f1f2f1" : TINT, color: cancel ? MUTED : BRAND, fontWeight: 600 }}>
                 {status}
               </p>
             )}

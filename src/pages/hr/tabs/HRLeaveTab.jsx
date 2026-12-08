@@ -13,7 +13,7 @@ import { PageLoader, ErrorState, EmptyState, Tabs, tabId, panelId, useSubTab } f
 import { cx, tabPanelCls } from "../../../lib/styles"
 import { stageOf } from "../../../lib/approval"
 import { fmtLeaveRowDuration } from "../../../lib/leaveDays"
-import { KIND, requestNotificationsRefresh, rejectionReason, requesterName } from "../../../lib/approvalActions"
+import { KIND, requestNotificationsRefresh, rejectionReason, requesterName, forwardedLabel } from "../../../lib/approvalActions"
 import { useCan } from "../../../lib/permissions"
 import { canHrCancel, cancelLeaveAsHr } from "../../../lib/leaveCancel"
 import { CancelLeaveButton, CancelLeaveDialog, CancelledNote } from "../../../components/LeaveCancel"
@@ -64,13 +64,16 @@ export default function HRLeaveTab() {
     setDecision({ req, mode })
   }
 
-  const onDecisionDone = (mode) => {
+  const onDecisionDone = (mode, outcome) => {
     const r = decision.req
     setDecision(null)
+    const fwd = outcome?.forwardedTo // อนุมัติแล้วถูกส่งต่อ (PR 72) → "ส่งผู้จัดการแล้ว"
     const what = { approve: "บันทึกการอนุมัติ", reject: "บันทึกการไม่อนุมัติ", justified: "บันทึกผลตรวจ อนุมัติ ของ", unjust: "บันทึกผลตรวจ ไม่อนุมัติ ของ" }[mode]
     setBanner({
       tone: "success",
-      text: `${what}ใบลาของ ${requesterName(r)} แล้ว`,
+      text: fwd
+        ? `${forwardedLabel(fwd)} — ใบลาของ ${requesterName(r)} รอขั้นถัดไปพิจารณา`
+        : `${what}ใบลาของ ${requesterName(r)} แล้ว`,
     })
     requestNotificationsRefresh()
     fetchRequests()

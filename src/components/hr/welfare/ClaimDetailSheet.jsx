@@ -14,6 +14,8 @@ import {
   claimStatusLabel, claimStatusTone, claimTypeLabel, educationLevelLabel, isCapped, money,
   payMonthLabel, payoutNote, workflowActions,
 } from "../../../lib/welfare"
+import { can } from "../../../lib/permissions"
+import ReportPdfButton from "../../ReportPdfButton"
 import { Badge, Sheet } from "../../ui"
 
 const btnCls = "h-12 md:pointer-fine:h-10 md:!px-5 md:!py-0 md:!text-sm"
@@ -84,6 +86,15 @@ export default function ClaimDetailSheet({ claim: initial, personName, patientNa
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={claimStatusTone(c)}>{claimStatusLabel(c)}</Badge>
           {c.cap_year && <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">นับวงเงินปี {c.cap_year}</span>}
+          {/* แบบฟอร์มขอเบิก (กระดาษ AMC) — GET /hr/welfare/claims/{id}/form-pdf · welfare.view | welfare.approve */}
+          {!readOnly && c.id != null && can("hr.welfare.view") && (
+            <ReportPdfButton
+              label="พิมพ์แบบขอเบิก"
+              getPath={() => `/hr/welfare/claims/${encodeURIComponent(c.id)}/form-pdf`}
+              fallbackName={`welfare_claim_${c.id}.pdf`}
+              className={cx(neutralBtnCls, "ml-auto !h-11 !px-3 md:!h-9 md:!text-sm")}
+            />
+          )}
         </div>
 
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-gray-50 p-3 text-center dark:bg-white/[.03]">

@@ -5,6 +5,7 @@
 //   b) GET /personnel/me/payroll[/{id}]   สลิปรายเดือน (เฉพาะงวดที่อนุมัติ/ปิดแล้ว) → MyPayslipsPanel
 //   c) GET /personnel/me/salary-history   ประวัติการเลื่อนขั้น (เป็น "ขั้น" ไม่ใช่บาท)
 //   d) GET /personnel/me/gratuity         บำเหน็จของฉัน → MyGratuitySection (403/404 = ไม่แสดง)
+//   f) GET /personnel/me/savings          เงินสะสม + รายการเดินบัญชีทั้งหมด → MySavingsBlock (โหลดไม่ได้ = ใช้ financial.savings)
 //   e) GET /personnel/me/deductions + /deduction-requests   ภาษี / เงินสะสม ต่อเดือน + คำขอเปลี่ยน → MyDeductionsCard (PR 116)
 // ยอดจริงของแต่ละเดือนมาจากสลิป (b) — การ์ดบน (a) เป็นค่าตั้งต้นในทะเบียน ไม่คำนวณยอดสุทธิจากการ์ดนี้
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,8 +14,9 @@ import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
 import { apiAuth } from "../../lib/api"
 import { useCan } from "../../lib/permissions"
-import { SavingsBlock, LoansBlock, ClubLoansBlock, WorkGuaranteeBlock } from "../../components/hr/FinanceSavingsLoans"
+import { SavingsBlock, LoansBlock, ClubLoansBlock, WorkGuaranteeBlock, PositionAllowanceBlock } from "../../components/hr/FinanceSavingsLoans"
 import { MyGratuitySection } from "../../components/hr/GratuityBlocks"
+import { MySavingsBlock } from "../../components/hr/SavingsStatement"
 import { fmtDate, fmtLevel, reasonLabel } from "../../components/hr/positionUtils"
 import { cardCls, cx, focusRingCls } from "../../lib/styles"
 import { EmptyState, ErrorState, SkeletonText } from "../../components/ui"
@@ -95,7 +97,8 @@ function OnFileCard() {
         ) : (
           <div className="grid gap-5 md:grid-cols-2 md:gap-8">
             <div className="space-y-5">
-              <SavingsBlock fin={data} />
+              <PositionAllowanceBlock fin={data} />
+              {can("self.savings.view") ? <MySavingsBlock fin={data} /> : <SavingsBlock fin={data} />}
               <WorkGuaranteeBlock fin={data} />
             </div>
             <div className="space-y-5">

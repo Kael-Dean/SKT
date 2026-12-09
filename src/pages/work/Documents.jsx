@@ -522,7 +522,7 @@ function loadVariantsOf(speciesId) {
 const TRADE_REPORTS = [
   { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", endpoint: "/reports/phase1/P20/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
   { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", endpoint: "/reports/phase1/P21/pdf", require: ["startDate", "endDate"], optional: ["specIds", "branchId", "klangId", "showClosedSpecs"], allBranchesOption: true },
-  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ", endpoint: "/reports/phase1/P22/pdf", require: ["startDate", "endDate"], optional: ["branchId", "klangId", "speciesLike"], allBranchesOption: true, purchaseTotal: true },
+  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ ชะลอฯ (ส่งเบิก ธ.ก.ส.)", endpoint: "/reports/phase1/P22/pdf", require: ["startDate", "endDate"], optional: ["branchId", "klangId", "speciesLike", "programIds", "roundNo"], allBranchesOption: true, purchaseTotal: true },
   { key: "phase1-p23", title: "P23 — รายงานซื้อขาย (รวม)", endpoint: "/reports/phase1/P23/pdf", require: ["startDate", "endDate"], optional: ["specIds", "showClosedSpecs"], scopeNote: "ทั้งองค์กร — ไม่แยกสาขา", specNote: "ไม่เลือก = ทุกสินค้าประเภทธุรกิจ 1" },
   { key: "phase1-p24", title: "P24 — รายงานการขาย (แยกตามวัน)", endpoint: "/reports/phase1/P24/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
   { key: "phase1-p25", title: "P25 — รายงานการซื้อ (แยกตามวัน)", endpoint: "/reports/phase1/P25/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
@@ -716,6 +716,9 @@ function Documents() {
   const [speciesOptions, setSpeciesOptions] = useState([])
   const [loadingSpecies, setLoadingSpecies] = useState(false)
   const [speciesLoadFailed, setSpeciesLoadFailed] = useState(false)
+  const [programOptions, setProgramOptions] = useState([])
+  const [loadingPrograms, setLoadingPrograms] = useState(false)
+  const [programsLoadFailed, setProgramsLoadFailed] = useState(false)
   const [klangLoadFailed, setKlangLoadFailed] = useState(false)
   const [klangReload, setKlangReload] = useState(0)
 
@@ -751,6 +754,9 @@ function Documents() {
     applyPosition: "", // ใบสมัคร — ตำแหน่งที่สมัคร
     klangIds: "",
     customReportCode: "", 
+    // P22: โครงการ (csv → program_id ซ้ำ key) · null = ยังไม่เลือก → ติ๊กโครงการชะลอฯ ให้เมื่อโหลดรายการเสร็จ
+    programIds: null,
+    roundNo: "", // ครั้งที่ส่งเบิก (round_no)
     // search fields
     speciesLike: "",
     addrLine4: "",
@@ -932,6 +938,31 @@ function Documents() {
 
   useEffect(() => { loadSpecies() }, [loadSpecies])
 
+  /** โครงการ (P22) จาก /order/program/search — label = program */
+  const loadPrograms = useCallback(async () => {
+    setLoadingPrograms(true)
+    setProgramsLoadFailed(false)
+    try {
+      setProgramOptions(mapIdLabel(await apiAuth(SPEC_API.programs), ["program", "name", "label"]))
+    } catch (err) {
+      console.error("loadPrograms error:", err)
+      setProgramOptions([])
+      setProgramsLoadFailed(true)
+    } finally {
+      setLoadingPrograms(false)
+    }
+  }, [])
+
+  useEffect(() => { loadPrograms() }, [loadPrograms])
+
+  // ค่าเริ่มต้น (และหลังกดล้างตัวกรอง) = ติ๊กโครงการที่ชื่อมี "ชะลอ" ไว้ให้
+  useEffect(() => {
+    if (filters.programIds !== null || loadingPrograms) return
+    if (!programOptions.length && !programsLoadFailed) return
+    const slowdown = programOptions.filter((o) => o.label.includes("ชะลอ")).map((o) => o.id).join(",")
+    setFilters((p) => (p.programIds === null ? { ...p, programIds: slowdown } : p))
+  }, [filters.programIds, programOptions, loadingPrograms, programsLoadFailed])
+
   /** ล็อกสาขา (รวมถึงลิงก์แชร์ที่ระบุ branch_id อื่น) → บังคับเป็นสาขาที่ใช้งานอยู่ */
   useEffect(() => {
     if (!branchLock.locked) return
@@ -1108,6 +1139,9 @@ function Documents() {
     const branchId = scopedBranchId(filters.branchId)
     if (wants("branchId") && branchId) p.set("branch_id", branchId)
     if (wants("klangId") && filters.klangId) p.set("klang_id", filters.klangId)
+    // P22: โครงการหลายรายการ = program_id ซ้ำ key · ไม่เลือก = ทุกโครงการ
+    if (wants("programIds")) for (const n of parseCsvInts(filters.programIds)) p.append("program_id", String(n))
+    if (wants("roundNo") && String(filters.roundNo || "").trim()) p.set("round_no", String(filters.roundNo).trim())
 
     if (wants("klangIds") && String(filters.klangIds || "").trim()) {
       for (const n of parseCsvInts(filters.klangIds)) {
@@ -1140,6 +1174,8 @@ function Documents() {
   const purchaseTotalQuery = (report) => {
     const p = buildParams(report)
     p.delete("species_like")
+    p.delete("program_id")
+    p.delete("round_no")
     return p.toString()
   }
   // เรียกระหว่าง render ได้ — ห้ามใช้ validate() ตรงนี้ เพราะมันเรียก setErrors
@@ -1227,6 +1263,8 @@ function Documents() {
       applyPosition: "",
       klangIds: "",
       customReportCode: "",
+      programIds: null,
+      roundNo: "",
       speciesLike: "",
       addrLine4: "",
       addrLine5: "",
@@ -1562,6 +1600,53 @@ function Documents() {
     </div>
   )
 
+  const FormPrograms = () => {
+    const picked = parseCsvInts(filters.programIds)
+    const chipCls = (on) => cx(
+      "min-h-touch rounded-full border px-3 py-1 text-sm transition duration-200 md:min-h-0",
+      on
+        ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-200 dark:border-emerald-700"
+        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-700/50 dark:text-slate-100 dark:border-slate-600"
+    )
+    return (
+      <div className="min-w-0 md:col-span-3">
+        <span id="report-programs-label" className={labelCls}>โครงการ (ไม่บังคับ)</span>
+        {programsLoadFailed ? (
+          <LoadRetry message="โหลดรายชื่อโครงการไม่สำเร็จ" onRetry={loadPrograms} />
+        ) : loadingPrograms ? (
+          <p className={helpTextCls}>กำลังโหลดรายชื่อโครงการ…</p>
+        ) : (
+          <>
+            <div role="group" aria-labelledby="report-programs-label" className="mt-1 flex flex-wrap gap-2">
+              {programOptions.map((o) => {
+                const on = picked.includes(Number(o.id))
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFilter("programIds", toggleCsvId(filters.programIds, o.id))}
+                    className={chipCls(on)}
+                  >
+                    {o.label}{on ? " ✓" : ""}
+                  </button>
+                )
+              })}
+              {picked.length > 0 && (
+                <button type="button" onClick={() => setFilter("programIds", "")} className={chipCls(false)} title="ล้างโครงการที่เลือก">
+                  ล้าง
+                </button>
+              )}
+            </div>
+            <p className={helpTextCls}>
+              ไม่เลือก = ทุกโครงการ · เลือกเฉพาะโครงการชะลอฯ = หัวรายงานเป็น "โครงการชะลอการขายข้าวจากเกษตรกร" พร้อมหมายเหตุโครงการ
+            </p>
+          </>
+        )}
+      </div>
+    )
+  }
+
   const renderReportForm = (report) => {
     if (!report) return null
 
@@ -1594,6 +1679,8 @@ function Documents() {
       const hasSpecs = opt.includes("specIds")
       const hasKlang = req.includes("klangId") || opt.includes("klangId")
       const hasSpeciesLike = opt.includes("speciesLike")
+      const hasPrograms = opt.includes("programIds")
+      const hasRoundNo = opt.includes("roundNo")
 
       return (
         <>
@@ -1643,6 +1730,21 @@ function Documents() {
               </div>
             )}
             {hasSpecs && <FormSpecMulti note={report.specNote} />}
+            {hasRoundNo && (
+              <div className="min-w-0">
+                <label htmlFor="report-round-no" className={labelCls}>ครั้งที่ส่งเบิก (ไม่บังคับ)</label>
+                <input
+                  id="report-round-no"
+                  className={baseField}
+                  inputMode="numeric"
+                  placeholder="เช่น 1"
+                  value={filters.roundNo}
+                  onChange={(e) => setFilter("roundNo", e.target.value)}
+                />
+                <p className={helpTextCls}>เว้นว่าง = พิมพ์ (ครั้งที่ ......) ไว้ให้เขียนเอง</p>
+              </div>
+            )}
+            {hasPrograms && <FormPrograms />}
             {(opt.includes("includeInactive") || opt.includes("showClosedSpecs")) && (
               <label className="flex min-h-touch cursor-pointer items-center gap-3 self-end text-sm text-slate-700 md:min-h-[46px] md:col-span-3 dark:text-slate-200">
                 <input
@@ -2020,7 +2122,12 @@ function Documents() {
 
             {renderReportForm(reportObj)}
 
-            {reportObj.purchaseTotal && (
+            {reportObj.purchaseTotal && parseCsvInts(filters.programIds).length > 0 && (
+              <p className={cx(helpTextCls, "mt-4")}>
+                ยอดรับซื้อรวมด่วนแยกตามโครงการไม่ได้ — ดูยอดรวมในรายงาน PDF / Excel
+              </p>
+            )}
+            {reportObj.purchaseTotal && parseCsvInts(filters.programIds).length === 0 && (
               <PurchaseTotalPanel
                 key={reportObj.key}
                 query={purchaseTotalQuery(reportObj)}

@@ -130,7 +130,7 @@ const DOCUMENT_REPORTS = [
 
   { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", perm: "trading.reports.view", keywords: ["ทะเบียนคุมข้าว", "คุมสต๊อกสาขา"] },
   { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", perm: "trading.reports.view", keywords: ["ราคาข้าว", "ซื้อข้าว", "ขายข้าว"] },
-  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ", perm: "trading.reports.view", keywords: ["ซื้อข้าว", "ยอดซื้อ"] },
+  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ ชะลอฯ (ส่งเบิก ธ.ก.ส.)", perm: "trading.reports.view", keywords: ["ซื้อข้าว", "ยอดซื้อ", "ชะลอ", "ส่งเบิก", "ธ.ก.ส."] },
   { key: "phase1-p23", title: "P23 — รายงานซื้อขาย (รวม)", perm: "trading.reports.view", keywords: ["ซื้อข้าว", "ขายข้าว", "ยอดรวม"] },
   { key: "phase1-p24", title: "P24 — รายงานการขาย (แยกตามวัน)", perm: "trading.reports.view", keywords: ["ขายข้าว", "ยอดขาย"] },
   { key: "phase1-p25", title: "P25 — รายงานการซื้อ (แยกตามวัน)", perm: "trading.reports.view", keywords: ["ซื้อข้าว", "ยอดซื้อ"] },

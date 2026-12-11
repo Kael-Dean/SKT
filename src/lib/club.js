@@ -66,9 +66,13 @@ export const STEP_LABEL = {
   fee: "รับค่าสมัคร",
   transfer: "โอนเงินกู้",
   settle: "ปิดบัญชี",
+  receive: "ผู้รับลงนาม",
+  pay: "จ่ายเงิน",
+  return: "รับคืนเงินสำรองจ่าย",
+  cancel: "ยกเลิกคำขอ",
 }
 
-export const DECISION_LABEL = { sign: "ลงนาม", approve: "อนุมัติ", reject: "ไม่อนุมัติ", certify: "รับรอง", check: "ตรวจแล้ว", transfer: "โอนแล้ว", settle: "ปิดบัญชี" }
+export const DECISION_LABEL = { sign: "ลงนาม", approve: "อนุมัติ", reject: "ไม่อนุมัติ", certify: "รับรอง", check: "ตรวจแล้ว", transfer: "โอนแล้ว", settle: "ปิดบัญชี", receive: "รับแล้ว", pay: "จ่ายแล้ว", return: "รับคืนแล้ว", cancel: "ยกเลิก" }
 
 export const REPORT_STATUS_OPTIONS = [
   { value: "current", label: "สมาชิกปัจจุบัน (รวมพ้นสมาชิก)" },
@@ -104,6 +108,70 @@ export const todayIso = () => {
 /** ปุ่มพิมพ์: path ของ PDF แต่ละแบบ */
 export const memberFormPdf = (id) => `/club/members/${id}/form-pdf`
 export const loanFormPdf = (id) => `/club/loans/${id}/form-pdf`
+export const welfareFormPdf = (id) => `/club/welfare/${id}/form-pdf`
+
+// ─── สวัสดิการชมรม + สมุดบัญชีกองทุน (P8, handoff 2026-12-11) ─────────────────────
+
+/** ชนิดสวัสดิการ — ป้ายจริงใช้ item_label จาก API; ตารางนี้ไว้ทำฟอร์ม/ตัวกรอง */
+export const WELFARE_ITEMS = {
+  2: { label: "อำลาอาลัย (ข้อ 7.2)", short: "อำลาอาลัย", beneficiary: true, caps: [{ key: "welfare_farewell_max", label: "สูงสุด" }] },
+  3: { label: "เยี่ยมไข้ผู้ป่วยใน (ข้อ 7.3)", short: "เยี่ยมไข้", beneficiary: true, caps: [{ key: "welfare_hospital_max", label: "สูงสุด" }] },
+  4: { label: "งานศพ (ข้อ 7.4)", short: "งานศพ", beneficiary: true, caps: [{ key: "welfare_funeral_host_max", label: "เจ้าภาพสูงสุด" }, { key: "welfare_wreath_max", label: "พวงหรีดสูงสุด" }] },
+  5: { label: "ภัยธรรมชาติ (ข้อ 7.5)", short: "ภัยธรรมชาติ", beneficiary: true, caps: [{ key: "welfare_disaster_max", label: "สูงสุด" }] },
+  6: { label: "สำรองจ่าย (ข้อ 7.6)", short: "สำรองจ่าย", beneficiary: false, caps: [] },
+  7: { label: "กิจกรรมสัมพันธ์ (ข้อ 7.7)", short: "กิจกรรมสัมพันธ์", beneficiary: false, caps: [] },
+}
+export const WELFARE_ITEM_OPTIONS = Object.entries(WELFARE_ITEMS).map(([value, v]) => ({ value, label: v.label }))
+
+export const WELFARE_STATUS = {
+  pending_committee: { label: "รอกรรมการ", tone: "pending" },
+  approved: { label: "อนุมัติ รอผู้รับลงนาม", tone: "info" },
+  received: { label: "ผู้รับลงนามแล้ว รอจ่าย", tone: "info" },
+  paid: { label: "จ่ายแล้ว", tone: "success" },
+  returned: { label: "คืนแล้ว", tone: "neutral" },
+  rejected: { label: "ไม่อนุมัติ", tone: "danger" },
+  cancelled: { label: "ยกเลิก", tone: "neutral" },
+}
+
+/** ช่องกรอกรายละเอียดต่อชนิด — key ตรงกับที่แบบฟอร์มพิมพ์อ่าน (ขาด = จุดไข่ปลาว่างในฟอร์ม) */
+export const WELFARE_DETAIL_FIELDS = {
+  2: [{ key: "going_to", label: "ไปที่ไหน (ย้าย/เกษียณ/ลาออก)", required: true }],
+  3: [
+    { key: "illness", label: "อาการเจ็บป่วย", required: true },
+    { key: "hospital", label: "โรงพยาบาล", required: true },
+    { key: "district", label: "อำเภอ" },
+    { key: "province", label: "จังหวัด" },
+    { key: "admitted_on", label: "วันที่เข้ารักษาตัว", date: true, required: true },
+  ],
+  4: [
+    { key: "deceased", label: "ชื่อผู้เสียชีวิต", required: true },
+    { key: "relation", label: "ความเกี่ยวข้องกับผู้รับ", options: ["บิดา", "มารดา", "คู่สมรส", "บุตร"], required: true },
+  ],
+  5: [{ key: "event", label: "เหตุการณ์ภัยธรรมชาติ", required: true, area: true }],
+  6: [{ key: "purpose", label: "วัตถุประสงค์การสำรองจ่าย", required: true, area: true }],
+  7: [{ key: "activity", label: "กิจกรรม", required: true, area: true }],
+}
+
+/** หมวดสมุดบัญชีที่พิมพ์เองได้ (ที่เหลือระบบลงให้ — ล็อกแถวไว้ที่ต้นทาง) */
+export const FUND_MANUAL_CATEGORIES = [
+  { value: "opening", label: "ยอดยกมา", dir: "in" },
+  { value: "advance_return", label: "รับคืนเงินสำรองจ่าย", dir: "in" },
+  { value: "bonus_share", label: "เงินจากโบนัสเจ้าหน้าที่", dir: "in" },
+  { value: "subsidy", label: "เงินอุดหนุน", dir: "in" },
+  { value: "bank_interest", label: "ดอกเบี้ยเงินฝาก", dir: "in" },
+  { value: "other_in", label: "รายรับอื่น", dir: "in" },
+  { value: "loan_principal", label: "รับชำระต้นเงินกู้", dir: "in" },
+  { value: "loan_interest", label: "รับดอกเบี้ยเงินกู้", dir: "in" },
+  { value: "bank_fee", label: "ค่าธรรมเนียมธนาคาร", dir: "out" },
+  { value: "other_out", label: "รายจ่ายอื่น", dir: "out" },
+]
+export const FUND_MANUAL_VALUES = new Set(FUND_MANUAL_CATEGORIES.map((c) => c.value))
+
+/** จำนวนเงินจากช่องพิมพ์ → string 2 ตำแหน่ง (หรือ null ถ้าไม่ใช่ตัวเลข > 0) */
+export function moneyBody(v) {
+  const n = Number(String(v ?? "").replace(/,/g, ""))
+  return Number.isFinite(n) && n > 0 ? n.toFixed(2) : null
+}
 export const ledgerPdf = (userId) => `/club/reports/ledger/${userId}/pdf`
 
 // ─── GET /club/me — ที่นั่ง + งานที่รอฉัน (ใช้ทั้งเมนูและหน้างานชมรม) ─────────────────

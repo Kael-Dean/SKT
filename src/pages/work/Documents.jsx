@@ -4,7 +4,7 @@ import { apiAuth, apiDownload } from "../../lib/api"   // helper แนบ token
 import { cx, cardCls, baseField, labelCls, helpTextCls, errorTextCls, secondaryBtnCls } from "../../lib/styles"
 import ExcelDownloadButton from "../../components/ExcelDownloadButton"
 import AllTimeToggle from "../../components/AllTimeToggle"
-import { ALL_TIME_START, allTimeEnd, firstOfMonthIso, todayIso } from "../../lib/allTime"
+import { ALL_TIME_START, allTimeEnd, cropYearStartIso, firstOfMonthIso, todayIso } from "../../lib/allTime"
 import { can } from "../../lib/permissions"
 import { checkDocumentReports } from "../../lib/functionCatalogue"
 import ComboBox from "../../components/ComboBox"
@@ -522,7 +522,7 @@ function loadVariantsOf(speciesId) {
 const TRADE_REPORTS = [
   { key: "phase1-p20", title: "P20 — ทะเบียนคุมสาขา (Branch RX)", endpoint: "/reports/phase1/P20/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
   { key: "phase1-p21", title: "P21 — รายงานซื้อ-ขายแยกตามราคา", endpoint: "/reports/phase1/P21/pdf", require: ["startDate", "endDate"], optional: ["specIds", "branchId", "klangId", "showClosedSpecs"], allBranchesOption: true },
-  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ ชะลอฯ (ส่งเบิก ธ.ก.ส.)", endpoint: "/reports/phase1/P22/pdf", require: ["startDate", "endDate"], optional: ["branchId", "klangId", "speciesLike", "programIds", "roundNo"], allBranchesOption: true, purchaseTotal: true },
+  { key: "phase1-p22", title: "P22 — ทะเบียนรับซื้อ ชะลอฯ (ส่งเบิก ธ.ก.ส.)", endpoint: "/reports/phase1/P22/pdf", require: ["startDate", "endDate"], optional: ["branchId", "klangId", "speciesLike", "programIds", "roundNo"], allBranchesOption: true, purchaseTotal: true, cropYearDates: true },
   { key: "phase1-p23", title: "P23 — รายงานซื้อขาย (รวม)", endpoint: "/reports/phase1/P23/pdf", require: ["startDate", "endDate"], optional: ["specIds", "showClosedSpecs"], scopeNote: "ทั้งองค์กร — ไม่แยกสาขา", specNote: "ไม่เลือก = ทุกสินค้าประเภทธุรกิจ 1" },
   { key: "phase1-p24", title: "P24 — รายงานการขาย (แยกตามวัน)", endpoint: "/reports/phase1/P24/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
   { key: "phase1-p25", title: "P25 — รายงานการซื้อ (แยกตามวัน)", endpoint: "/reports/phase1/P25/pdf", require: ["startDate", "endDate", "branchId"], optional: ["specIds", "showClosedSpecs"] },
@@ -719,6 +719,7 @@ function Documents() {
   const [programOptions, setProgramOptions] = useState([])
   const [loadingPrograms, setLoadingPrograms] = useState(false)
   const [programsLoadFailed, setProgramsLoadFailed] = useState(false)
+  const [programsLoaded, setProgramsLoaded] = useState(false)
   const [klangLoadFailed, setKlangLoadFailed] = useState(false)
   const [klangReload, setKlangReload] = useState(0)
 
@@ -738,10 +739,13 @@ function Documents() {
   const businessSelectOptions = [{ value: "", label: "ทุกธุรกิจ" }, ...hrBusinesses.options]
 
   /** ---------- State ฟิลเตอร์ ---------- */
-  const [filters, setFilters] = useState({
+  const [rawFilters, setFilters] = useState({
     startDate: firstDayThisMonth,
     endDate: today,
     allTime: true,
+    // P22 (cropYearDates): ช่วงวันที่แยกจากรายงานอื่น — ต้นปีการผลิตถึงวันนี้
+    cropStartDate: cropYearStartIso(),
+    cropEndDate: today,
     productId: "",
     specId: "",
     branchId: branchLock.activeKey,
@@ -782,7 +786,13 @@ function Documents() {
 
     includeInactive: false, // แสดงสเปคที่ปิดใช้งาน (PR 127)
   })
-  const setFilter =(k, v) => setFilters((p) => ({ ...p, [k]: v }))
+  // P22 ใช้ช่วงวันที่ของตัวเองและไม่มี "ทุกช่วงเวลา" — start_date เป็นตัวกำหนดปีการผลิตบนหัวรายงาน
+  const cropYearDates = REPORTS.some((r) => r.key === activeReport && r.cropYearDates)
+  const filters = cropYearDates
+    ? { ...rawFilters, startDate: rawFilters.cropStartDate, endDate: rawFilters.cropEndDate, allTime: false }
+    : rawFilters
+  const CROP_DATE_KEYS = { startDate: "cropStartDate", endDate: "cropEndDate" }
+  const setFilter = (k, v) => setFilters((p) => ({ ...p, [(cropYearDates && CROP_DATE_KEYS[k]) || k]: v }))
   const includeInactive = !!filters.includeInactive
 
   /** ---------- Prefill จาก querystring (รองรับลิงก์แชร์) ---------- */
@@ -794,8 +804,8 @@ function Documents() {
     // dates
     const s = pickQS(qs, ["start_date", "startDate"])
     const e = pickQS(qs, ["end_date", "endDate"])
-    if (s) patch.startDate = s
-    if (e) patch.endDate = e
+    if (s) patch.startDate = patch.cropStartDate = s
+    if (e) patch.endDate = patch.cropEndDate = e
     if (s || e) patch.allTime = false
 
     // share identity
@@ -944,6 +954,7 @@ function Documents() {
     setProgramsLoadFailed(false)
     try {
       setProgramOptions(mapIdLabel(await apiAuth(SPEC_API.programs), ["program", "name", "label"]))
+      setProgramsLoaded(true)
     } catch (err) {
       console.error("loadPrograms error:", err)
       setProgramOptions([])
@@ -957,11 +968,10 @@ function Documents() {
 
   // ค่าเริ่มต้น (และหลังกดล้างตัวกรอง) = ติ๊กโครงการที่ชื่อมี "ชะลอ" ไว้ให้
   useEffect(() => {
-    if (filters.programIds !== null || loadingPrograms) return
-    if (!programOptions.length && !programsLoadFailed) return
+    if (filters.programIds !== null || !programsLoaded) return
     const slowdown = programOptions.filter((o) => o.label.includes("ชะลอ")).map((o) => o.id).join(",")
     setFilters((p) => (p.programIds === null ? { ...p, programIds: slowdown } : p))
-  }, [filters.programIds, programOptions, loadingPrograms, programsLoadFailed])
+  }, [filters.programIds, programOptions, programsLoaded])
 
   /** ล็อกสาขา (รวมถึงลิงก์แชร์ที่ระบุ branch_id อื่น) → บังคับเป็นสาขาที่ใช้งานอยู่ */
   useEffect(() => {
@@ -1252,6 +1262,8 @@ function Documents() {
       startDate: firstDayThisMonth,
       endDate: todayIso(),
       allTime: true,
+      cropStartDate: cropYearStartIso(),
+      cropEndDate: todayIso(),
       productId: "",
       specId: "",
       branchId: branchLock.activeKey,
@@ -1312,9 +1324,11 @@ function Documents() {
           <DateInput value={filters.endDate} onChange={(e) => setFilter("endDate", e.target.value)} error={!filters.allTime && !!errors.endDate} disabled={filters.allTime} />
           {!filters.allTime && <FieldError name="endDate" />}
         </div>
-        <div className="flex items-end">
-          <AllTimeToggle size="sm" active={filters.allTime} onChange={(v) => setFilter("allTime", v)} className="w-full md:pointer-fine:min-h-[46px]" />
-        </div>
+        {!report.cropYearDates && (
+          <div className="flex items-end">
+            <AllTimeToggle size="sm" active={filters.allTime} onChange={(v) => setFilter("allTime", v)} className="w-full md:pointer-fine:min-h-[46px]" />
+          </div>
+        )}
       </>
     )
   }
@@ -1920,6 +1934,10 @@ function Documents() {
   }
 
   const reportObj = REPORTS.find((r) => r.key === activeReport)
+  // รายชื่อโครงการยังไม่พร้อม → ห้ามดาวน์โหลด ไม่งั้นจะกลายเป็น "ทุกโครงการ" โดยผู้ใช้ไม่รู้
+  const programsPending = !!reportObj?.optional?.includes("programIds") && filters.programIds === null
+  const roundNo = reportObj?.optional?.includes("roundNo") ? String(filters.roundNo || "").trim() : ""
+  const roundSuffix = roundNo ? ` (ครั้งที่ ${roundNo})` : ""
 
   const openReport = (key) => {
     drillParams((p) => {
@@ -2142,12 +2160,13 @@ function Documents() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                disabled={downloading || excelBusy}
+                disabled={downloading || excelBusy || programsPending}
                 aria-busy={downloading || undefined}
                 className={cx(
                   "inline-flex items-center justify-center rounded-2xl bg-emerald-700 px-6 py-3 text-base font-semibold text-white " +
                     "shadow-sm transition-colors duration-200 hover:bg-emerald-800 active:bg-emerald-900 cursor-pointer",
-                  (downloading || excelBusy) && "opacity-70 cursor-wait"
+                  (downloading || excelBusy) && "opacity-70 cursor-wait",
+                  programsPending && "opacity-60 cursor-not-allowed"
                 )}
               >
                 {reportObj.type === "excel" ? (
@@ -2158,7 +2177,7 @@ function Documents() {
                   ) : (
                     <span className="inline-flex items-center gap-2">
                       <PrinterIcon className="-ml-0.5" />
-                      พิมพ์ PDF
+                      พิมพ์ PDF{roundSuffix}
                     </span>
                   )
                 ) : (
@@ -2169,9 +2188,9 @@ function Documents() {
               {reportObj.xlsx && (
                 <ExcelDownloadButton
                   key={reportObj.key}
-                  label="ดาวน์โหลด Excel"
+                  label={`ดาวน์โหลด Excel${roundSuffix}`}
                   getPdfPath={() => excelPdfPath(reportObj)}
-                  disabled={downloading}
+                  disabled={downloading || programsPending}
                   onBusyChange={setExcelBusy}
                   fallbackName={`${reportObj.key}${reportObj.require.includes("startDate") ? (filters.allTime ? "_all-time" : `_${filters.startDate}_${filters.endDate}`) : ""}.xlsx`}
                   className={cx(secondaryBtnCls, "disabled:opacity-60 disabled:cursor-not-allowed disabled:")}

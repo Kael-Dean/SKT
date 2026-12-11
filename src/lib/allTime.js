@@ -24,3 +24,9 @@ export const firstOfMonthIso = () => {
  * balance would come out 0.
  */
 export const allTimeEnd = () => todayIso()
+
+/** 1 May of the current crop year (ปีการผลิต starts 1 May: Apr 2026 is still 2568/69). */
+export const cropYearStartIso = () => {
+  const d = new Date()
+  return localIso(new Date(d.getFullYear() - (d.getMonth() < 4 ? 1 : 0), 4, 1))
+}

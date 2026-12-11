@@ -14,7 +14,9 @@ import SelectDropdown from "../../components/SelectDropdown"
 import { fmtDate } from "../../components/hr/positionUtils"
 import ClubLoanSheet from "../../components/club/ClubLoanSheet"
 import ClubMemberSheet from "../../components/club/ClubMemberSheet"
+import ClubFundPanel from "../../components/club/ClubFundPanel"
 import ClubReportsPanel from "../../components/club/ClubReportsPanel"
+import ClubWelfarePanel from "../../components/club/ClubWelfarePanel"
 import ClubSettingsPanel from "../../components/club/ClubSettingsPanel"
 import { Amt, StatusBadge } from "../../components/club/ClubBits"
 import { LOAN_STATUS, LOAN_TYPES, MEMBER_STATUS, SEAT_LABEL, clubError, useClubMe } from "../../lib/club"
@@ -86,6 +88,7 @@ export default function ClubDesk() {
   const [params, setParams] = useSearchParams()
   const [openMember, setOpenMember] = useState(null)
   const [openLoan, setOpenLoan] = useState(null)
+  const [openWelfare, setOpenWelfare] = useState(null)
   const [tick, setTick] = useState(0)
   const [mStatus, setMStatus] = useState("")
   const [lStatus, setLStatus] = useState("")
@@ -96,6 +99,8 @@ export default function ClubDesk() {
     { value: "queue", label: "งานของฉัน", count: me?.waiting ? Number(me.waiting.members || 0) + Number(me.waiting.loans || 0) || undefined : undefined },
     { value: "members", label: "สมาชิก" },
     { value: "loans", label: "เงินกู้" },
+    { value: "welfare", label: "สวัสดิการ" },
+    ...(hasDesk ? [{ value: "fund", label: "สมุดบัญชีกองทุน" }] : []),
     ...(hasDesk ? [{ value: "reports", label: "รายงานชมรม" }] : []),
     ...(can("club.manage") ? [{ value: "settings", label: "ตั้งค่า" }] : []),
   ], [me, hasDesk, can])
@@ -103,6 +108,12 @@ export default function ClubDesk() {
   const sub = subs.some((s) => s.value === raw) ? raw : "queue"
   const setSub = (v) => setParams((p) => { const n = new URLSearchParams(p); n.set("sub", v); return n }, { replace: true, state: keepBackState() })
   const bump = () => setTick((t) => t + 1)
+  // จากแถวสมุดบัญชีที่ระบบลงให้ → เปิดต้นทาง
+  const openSource = (kind, id) => {
+    if (id == null) return
+    if (kind === "welfare") { setSub("welfare"); setOpenWelfare(Number(id)) }
+    else if (kind === "loan") setOpenLoan(Number(id))
+  }
 
   const memberPath = `/club/members${mStatus ? `?status=${mStatus}` : ""}`
   const loanQs = new URLSearchParams()
@@ -145,7 +156,9 @@ export default function ClubDesk() {
         {(d) => (list(d).length ? <Box>{list(d).map((l) => <LoanRowItem key={l.id} l={l} onOpen={setOpenLoan} />)}</Box> : <EmptyState title="ไม่มีรายการเงินกู้" />)}
       </Fetched>
     </div>
-  ) : sub === "reports" ? <ClubReportsPanel /> : <ClubSettingsPanel />
+  ) : sub === "welfare" ? <ClubWelfarePanel me={me} openId={openWelfare} onOpenChange={setOpenWelfare} />
+    : sub === "fund" ? <ClubFundPanel me={me} onOpenSource={openSource} />
+      : sub === "reports" ? <ClubReportsPanel /> : <ClubSettingsPanel />
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">

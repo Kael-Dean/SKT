@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import StickyTableScrollbar from "../../../components/StickyTableScrollbar"
 import { useSidebarOpen } from "../../../components/AppLayout"
-import { fetchProductsByGroup, onMasterDataChanged, ensureUnitPricesForProducts } from "../../../lib/useProductsByGroup"
+import { fetchProductsByGroup, onMasterDataChanged } from "../../../lib/useProductsByGroup"
 import { SkeletonTableRows, ErrorState, EmptyState } from "../../../components/ui"
 import { useCan } from "../../../lib/permissions"
-import { ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
+import { PlanUnitPrice, ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
 import { cx, cellInput as cellInputBase } from "../../../lib/styles"
 import { apiAuth } from "../../../lib/api"
 
@@ -353,10 +353,6 @@ function AgriProcessingPlanDetail(props) {
 
   useEffect(() => { loadSavedFromBE() }, [loadSavedFromBE])
 
-  const setPriceField = useCallback((productId, field, nextValue) => {
-    setPriceById((prev) => ({ ...prev, [String(productId)]: { ...(prev[String(productId)] || { sell_price: "", comment: "" }), [field]: nextValue } }))
-  }, [])
-
   const setQtyField = useCallback((productId, monthKey, unitId, nextValue) => {
     setQtyById((prev) => {
       const pid = String(productId), uid = String(unitId)
@@ -469,7 +465,7 @@ function AgriProcessingPlanDetail(props) {
     const rIdx = Number(e.currentTarget.dataset.row ?? 0)
     const cIdx = Number(e.currentTarget.dataset.col ?? 0)
     
-    const totalCols = 1 + (MONTHS.length * unitCols.length) 
+    const totalCols = MONTHS.length * unitCols.length
 
     let nextR = rIdx, nextC = cIdx
 
@@ -521,31 +517,14 @@ function AgriProcessingPlanDetail(props) {
 
     try {
       const cells = []
-      const usedPids = new Set()
       for (const p of items) {
         const pid = Number(p.product_id)
         for (const m of MONTHS) {
           for (const u of savableUnits) {
             const uid = Number(u.id), v = qtySrc?.[String(pid)]?.[m.key]?.[String(uid)] ?? "", n = toNumber(v)
             cells.push({ unit_id: uid, product_id: pid, month: Number(m.month), amount: n, buy_price: toNumber(priceSrc[String(pid)]?.buy_price ?? 0) })
-            if (n > 0) usedPids.add(pid)
           }
         }
-      }
-
-      const needPrice = items
-        .filter((p) => usedPids.has(Number(p.product_id)) && !p.unitprice_id)
-        .map((p) => {
-          const row = priceSrc[String(p.product_id)] || {}
-          return {
-            product_id: Number(p.product_id),
-            sell_price: row.sell_price ?? p.sell_price ?? 0,
-            buy_price: row.buy_price ?? 0,
-            comment: row.comment ?? "",
-          }
-        })
-      if (needPrice.length) {
-        await ensureUnitPricesForProducts(effectiveYearBE, needPrice)
       }
 
       await apiAuth(`/revenue/sale-goals/bulk`, { method: "PUT", body: { plan_id: Number(effectivePlanId), branch_id: Number(branchIdEff), cells } })
@@ -705,22 +684,13 @@ function AgriProcessingPlanDetail(props) {
                         <div className="font-semibold text-center">{p.unit}</div>
                       </td>
                       <td rowSpan={2} className={cx(cellClass, stripeCls, rowDivider, "align-middle")}>
-                        <input
-                          ref={registerInput(rowIdx, 0)}
-                          data-row={rowIdx} data-col={0}
-                          onKeyDown={handleArrowNav}
-                          className={cellInput}
-                          value={String(prices.sell_price ?? "")}
-                          placeholder={String(p.sell_price ?? 0)}
-                          disabled={!canEdit}
-                          onChange={(e) => setPriceField(pid, "sell_price", sanitizeNumberInput(e.target.value))}
-                        />
+                        <PlanUnitPrice value={prices.sell_price} />
                       </td>
                       {MONTHS.map((m, mi) => (
                         <Fragment key={`${pid}-q-${m.key}`}>
                           {unitCols.map((u, ui) => {
                             const uid = String(u.id), v = qtyById?.[pid]?.[m.key]?.[uid] ?? ""
-                            const colIdx = 1 + (mi * unitCols.length) + ui
+                            const colIdx = (mi * unitCols.length) + ui
                             return (
                               <td key={`${pid}-q-${m.key}-${uid}`} className={cx(cellClass, monthStripeCell(mi))}>
                                 <input

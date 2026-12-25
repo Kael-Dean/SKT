@@ -175,6 +175,8 @@ const DOCUMENT_REPORTS = [
   { key: "hr-club-ledger", title: "HR32 — บัญชีเงินกู้ชมรมรายตัว", perm: "club.view", keywords: ["ชมรม", "กู้ชมรม", "บัญชีรายตัว"] },
   { key: "hr-club-collection", title: "HR33 — การหักเงินกู้ชมรมประจำเดือน (ส่งเหรัญญิก)", perm: "club.view", keywords: ["ชมรม", "หักเงินกู้", "เหรัญญิก"] },
   { key: "hr-club-fund-statement", title: "HR34 — ฐานะการเงินกองทุนชมรม", perm: "club.view", keywords: ["ชมรม", "งบการเงิน", "กองทุนชมรม"] },
+  { key: "hr-club-cashbook", title: "HR39 — สมุดเงินสดกองทุนชมรม", perm: "club.view", keywords: ["ชมรม", "สมุดบัญชีกองทุน", "เงินสด", "รับจ่าย"] },
+  { key: "hr-club-advances", title: "HR41 — เงินสำรองจ่ายชมรมค้างคืน", perm: "club.view", keywords: ["ชมรม", "สำรองจ่าย", "ค้างคืน"] },
   ...[
     [1, "ลูกจ้างชั่วคราว (ใบเปล่า)"],
     [2, "ลูกจ้างชั่วคราวสัญญาจ้างรายปี (ใบเปล่า)"],

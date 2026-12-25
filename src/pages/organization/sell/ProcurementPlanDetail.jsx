@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import StickyTableScrollbar from "../../../components/StickyTableScrollbar"
 import { useSidebarOpen } from "../../../components/AppLayout"
-import { fetchProductsByGroup, onMasterDataChanged, ensureUnitPricesForProducts } from "../../../lib/useProductsByGroup"
+import { fetchProductsByGroup, onMasterDataChanged } from "../../../lib/useProductsByGroup"
 import { SkeletonTableRows, ErrorState, EmptyState } from "../../../components/ui"
 import { useCan } from "../../../lib/permissions"
-import { ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
+import { PlanUnitPrice, ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
 import { cx, cellInput as cellInputBase } from "../../../lib/styles"
 import { apiAuth } from "../../../lib/api"
 
@@ -187,12 +187,6 @@ function ProcurementPlanDetail(props) {
     return Number.isFinite(p) && p > 0 ? 2568 + p : 2569
   }, [yearBE, planId])
 
-  const periodLabel = useMemo(() => {
-    const yy = String(effectiveYearBE).slice(-2)
-    const yyNext = String(effectiveYearBE + 1).slice(-2)
-    return `1 เม.ย.${yy}-31 มี.ค.${yyNext}`
-  }, [effectiveYearBE])
-
   const [unitPriceMap, setUnitPriceMap] = useState({})
   const [isLoadingUnitPrices, setIsLoadingUnitPrices] = useState(false)
 
@@ -359,10 +353,6 @@ function ProcurementPlanDetail(props) {
 
   const productRows = useMemo(() => products.map((p) => ({ ...p, product_id: Number(p.product_id), unit: String(p.unit || "-").trim() })), [products])
 
-  const setPriceField = useCallback((pid, field, value) => {
-    setPriceByPid((prev) => ({ ...prev, [String(pid)]: { ...(prev[String(pid)] || {}), [field]: value } }))
-  }, [])
-
   const setQtyField = useCallback((pid, mKey, uKey, value) => {
     setQtyByPid((prev) => {
       const pKey = String(pid)
@@ -486,14 +476,14 @@ function ProcurementPlanDetail(props) {
     const rIdx = Number(e.currentTarget.dataset.row ?? 0)
     const cIdx = Number(e.currentTarget.dataset.col ?? 0)
     
-    // คำนวณจำนวนคอลัมน์ทั้งหมดที่สามารถ Focus ได้ (1 ราคาต่อหน่วย + [จำนวนเดือน * จำนวนหน่วย])
-    const totalCols = 1 + (MONTHS.length * unitCols.length) 
+    // จำนวนคอลัมน์ที่ Focus ได้ (จำนวนเดือน * จำนวนหน่วย) — ราคาต่อหน่วยแสดงอย่างเดียว
+    const totalCols = MONTHS.length * unitCols.length
 
     let nextR = rIdx, nextC = cIdx
 
     if (k === "ArrowLeft") {
       if (cIdx === 0) {
-        // ถ้าอยู่เซลล์ซ้ายสุด (ราคา) ให้ขึ้นไปแถวบน คอลัมน์ขวาสุด
+        // ถ้าอยู่เซลล์ซ้ายสุด ให้ขึ้นไปแถวบน คอลัมน์ขวาสุด
         if (rIdx > 0) {
           nextR = rIdx - 1
           nextC = totalCols - 1
@@ -505,7 +495,7 @@ function ProcurementPlanDetail(props) {
 
     if (k === "ArrowRight" || k === "Enter") {
       if (cIdx === totalCols - 1) {
-        // ถ้าอยู่เซลล์ขวาสุด ให้ลงไปแถวถัดไป คอลัมน์แรก (ราคา)
+        // ถ้าอยู่เซลล์ขวาสุด ให้ลงไปแถวถัดไป คอลัมน์แรก
         if (rIdx < productRows.length - 1) {
           nextR = rIdx + 1
           nextC = 0
@@ -538,31 +528,14 @@ function ProcurementPlanDetail(props) {
     setIsSaving(true); setSaveMsg(null)
     try {
       const cells = []
-      const usedPids = new Set()
       for (const p of productRows) {
         const pid = Number(p.product_id)
         for (const m of MONTHS) {
           for (const u of unitCols) {
             const uid = Number(u.id), v = qtySrc?.[String(pid)]?.[m.key]?.[String(uid)] ?? "", n = toNumber(v)
             cells.push({ unit_id: uid, product_id: pid, month: Number(m.month), amount: n, buy_price: toNumber(priceSrc[String(pid)]?.buy_price ?? 0) })
-            if (n > 0) usedPids.add(pid)
           }
         }
-      }
-
-      const needPrice = productRows
-        .filter((p) => usedPids.has(Number(p.product_id)) && !p.unitprice_id)
-        .map((p) => {
-          const row = priceSrc[String(p.product_id)] || {}
-          return {
-            product_id: Number(p.product_id),
-            sell_price: row.sell_price ?? 0,
-            buy_price: row.buy_price ?? 0,
-            comment: periodLabel,
-          }
-        })
-      if (needPrice.length) {
-        await ensureUnitPricesForProducts(effectiveYearBE, needPrice)
       }
 
       await apiAuth(`/revenue/sale-goals/bulk`, { method: "PUT", body: { plan_id: Number(effectivePlanId), branch_id: Number(branchIdEff), cells } })
@@ -574,7 +547,7 @@ function ProcurementPlanDetail(props) {
     } catch (e) {
       setSaveMsg({ ok: false, title: "บันทึกไม่สำเร็จ", detail: e?.message || String(e) })
     } finally { setIsSaving(false) }
-  }, [branchIdEff, effectivePlanId, effectiveYearBE, productRows, priceByPid, qtyByPid, unitCols, resolvedBranchName, loadSavedFromBE, loadUnitPricesForYear, loadProducts, periodLabel])
+  }, [branchIdEff, effectivePlanId, effectiveYearBE, productRows, priceByPid, qtyByPid, unitCols, resolvedBranchName, loadSavedFromBE, loadUnitPricesForYear, loadProducts])
 
   const resetAll = useCallback(async () => {
     if (!confirm("รีเซ็ตข้อมูลทั้งหมดในตารางและบันทึกค่าว่าง (0) ลงระบบ?")) return
@@ -709,21 +682,13 @@ function ProcurementPlanDetail(props) {
                         <div className="font-semibold text-center">{p.unit}</div>
                       </td>
                       <td rowSpan={2} className={cx(cellClass, stripeCls, rowDivider, "align-middle")}>
-                        <input
-                          ref={registerInput(rowIdx, 0)}
-                          data-row={rowIdx} data-col={0}
-                          onKeyDown={handleArrowNav}
-                          className={cellInput}
-                          value={String(prices.sell_price ?? "")}
-                          placeholder={String(p.sell_price ?? 0)}
-                          onChange={(e) => setPriceField(pid, "sell_price", sanitizeNumberInput(e.target.value))}
-                        />
+                        <PlanUnitPrice value={prices.sell_price} />
                       </td>
                       {MONTHS.map((m, mi) => (
                         <Fragment key={`${pid}-q-${m.key}`}>
                           {unitCols.map((u, ui) => {
                             const uid = String(u.id), v = qtyByPid?.[pid]?.[m.key]?.[uid] ?? ""
-                            const colIdx = 1 + (mi * unitCols.length) + ui
+                            const colIdx = (mi * unitCols.length) + ui
                             return (
                               <td key={`${pid}-q-${m.key}-${uid}`} className={cx(cellClass, monthStripeCell(mi))}>
                                 <input

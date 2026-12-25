@@ -235,7 +235,7 @@ export const PERMISSION_MATRIX = Object.freeze({
   "master.cost_types": { no: 130, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
   "master.earning_types": { no: 131, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
   "master.aux_costs": { no: 132, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
-  "plan.unit_prices": { no: 133, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
+  "plan.unit_prices": { no: 133, roles: [104] },
   "plan.sale_goals": { no: 134, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
   "plan.costs": { no: 135, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },
   "plan.earnings": { no: 136, roles: [101, 102, 104, 105, 106, 107, 108, 109, 110] },

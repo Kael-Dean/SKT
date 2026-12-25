@@ -2,10 +2,10 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { apiAuth } from "../../../lib/api"
 import StickyTableScrollbar from "../../../components/StickyTableScrollbar"
 import { useSidebarOpen } from "../../../components/AppLayout"
-import { fetchProductsByGroup, onMasterDataChanged, ensureUnitPricesForProducts } from "../../../lib/useProductsByGroup"
+import { fetchProductsByGroup, onMasterDataChanged } from "../../../lib/useProductsByGroup"
 import { SkeletonTableRows, ErrorState, EmptyState } from "../../../components/ui"
 import { useCan } from "../../../lib/permissions"
-import { ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
+import { PlanUnitPrice, ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
 import { cx, cellInput as cellInputBase } from "../../../lib/styles"
 
 /* รายละเอียดแผนการรวบรวมผลผลิตการเกษตร */
@@ -284,16 +284,14 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
    * ส่งทุกเซลล์ (รวม 0/ค่าว่าง) เพื่อให้ BE เขียนทับค่าเดิม
    * ทำให้ "ลบเซลล์แล้วบันทึก" หรือ "รีเซ็ต" สามารถล้างค่าใน DB ได้จริง
    */
-  const saveAll = useCallback(async (overrideQty, overridePrice) => {
+  const saveAll = useCallback(async (overrideQty) => {
     if (!branchId || !planId || !editableItems.length) return
     const qtySrc = overrideQty ?? qtyById
-    const priceSrc = overridePrice ?? priceById
     setIsSaving(true)
     setSaveMsg(null)
 
     try {
       const cells = []
-      const usedPids = new Set()
       for (const it of editableItems) {
         const pid = Number(it.product_id || 0)
         if (pid <= 0) continue
@@ -303,24 +301,8 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
             const v = qtySrc?.[it.id]?.[m.key]?.[String(uid)] ?? ""
             const n = toNumber(v)
             cells.push({ unit_id: uid, product_id: pid, month: Number(m.month), amount: n, buy_price: 0 })
-            if (n > 0) usedPids.add(pid)
           }
         }
-      }
-
-      const needPrice = editableItems
-        .filter((it) => usedPids.has(Number(it.product_id)) && !it.unitprice_id)
-        .map((it) => {
-          const sellRaw = priceSrc?.[it.id] ?? it.unitPrice ?? 0
-          return {
-            product_id: Number(it.product_id),
-            sell_price: sellRaw ?? 0,
-            buy_price: 0,
-            comment: "",
-          }
-        })
-      if (needPrice.length) {
-        await ensureUnitPricesForProducts(yearBE, needPrice)
       }
 
       await apiAuth(`/revenue/sale-goals/bulk`, {
@@ -339,7 +321,7 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
     } finally {
       setIsSaving(false)
     }
-  }, [branchId, planId, yearBE, editableItems, priceById, qtyById, unitCols, branchName, loadSavedFromBE, loadUnitPricesForYear, loadProducts])
+  }, [branchId, planId, yearBE, editableItems, qtyById, unitCols, branchName, loadSavedFromBE, loadUnitPricesForYear, loadProducts])
 
   /** ================== ✅ Arrow navigation ================== */
   const inputRefs = useRef(new Map())
@@ -389,14 +371,14 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
     const rIdx = Number(e.currentTarget.dataset.row ?? 0)
     const cIdx = Number(e.currentTarget.dataset.col ?? 0)
 
-    // คำนวณจำนวนคอลัมน์ทั้งหมด (1 ราคาต่อหน่วย + [จำนวนเดือน * จำนวนหน่วย])
-    const totalCols = 1 + (MONTHS.length * unitCols.length)
+    // จำนวนคอลัมน์ที่ Focus ได้ (จำนวนเดือน * จำนวนหน่วย) — ราคาต่อหน่วยแสดงอย่างเดียว
+    const totalCols = MONTHS.length * unitCols.length
 
     let nextR = rIdx, nextC = cIdx
 
     if (k === "ArrowLeft") {
       if (cIdx === 0) {
-        // ถ้าอยู่เซลล์ซ้ายสุด (ราคา) ให้ขึ้นไปแถวบน คอลัมน์ขวาสุด
+        // ถ้าอยู่เซลล์ซ้ายสุด ให้ขึ้นไปแถวบน คอลัมน์ขวาสุด
         if (rIdx > 0) {
           nextR = rIdx - 1
           nextC = totalCols - 1
@@ -408,7 +390,7 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
 
     if (k === "ArrowRight" || k === "Enter") {
       if (cIdx === totalCols - 1) {
-        // ถ้าอยู่เซลล์ขวาสุด ให้ลงไปแถวถัดไป คอลัมน์แรก (ราคา)
+        // ถ้าอยู่เซลล์ขวาสุด ให้ลงไปแถวถัดไป คอลัมน์แรก
         if (rIdx < editableItems.length - 1) {
           nextR = rIdx + 1
           nextC = 0
@@ -440,10 +422,6 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
       copy[itemId][monthKey] = { ...copy[itemId][monthKey], [String(unitId)]: nextValue }
       return copy
     })
-  }
-
-  const setUnitPrice = (itemId, nextValue) => {
-    setPriceById((prev) => ({ ...prev, [itemId]: nextValue }))
   }
 
   const computed = useMemo(() => {
@@ -503,11 +481,9 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
   const resetAll = async () => {
     if (!confirm("รีเซ็ตข้อมูลทั้งหมดในตารางและบันทึกค่าว่าง (0) ลงระบบ?")) return
     const emptyQty = buildInitialQty(editableItems, unitCols)
-    const emptyPrice = buildInitialPrice(editableItems)
-    setPriceById(emptyPrice)
     setQtyById(emptyQty)
     if (canEdit) {
-      await saveAll(emptyQty, emptyPrice)
+      await saveAll(emptyQty)
     }
   }
 
@@ -683,17 +659,7 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
                           <div className="font-semibold text-center">{it.unitName}</div>
                         </td>
                         <td rowSpan={2} className={cx(cellClass, stripeCls, rowDivider, "align-middle")}>
-                          <input
-                            ref={registerInput(rowIdx, 0)}
-                            data-row={rowIdx} data-col={0}
-                            onKeyDown={handleArrowNav}
-                            className={cellInput}
-                            value={priceById[it.id] ?? ""}
-                            disabled={!canEdit}
-                            inputMode="decimal"
-                            placeholder="0"
-                            onChange={(e) => setUnitPrice(it.id, sanitizeNumberInput(e.target.value))}
-                          />
+                          <PlanUnitPrice value={priceById[it.id]} />
                         </td>
 
                         {MONTHS.map((m, mi) => (
@@ -701,7 +667,7 @@ const AgriCollectionPlanTable = ({ branchId, branchName, yearBE, onYearBEChange 
                             {unitCols.map((u, ui) => {
                               const uid = String(u.id)
                               const v = qtyById?.[it.id]?.[m.key]?.[uid] ?? ""
-                              const colIdx = 1 + (mi * unitCols.length) + ui
+                              const colIdx = (mi * unitCols.length) + ui
                               return (
                                 <td key={`${it.id}-q-${m.key}-${uid}`} className={cx(cellClass, monthStripeCell(mi))}>
                                   <input

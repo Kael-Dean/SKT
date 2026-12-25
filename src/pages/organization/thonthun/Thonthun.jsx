@@ -4,6 +4,8 @@ import { SkeletonTableRows, ErrorState, EmptyState } from "../../../components/u
 import { cx, cellInput } from "../../../lib/styles"
 import { apiAuth } from "../../../lib/api"
 import { getToken } from "../../../lib/auth"
+import { useCan } from "../../../lib/permissions"
+import { ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
 
 /** ---------------- Utils ---------------- */
 const toNumber = (v) => {
@@ -51,12 +53,13 @@ const STRIPE = {
  * Thonthun (ต้นทุนสินค้า)
  * - แสดงรายการ (จาก BE) แล้วกรอก: ต้นทุนซื้อ + ต้นทุนการขาย
  * - โหลดค่าที่เคยบันทึก: GET /unit-prices/{year}
- * - บันทึก: PUT /unit-prices/bulk
+ * - บันทึก: PUT /unit-prices/bulk → ต้องมีสิทธิ์ plan.unitPrices; ไม่มีสิทธิ์ = ดูอย่างเดียว
  *
  * Props from OperationPlan:
  * - branchId, branchName, yearBE, planId
  */
 const Thonthun = ({ branchId, branchName, yearBE, planId }) => {
+  const canWrite = useCan().can("plan.unitPrices")
   const effectivePlanId = useMemo(() => {
     const p = Number(planId || 0)
     if (Number.isFinite(p) && p > 0) return p
@@ -495,7 +498,7 @@ const Thonthun = ({ branchId, branchName, yearBE, planId }) => {
 let res = null
 let used = ""
 
-// ✅ ตาม BE ล่าสุด: PUT /unit-prices/bulk (admin only)
+// ✅ ตาม BE ล่าสุด: PUT /unit-prices/bulk (เฉพาะสิทธิ์ plan.unit_prices)
 // Body ต้องเป็น { year, items } เท่านั้น (ไม่ต้องส่ง query ?year และไม่ต้อง POST)
 try {
   res = await apiAuth(`/unit-prices/bulk`, { method: "PUT", body: payload, auth: true })
@@ -523,7 +526,7 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
         detail = "Token ไม่ผ่าน/หมดอายุ → Logout/Login ใหม่"
       } else if (status === 403) {
         title = "403 Forbidden"
-        detail = "สิทธิ์ไม่พอ (BE บังคับ Admin) → เช็คว่า token ที่ใช้อยู่เป็น Admin จริงไหม"
+        detail = "เฉพาะหัวหน้าฝ่ายบัญชีเท่านั้นที่ตั้งราคาสินค้าได้"
       } else if (status === 404) {
         title = "404 Not Found"
         detail = "ไม่พบ route /unit-prices/bulk หรือ API_BASE ไม่ตรง"
@@ -576,7 +579,12 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
     "sticky left-0 z-[90] bg-slate-100 dark:bg-slate-700 shadow-[2px_0_0_rgba(0,0,0,0.06)]"
   const stickyCodeCell = "sticky left-0 z-[70] shadow-[2px_0_0_rgba(0,0,0,0.06)]"
 
+  const showSavedLoading = isLoadingSaved && items.length > 0
+
   return (
+    // itemsError: ไม่ปิด fieldset ไม่งั้นปุ่ม "ลองใหม่" ใน ErrorState กดไม่ได้ (ตอนนั้นไม่มีช่องกรอกอยู่แล้ว)
+    <ReadOnlyFieldset readOnly={!canWrite && !itemsError}>
+      {!canWrite && <ReadOnlyNotice />}
       <div
         ref={tableCardRef}
         className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 overflow-hidden flex flex-col"
@@ -681,7 +689,7 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
                           className={cellInput}
                           value={row.buy ?? ""}
                           inputMode="numeric"
-                          placeholder="0"
+                          placeholder={canWrite ? "0" : "-"}
                           onChange={(e) => setCell(it.id, "buy", sanitizeNumberInput(e.target.value, { maxDecimals: 3 }))}
                         />
                       </td>
@@ -700,7 +708,7 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
                           className={cellInput}
                           value={row.sell ?? ""}
                           inputMode="numeric"
-                          placeholder="0"
+                          placeholder={canWrite ? "0" : "-"}
                           onChange={(e) => setCell(it.id, "sell", sanitizeNumberInput(e.target.value, { maxDecimals: 3 }))}
                         />
                       </td>
@@ -731,10 +739,11 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
         </div>
 
         {/* Action bar */}
+        {(canWrite || showSavedLoading) && (
         <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 p-3 md:p-4">
-          {isLoadingSaved && items.length ? (
+          {showSavedLoading ? (
             <div
-              className="mb-3 flex items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400"
+              className={cx("flex items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400", canWrite && "mb-3")}
               role="status"
               aria-live="polite"
             >
@@ -744,6 +753,7 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
           ) : null}
           <NoticeBox notice={saveNotice} />
 
+          {canWrite && (
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-end">
             <button
               type="button"
@@ -779,8 +789,11 @@ if (res == null) throw new Error("บันทึกไม่สำเร็จ"
               )}
             </button>
           </div>
+          )}
         </div>
+        )}
       </div>
+    </ReadOnlyFieldset>
   )
 }
 

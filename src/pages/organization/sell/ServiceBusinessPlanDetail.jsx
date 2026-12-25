@@ -3,7 +3,7 @@ import StickyTableScrollbar from "../../../components/StickyTableScrollbar"
 import { useSidebarOpen } from "../../../components/AppLayout"
 import { SkeletonTableRows, ErrorState, EmptyState } from "../../../components/ui"
 import { useCan } from "../../../lib/permissions"
-import { ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
+import { PlanUnitPrice, ReadOnlyFieldset, ReadOnlyNotice } from "../../../components/PlanReadOnly"
 import { cx, cellInput as cellInputBase } from "../../../lib/styles"
 import { apiAuth } from "../../../lib/api"
 
@@ -343,12 +343,6 @@ const ServiceBusinessPlanDetail = (props) => {
   useEffect(() => { loadSaved() }, [loadSaved])
 
   /** -------- Setters -------- */
-  const setPriceField = (rowId, field, v) => {
-    setPriceById((prev) => ({
-      ...prev,
-      [rowId]: { ...(prev[rowId] || { sell_price: "", buy_price: "", comment: "" }), [field]: v },
-    }))
-  }
   const setQtyCell = (rowId, monthKey, unitKey, v) => {
     setQtyById((prev) => ({
       ...prev,
@@ -462,7 +456,7 @@ const ServiceBusinessPlanDetail = (props) => {
     const rIdx = Number(e.currentTarget.dataset.row ?? 0)
     const cIdx = Number(e.currentTarget.dataset.col ?? 0)
     
-    const totalCols = 1 + (MONTHS.length * unitCols.length) 
+    const totalCols = MONTHS.length * unitCols.length
 
     let nextR = rIdx, nextC = cIdx
 
@@ -698,22 +692,13 @@ const ServiceBusinessPlanDetail = (props) => {
                         <div className="font-semibold text-center">{it.unit}</div>
                       </td>
                       <td rowSpan={2} className={cx(cellClass, stripeCls, rowDivider, "align-middle")}>
-                        <input
-                          ref={registerInput(rowIdx, 0)}
-                          data-row={rowIdx} data-col={0}
-                          onKeyDown={handleArrowNav}
-                          className={cellInput}
-                          value={String(prices.sell_price ?? "")}
-                          placeholder={String(it.sell_price ?? 0)}
-                          onChange={(e) => setPriceField(pid, "sell_price", sanitizeNumberInput(e.target.value))}
-                          disabled={!canEdit}
-                        />
+                        <PlanUnitPrice value={prices.sell_price} />
                       </td>
                       {MONTHS.map((m, mi) => (
                         <Fragment key={`${pid}-q-${m.key}`}>
                           {unitCols.map((u, ui) => {
                             const uid = String(u.id), v = qtyById?.[pid]?.[m.key]?.[uid] ?? ""
-                            const colIdx = 1 + (mi * unitCols.length) + ui
+                            const colIdx = (mi * unitCols.length) + ui
                             return (
                               <td key={`${pid}-q-${m.key}-${uid}`} className={cx(cellClass, monthStripeCell(mi))}>
                                 <input

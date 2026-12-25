@@ -345,7 +345,7 @@ export const PERMISSIONS = Object.freeze({
   "plan.master.auxCosts.view": { code: "login", no: 132, module: "Annual plan: master data", label: "ดูต้นทุนเสริม", en: "View auxiliary costs", roles: "any", variant: true },
 
   // ── Annual plan: data entry ──
-  "plan.unitPrices": { no: 133, module: "Annual plan: data entry", label: "กำหนดราคาต่อหน่วยประจำปี (ดู / บันทึก / ลบ)", en: "Set annual unit prices", roles: "any" },
+  "plan.unitPrices": { no: 133, module: "Annual plan: data entry", label: "กำหนดราคาต่อหน่วยประจำปี (บันทึก / ลบ)", en: "Set annual unit prices", roles: "any", note: "PUT/DELETE /unit-prices = หัวหน้าฝ่ายบัญชี (um_backend PR 151) · GET ทุกคนที่ล็อกอิน" },
   "plan.saleGoals.edit": { no: 134, module: "Annual plan: data entry", label: "กรอกเป้าหมายการขาย (sale goals)", en: "Enter sale goals", roles: [1, 2, 3, 4, 6, 7], note: "PUT = 1,2,3,4,6,7 · GET ไม่มี guard (ดู plan.saleGoals.view)" },
   "plan.saleGoals.view": { no: 134, module: "Annual plan: data entry", label: "ดูเป้าการขาย", en: "View sale goals", roles: "any", variant: true },
   "plan.costs.edit": { no: 135, module: "Annual plan: data entry", label: "กรอกต้นทุนรายเดือนตามแผนธุรกิจ", en: "Enter monthly costs", roles: [1, 2, 3, 4, 6, 7], note: "POST = 1,2,3,4,6,7 · GET ไม่มี guard (ดู plan.costs.view)" },

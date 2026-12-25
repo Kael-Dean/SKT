@@ -29,6 +29,22 @@ export function ReadOnlyNotice({ className = "" }) {
   )
 }
 
+const fmtUnitPrice = new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+
+/**
+ * ราคาต่อหน่วยในตารางยอดขาย — แสดงอย่างเดียวเสมอ
+ * ตั้งราคาได้ที่หน้า "ต้นทุนสินค้า" ที่เดียว (สิทธิ์ plan.unitPrices); ค่าที่พิมพ์ในตารางขายไม่เคยถูกบันทึก
+ */
+export function PlanUnitPrice({ value }) {
+  const blank = value === "" || value === null || value === undefined
+  const n = Number(String(value ?? "").replace(/,/g, ""))
+  return (
+    <div className="px-1.5 text-right font-semibold" title="ตั้งราคาที่หน้าต้นทุนสินค้า">
+      {blank || !Number.isFinite(n) ? "-" : fmtUnitPrice.format(n)}
+    </div>
+  )
+}
+
 export function ReadOnlyFieldset({ readOnly, children }) {
   return (
     <fieldset

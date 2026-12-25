@@ -20,6 +20,7 @@ import BusinessPlanExpenseServiceTableDetail from "./cost/BusinessPlanExpenseSer
 import BusinessPlanExpenseSupportWorkTableDetail from "./cost/BusinessPlanExpenseSupportWorkTableDetail"
 import BusinessPlanRepCostSummaryTableDetail from "./cost/BusinessPlanRepCostSummaryTableDetail"
 import Thonthun from "./thonthun/Thonthun"
+import UnitPriceGate from "./UnitPriceGate"
 import useModalDismiss from "../../lib/useModalDismiss"
 import ComboBox from "../../components/ComboBox"
 import BranchLockNote from "../../components/BranchLockNote"
@@ -36,32 +37,38 @@ const PLAN_TYPES = [
   { id: "thonthun", label: "ต้นทุนสินค้า", subLabel: "ตารางฝั่งต้นทุนสินค้า" },
 ]
 
-/* ---------------- ตาราง ---------------- */
+/* ---------------- ตาราง ----------------
+ * needsPrices = ใช้ราคาสินค้า → ล็อกไว้จนกว่าจะตั้งราคาของปีนั้นครบ (UnitPriceGate) */
 const SALES_TABLES = [
   {
     key: "procurement-plan-detail",
     label: "รายละเอียดแผนการจัดหาสินค้า",
     Component: ProcurementPlanDetail,
+    needsPrices: true,
   },
   {
     key: "agri-collection-plan-table",
     label: "รายละเอียดแผนการรวบรวมผลผลิตการเกษตร",
     Component: AgriCollectionPlanTable,
+    needsPrices: true,
   },
   {
     key: "agri-processing-plan-detail",
     label: "รายละเอียดแผนการแปรรูปผลผลิตการเกษตร",
     Component: AgriProcessingPlanDetail,
+    needsPrices: true,
   },
   {
     key: "seed-project-sales-plan-detail",
     label: "รายละเอียดแผนโครงการผลิตเมล็ดพันธุ์",
     Component: SeedProjectSalesPlanDetail,
+    needsPrices: true,
   },
   {
     key: "service-business-plan-detail",
     label: "รายละเอียดแผนธุรกิจบริการ",
     Component: ServiceBusinessPlanDetail,
+    needsPrices: true,
   },
   {
     key: "business-plan-revenue-by-business",
@@ -235,10 +242,26 @@ const OperationPlan = () => {
     return () => { document.body.style.overflow = "" }
   }, [modalOpen])
 
+  // ปุ่มบนหน้าจอล็อก → ตารางต้นทุนสินค้า ปี/สาขาเดิม
+  const goToPrices = () => {
+    setPlanType("thonthun")
+    setTableKey("thonthun")
+  }
+
   const yearRef = useRef(null)
   const branchRef = useRef(null)
   const typeRef = useRef(null)
   const tableRef = useRef(null)
+
+  const tableNode = ActiveComponent ? (
+    <ActiveComponent
+      key={`modal-${planType}-${tableKey}-${branchRequired ? branchId : "all"}-${yearBE}`}
+      branchId={branchId}
+      branchName={branchNameDisplay}
+      yearBE={yearBE}
+      planId={planId}
+    />
+  ) : null
 
   return (
     <>
@@ -450,13 +473,13 @@ const OperationPlan = () => {
 
           {/* ── Table content — fills remaining height ── */}
           <div className="flex-1 min-h-0 overflow-y-auto _scsb-hide">
-            <ActiveComponent
-              key={`modal-${planType}-${tableKey}-${branchRequired ? branchId : "all"}-${yearBE}`}
-              branchId={branchId}
-              branchName={branchNameDisplay}
-              yearBE={yearBE}
-              planId={planId}
-            />
+            {activeTable?.needsPrices ? (
+              <UnitPriceGate key={`gate-${tableKey}-${branchId}-${yearBE}`} yearBE={yearBE} onGoToPrices={goToPrices}>
+                {tableNode}
+              </UnitPriceGate>
+            ) : (
+              tableNode
+            )}
           </div>
         </div>,
         document.body

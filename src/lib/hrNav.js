@@ -134,7 +134,7 @@ export const HR_NAV = [
       { key: "savings", perm: "hr.savings.view", label: "เงินสะสมเจ้าหน้าที่", icon: PiggyBank,
         description: "บัญชีเงินสะสม รายการเดินบัญชี ฝาก ปรับปรุงยอด ถอนปิดบัญชี และลงดอกเบี้ยประจำปี",
         keywords: ["เงินสะสม", "สะสม", "ออม", "ดอกเบี้ย", "ถอน", "ปิดบัญชี", "เลขที่บัญชี", "savings", "ปีบัญชี"] },
-      { key: "salary-cert", perm: "hr.salaryCert.list", label: "หนังสือรับรองเงินเดือน", icon: ScrollText, badgeKey: "salaryCert",
+      { key: "salary-cert", anyOf: ["hr.salaryCert.list", "hr.salaryCert.print"], label: "หนังสือรับรองเงินเดือน", icon: ScrollText, badgeKey: "salaryCert",
         description: "คำขอและการออกหนังสือรับรองเงินเดือน",
         keywords: ["หนังสือรับรอง", "รับรองเงินเดือน", "certificate"] },
       { key: "welfare", anyOf: ["hr.welfare.view", "hr.welfare.submit"], label: "สวัสดิการ", icon: HeartHandshake, badgeKey: "welfare",

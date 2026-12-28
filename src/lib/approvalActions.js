@@ -52,7 +52,8 @@ export const NOTIFICATION_REF_LABEL = {
 
 /** kind ของการแจ้งเตือนที่ต้องดำเนินการ (แถบสีส้มในกระดิ่ง) — นอกจาก "action" ทั่วไป */
 export const isActionNotification = (n) =>
-  n?.kind === "action" || n?.kind === "deduction_request_pending" || n?.kind === "signature_request_pending"
+  n?.kind === "action" || n?.kind === "deduction_request_pending" || n?.kind === "signature_request_pending" ||
+  n?.kind === "salary_cert_ready"
 
 /** Deep link used by notifications → Inbox detail. */
 export function inboxLink(refType, refId) {
@@ -72,6 +73,8 @@ const hrTab = (tab, refId) =>
  *   kpi_fiscal_year    → HR แท็บ kpi
  *   kpi_evaluation     action (reopen) → HR แท็บ kpi       · info (ผลอนุมัติ) → /my-kpi
  *   salary_cert        info (ผลอนุมัติ) → /my-salary-cert · can(hr.salaryCert.decide) → HR แท็บ salary-cert
+ *                      · salary_cert_ready (ถึง HR: อนุมัติแล้ว รอออกหนังสือ) → HR แท็บ salary-cert
+ *                      · salary_cert_approved / _denied (ผลถึงผู้ยื่น) → /my-salary-cert
  *                      · action อื่น (หัวหน้าให้ความเห็น) → /inbox
  *   deduction_request  kind deduction_request_pending → HR แท็บ deduction-requests
  *                      · deduction_request_decided → /my-financial?section=deductions (การ์ดภาษี / เงินสะสม)
@@ -105,7 +108,8 @@ export function notificationLink(n) {
     case "salary_cert":
       // ผู้จัดการ/HR → แท็บพิจารณา · แจ้งผล (info) → ผู้ยื่น · ต้องให้ความเห็น (หัวหน้า) → กล่องงาน
       // (แจ้งผลอนุมัติ/ไม่อนุมัติส่งถึงผู้ยื่นเท่านั้น → info ไปหน้าของฉันก่อน แม้ผู้ยื่นจะเป็น HR)
-      if (n?.kind === "info") return "/my-salary-cert"
+      if (n?.kind === "salary_cert_ready" && can("hr.salaryCert.print")) return hrTab("salary-cert", refId)
+      if (["info", "salary_cert_approved", "salary_cert_denied"].includes(n?.kind)) return "/my-salary-cert"
       if (can("hr.salaryCert.decide")) return hrTab("salary-cert", refId)
       return "/inbox"
     case "deduction_request":

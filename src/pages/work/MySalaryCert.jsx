@@ -6,7 +6,7 @@
 //        purpose_type ∈ document | loan_self | loan_guarantee (ค่าอื่น → 422) → 201 { status, id }
 //   GET  /personnel/me/salary-cert-requests   ประวัติของฉัน — status pending_supervisor | pending_manager |
 //        approved | denied + supervisor_opinion/comment/at (ความเห็นหัวหน้า), manager_comment, approved_at
-//   GET  /personnel/me/salary-cert-requests/{id}/certificate-pdf   หนังสือของฉัน (เฉพาะ approved; อื่น ๆ 400)
+//   ตัวหนังสือรับรองออกโดยฝ่ายบุคคลเท่านั้น — พนักงานพิมพ์ได้เฉพาะแบบคำขอ
 //
 // ขั้นตอน (PR 44): ผู้บังคับบัญชาให้ความเห็น → ผู้จัดการอนุมัติ — ป้าย/สีสถานะอยู่ที่ src/lib/salaryCert.js
 // ฝั่งผู้จัดการ/HR อยู่ที่ HRSalaryCertTab · ฝั่งหัวหน้าอยู่ในกล่องงาน (SalaryCertSupervisorQueue)
@@ -23,7 +23,6 @@ import PageTitle from "../../components/PageTitle"
 import ReportPdfButton from "../../components/ReportPdfButton"
 import useFormDefaults from "../../hooks/useFormDefaults"
 import { getUser } from "../../lib/auth"
-import { useDrill } from "../../lib/drill"
 import { SalaryCertProgress, SupervisorOpinionNote } from "../../components/hr/SalaryCertParts"
 import {
   SALARY_CERT_STATUS as S, ORG_LETTERHEAD, bahtText, isSalaryCertPending, moneyText,
@@ -133,7 +132,7 @@ function RequestDetail({ r }) {
   )
 }
 
-function HistoryItem({ r, onDownload, highlight }) {
+function HistoryItem({ r, highlight }) {
   const status = r.status
   const approved = status === S.APPROVED
   const denied = status === S.DENIED
@@ -172,19 +171,9 @@ function HistoryItem({ r, onDownload, highlight }) {
       )}
 
       {approved && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-emerald-700 dark:text-emerald-300">
-            อนุมัติแล้ว{r.approved_at && <span className="tabular-nums"> {fmtDateTimeTh(r.approved_at)}</span>} · ดาวน์โหลดได้ หรือรับฉบับจริงที่ฝ่ายบุคคล
-          </p>
-          <button
-            type="button"
-            onClick={() => onDownload(r.id)}
-            className={cx(neutralBtnCls, "md:pointer-fine:!h-9 !px-3 !text-sm")}
-            aria-label={`ดูและพิมพ์หนังสือรับรองเงินเดือน คำขอ #${r.id}`}
-          >
-            ดูและพิมพ์หนังสือรับรอง
-          </button>
-        </div>
+        <p className="text-sm text-emerald-700 dark:text-emerald-300">
+          อนุมัติแล้ว{r.approved_at && <span className="tabular-nums"> {fmtDateTimeTh(r.approved_at)}</span>} · รับหนังสือรับรองได้ที่ฝ่ายบุคคล
+        </p>
       )}
       {denied && (
         <p className="text-xs text-gray-500 dark:text-gray-400">แก้ตามเหตุผลแล้วยื่นคำขอใหม่ได้</p>
@@ -314,10 +303,6 @@ export default function MySalaryCert() {
       setSubmitting(false)
     }
   }
-
-  // หนังสือแบบใหม่ (หัวกระดาษ + ลายน้ำ) — พิมพ์/บันทึก PDF จากหน้านั้น
-  const { drillTo } = useDrill()
-  const openCertificate = (id) => drillTo(`/my-salary-cert/certificate?request=${id}`, "ขอหนังสือรับรองเงินเดือน")
 
   // ล้างไฮไลต์แถวใหม่หลังผู้ใช้เห็นแล้ว
   useEffect(() => {
@@ -504,7 +489,7 @@ export default function MySalaryCert() {
                 {submitting ? "กำลังยื่นคำขอ…" : "ยื่นคำขอ"}
               </button>
               <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-                ผู้บังคับบัญชาให้ความเห็น → ผู้จัดการอนุมัติ → ดาวน์โหลดหรือรับฉบับจริงที่ฝ่ายบุคคล
+                ผู้บังคับบัญชาให้ความเห็น → ผู้จัดการอนุมัติ → รับหนังสือรับรองที่ฝ่ายบุคคล
               </p>
             </div>
           </div>
@@ -544,8 +529,7 @@ export default function MySalaryCert() {
           ) : (
             <ul className="divide-y divide-gray-100 dark:divide-line">
               {items.map((r) => (
-                <HistoryItem key={r.id} r={r} highlight={highlightId != null && highlightId === r.id}
-                  onDownload={openCertificate} />
+                <HistoryItem key={r.id} r={r} highlight={highlightId != null && highlightId === r.id} />
               ))}
             </ul>
           )}

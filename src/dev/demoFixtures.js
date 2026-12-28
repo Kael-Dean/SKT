@@ -74,7 +74,7 @@ const state = {
 const NOTIFICATIONS = [
   { id: 1, kind: "info", ref_type: "out_of_office", ref_id: 401, message: "คำขอออกนอกสถานที่ของคุณได้รับอนุมัติแล้ว", created_at: at(6, "11:20"), read_at: null },
   { id: 2, kind: "info", ref_type: "leave", ref_id: 302, message: "ใบลากิจส่วนตัวของคุณได้รับอนุมัติแล้ว", created_at: at(19, "15:05"), read_at: null },
-  { id: 3, kind: "info", ref_type: "salary_cert", ref_id: 501, message: "หนังสือรับรองเงินเดือนพร้อมดาวน์โหลด", created_at: at(53, "10:40"), read_at: at(52) },
+  { id: 3, kind: "info", ref_type: "salary_cert", ref_id: 501, message: "คำขอหนังสือรับรองเงินเดือนได้รับการอนุมัติแล้ว", created_at: at(53, "10:40"), read_at: at(52) },
 ]
 
 function payslips() {

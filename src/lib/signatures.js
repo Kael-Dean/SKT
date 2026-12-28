@@ -101,7 +101,6 @@ export function pickSignature(rows, { role, userId } = {}) {
 
 export const leaveSignaturesPath = (leaveId) => `/hr/leave-requests/${leaveId}/signatures`
 export const myLeaveSignaturesPath = (leaveId) => `/personnel/me/leaves/${leaveId}/signatures`
-export const mySalaryCertSignaturesPath = (reqId) => `/personnel/me/salary-cert-requests/${reqId}/signatures`
 
 // ─── ของตัวเอง ────────────────────────────────────────────────────────────────
 

@@ -210,6 +210,7 @@ export const PERMISSIONS = Object.freeze({
   "self.club": { code: "login", no: null, module: "Employee self-service", label: "ชมรมเจ้าหน้าที่ของฉัน — สมัครสมาชิก ขอกู้ ดูบัญชีเงินกู้", en: "My staff club: membership & loans", roles: "any", note: "GET /personnel/me/club" },
   "club.home": { code: "login", no: null, module: "Employee self-service", label: "งานชมรมเจ้าหน้าที่ (คิว สมาชิก เงินกู้ รายงาน)", en: "Club desk: queue, members, loans, reports", roles: "any", note: "GET /club/me, /club/queue — เมนูแสดงเมื่อมีที่นั่งหรือ club.view" },
   "club.view": { code: "club.view", no: null, module: "HR: Staff loans", label: "ดูข้อมูลชมรมเจ้าหน้าที่ทั้งหมด (อ่านอย่างเดียว) + รายงานชมรม", en: "View all club data & reports (read-only)", roles: [1, 2, 3, 4, 7], note: "ผจก. ผช.ผจก. อำนวยการ HR บัญชี" },
+  "club.welfare.file": { code: "club.welfare.file", no: null, feOnly: true, module: "HR: Staff loans", label: "ยื่นคำขอเบิกสวัสดิการชมรมข้อ 2–5 (หัวหน้าสาขาของผู้รับ) — แสดงปุ่มเท่านั้น", en: "File club welfare requests (head of beneficiary's branch)", roles: [1, 2, 6, 7], note: "POST /club/welfare — backend ตรวจว่าเป็นหัวหน้าสาขาของผู้รับ (สำนักงานใหญ่ = เหรัญญิกเท่านั้น)" },
   "club.manage": { code: "club.manage", no: null, module: "HR: Staff loans", label: "ตั้งค่าชมรม + กำหนดที่นั่งคณะกรรมการ/เจ้าหน้าที่ชมรม", en: "Manage club settings & seats", roles: [1, 3], note: "PATCH /club/settings, PUT /club/seats" },
 
   // ── HR: Positions, salary & promotions ──

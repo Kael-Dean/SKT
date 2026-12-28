@@ -590,6 +590,11 @@ const HR_REPORTS = [
   { key: "hr-club-ledger", code: "HR32", title: "บัญชีเงินกู้ชมรมรายตัว", endpoint: (f) => `/club/reports/ledger/${encodeURIComponent(f.employeeId)}/pdf`, require: ["employeeId"], perm: "club.view", xlsx: true },
   // ปี-เดือนอยู่ใน path (ค.ศ.) — ไม่ต้องส่ง query ซ้ำ
   { key: "hr-club-collection", code: "HR33", title: "การหักเงินกู้ชมรมประจำเดือน (ส่งเหรัญญิก)", endpoint: (f) => `/club/reports/collection/${Number(f.yearBE) - 543}/${Number(f.month)}/pdf`, require: ["month", "yearBE"], perm: "club.view", xlsx: true, mapParams: (p) => { p.delete("year"); p.delete("month") } },
+  { key: "hr-club-cashbook", code: "HR39", title: "สมุดเงินสดกองทุนชมรม", endpoint: "/club/reports/cashbook/pdf", require: ["startDate", "endDate"], perm: "club.view", xlsx: true,
+    mapParams: (p) => {
+      for (const [from, to] of [["from_date", "date_from"], ["to_date", "date_to"]]) { if (p.has(from)) { p.set(to, p.get(from)); p.delete(from) } }
+    } },
+  { key: "hr-club-advances", code: "HR41", title: "เงินสำรองจ่ายชมรมค้างคืน", endpoint: "/club/reports/advances/pdf", require: [], perm: "club.view", xlsx: true },
   { key: "hr-club-fund-statement", code: "HR34", title: "ฐานะการเงินกองทุนชมรม", endpoint: "/club/reports/fund-statement/pdf", require: ["startDate", "endDate"], perm: "club.view", xlsx: true,
     mapParams: (p) => {
       for (const [from, to] of [["from_date", "date_from"], ["to_date", "date_to"]]) { if (p.has(from)) { p.set(to, p.get(from)); p.delete(from) } }

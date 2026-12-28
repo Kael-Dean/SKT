@@ -203,7 +203,7 @@ export default function HRSalaryCertTab() {
   const { drillTo } = useDrill()
   const issue = (r) => drillTo(r ? `/hr/salary-cert/certificate?request=${r.id}` : "/hr/salary-cert/certificate", "หนังสือรับรองเงินเดือน")
 
-  const [subTab, setSubTab] = useSubTab(["pending", "all"], "pending")
+  const [subTab, setSubTab] = useSubTab(["pending", "all"], canDecide ? "pending" : "all") // HR พิมพ์อย่างเดียว → เห็นคำขอที่อนุมัติแล้วทันที
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")

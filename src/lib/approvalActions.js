@@ -55,6 +55,12 @@ export const isActionNotification = (n) =>
   n?.kind === "action" || n?.kind === "deduction_request_pending" || n?.kind === "signature_request_pending" ||
   n?.kind === "salary_cert_ready"
 
+/** ป้ายบอกว่าผู้รับต้องทำอะไรกับการแจ้งเตือน — salary_cert_ready อนุมัติแล้ว HR ไม่ต้องพิจารณา แค่ออกหนังสือ */
+export const notificationActionLabel = (n) => {
+  if (n?.kind === "salary_cert_ready") return "รอออกหนังสือ"
+  return isActionNotification(n) ? "ต้องพิจารณา" : "แจ้งให้ทราบ"
+}
+
 /** Deep link used by notifications → Inbox detail. */
 export function inboxLink(refType, refId) {
   if (refType !== KIND.LEAVE && refType !== KIND.OOO) return "/inbox"

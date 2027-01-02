@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import useNotifications from "../hooks/useNotifications"
-import { notificationLink, relativeTimeTh, fmtDateTimeTh, NOTIFICATION_REF_LABEL, isActionNotification } from "../lib/approvalActions"
+import { notificationLink, relativeTimeTh, fmtDateTimeTh, NOTIFICATION_REF_LABEL, isActionNotification, notificationActionLabel } from "../lib/approvalActions"
 import { useDrill } from "../lib/drill"
 
 const PANEL_Z = 10050
@@ -84,7 +84,7 @@ function NotificationRow({ n, onOpen }) {
                 isAction ? "text-amber-700 dark:text-amber-300" : "text-gray-500 dark:text-gray-400",
               ].join(" ")}
             >
-              {isAction ? "ต้องพิจารณา" : "แจ้งให้ทราบ"}
+              {notificationActionLabel(n)}
             </span>
             {NOTIFICATION_REF_LABEL[n.ref_type] && (
               <span className="text-xs text-gray-400 dark:text-gray-500">{NOTIFICATION_REF_LABEL[n.ref_type]}</span>

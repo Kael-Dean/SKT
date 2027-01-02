@@ -33,7 +33,7 @@ function approverName(r) {
   return typeof v === "string" && !/^\d+$/.test(v.trim()) ? v : null
 }
 
-const smBtn = "!h-11 md:pointer-fine:!h-9 !px-3 !text-xs"
+const smBtn = "!h-11 !min-h-0 md:pointer-fine:!h-9 !px-3 !text-xs"
 
 // ─── ผู้จัดการตัดสิน (เห็นความเห็นหัวหน้าก่อน) ────────────────────────────────
 function DecisionSheet({ req, action, onClose, onDone }) {
@@ -116,10 +116,12 @@ function DecisionSheet({ req, action, onClose, onDone }) {
 function RequestCard({ r, canDecide, canPrint, pdfLoading, onDecide, onPdf, onIssue }) {
   const pending = isSalaryCertPending(r.status)
   const decided = r.status === S.APPROVED || r.status === S.DENIED
+  const hasActions = canPrint || (pending && canDecide)
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200/70 dark:bg-surface dark:shadow-none dark:ring-line">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-2.5">
+    <div className="@container rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200/70 dark:bg-surface dark:shadow-none dark:ring-line">
+      {/* ปุ่มอยู่ใต้รายละเอียด จนกว่าการ์ดจะกว้างพอให้วางข้างกันโดยไม่บีบรายละเอียด */}
+      <div className="flex flex-col gap-3 @5xl:flex-row @5xl:items-start @5xl:justify-between">
+        <div className="min-w-0 space-y-2.5 @5xl:flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-gray-900 dark:text-gray-100">{r.user_name}</p>
             <Badge tone={salaryCertStatusTone(r.status)}>{salaryCertStatusLabel(r.status)}</Badge>
@@ -164,7 +166,8 @@ function RequestCard({ r, canDecide, canPrint, pdfLoading, onDecide, onPdf, onIs
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2">
+        {hasActions && (
+        <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3 dark:border-line @5xl:shrink-0 @5xl:flex-col @5xl:border-t-0 @5xl:pt-0">
           {pending && canDecide && (
             <div className="flex gap-2">
               <button type="button" onClick={() => onDecide(r, "approve")} className={cx(submitBtnCls, smBtn)} aria-label={`อนุมัติคำขอของ ${r.user_name ?? `#${r.id}`}`}>อนุมัติ</button>
@@ -190,6 +193,7 @@ function RequestCard({ r, canDecide, canPrint, pdfLoading, onDecide, onPdf, onIs
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   )
